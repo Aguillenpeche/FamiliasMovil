@@ -11,6 +11,7 @@ for (const file of [
   'manifest-admin.webmanifest',
   'sw.js',
   ...readdirSync('dist').filter((f) => /^arranque-(?:blanco-)?\d+x\d+\.png$/.test(f)),
+  ...readdirSync('dist').filter((f) => /^blanco-[\w-]+\.png$/.test(f)),
   ...readdirSync('dist/inicio').map((file) => 'inicio/' + file),
 ])
   copyFileSync('dist/' + file, file);
