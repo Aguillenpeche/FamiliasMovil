@@ -39,7 +39,7 @@ if (import.meta.env.PROD && !DEMO && navigator.serviceWorker && window.isSecureC
       const height = screen.height * devicePixelRatio;
       for (const tam of [`${width}x${height}`, `${height}x${width}`]) {
         const enlace = document.querySelector<HTMLLinkElement>(
-          `link[rel="apple-touch-startup-image"][href="arranque-${tam}.png"]`,
+          `link[rel="apple-touch-startup-image"][href="arranque-blanco-${tam}.png"]`,
         );
         if (enlace) fetch(enlace.href, { credentials: 'omit' }).catch(() => {});
       }

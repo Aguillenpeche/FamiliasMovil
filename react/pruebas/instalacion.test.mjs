@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { temas, temaInicial } from '../app/temas.js';
 const base = 'https://ejemplo.invalid/FamiliasMovil/react/';
 const archivo = (nombre) => new URL('../dist/' + nombre, import.meta.url);
 const leer = (nombre) => readFileSync(archivo(nombre), 'utf8');
@@ -22,6 +23,8 @@ test('Familias y Administración se instalan de forma independiente desde la mis
     assert.equal(new URL(man.start_url, base).href, base + page);
     assert.equal(new URL(man.id, base).href, base + page);
     assert.equal(man.display, 'standalone');
+    assert.equal(man.theme_color, '#ffffff');
+    assert.equal(man.background_color, '#ffffff');
     assert.ok(man.icons.length >= 2);
     for (const { src } of man.icons) {
       assert.equal(src.includes('admin'), admin);
@@ -29,12 +32,25 @@ test('Familias y Administración se instalan de forma independiente desde la mis
     }
   }
 });
+
+test('Blanco sustituye a Azul y se mantienen las preferencias Claro y Noche', () => {
+  assert.deepEqual(temas.map((t) => t.nombre), ['Blanco', 'Claro', 'Noche']);
+  for (const id of [null, 'azul', 'blanco', 'desconocido']) {
+    assert.equal(temaInicial(id).id, 'blanco');
+    assert.equal(temaInicial(id).color, '#ffffff');
+  }
+  assert.equal(temaInicial('claro').color, '#faf6ef');
+  assert.equal(temaInicial('noche').color, '#0e151f');
+});
+
 test('Se entra directamente en la app, sin otra portada ni un temporizador de salida', () => {
   for (const pagina of ['index.html', 'admin.html']) {
     const html = leer(pagina);
     const principio = html.slice(0, 320);
-    assert.match(principio, /name="color-scheme" content="dark"/);
-    assert.match(principio, /html\.azul, body\[data-view="carga"\]\s*\{[^}]*background:\s*#13243a/i);
+    assert.match(principio, /class="blanco"/);
+    assert.match(principio, /name="color-scheme" content="light"/);
+    assert.match(principio, /name="theme-color" content="#ffffff"/);
+    assert.match(principio, /html\.blanco, body\[data-view="carga"\]\s*\{[^}]*background:\s*#ffffff/i);
     assert.match(html, /name="apple-mobile-web-app-status-bar-style" content="default"/);
     assert.match(html, /<script type="module"[^>]+src="\.\/assets\/main-[\w-]+\.js"/);
     assert.match(html, /rel="stylesheet"/);
@@ -57,10 +73,10 @@ test('Cada tamaño de iPhone y iPad tiene una única imagen estática por orient
     assert.equal(medidas.size, archivos.length);
     assert.equal(
       medidas.get('screen and (device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)'),
-      'arranque-1179x2556.png',
+      'arranque-blanco-1179x2556.png',
     );
     for (const requerido of ['960x2079', '750x1334', '828x1792', '1242x2688', '2048x2732'])
-      assert.ok(archivos.includes('arranque-' + requerido + '.png'));
+      assert.ok(archivos.includes('arranque-blanco-' + requerido + '.png'));
     for (const [media, nombre] of medidas) {
       const match = /^screen and \(device-width:(\d+)px\) and \(device-height:(\d+)px\) and \(-webkit-device-pixel-ratio:(\d)\) and \(orientation:(portrait|landscape)\)$/.exec(media);
       assert.ok(match, media);
@@ -68,9 +84,9 @@ test('Cada tamaño de iPhone y iPad tiene una única imagen estática por orient
       const vertical = orientacion === 'portrait';
       const w = Number(vertical ? ancho : alto) * Number(escala);
       const h = Number(vertical ? alto : ancho) * Number(escala);
-      assert.equal(nombre, `arranque-${w}x${h}.png`);
+      assert.equal(nombre, `arranque-blanco-${w}x${h}.png`);
       const opuesta = media.replace(orientacion, vertical ? 'landscape' : 'portrait');
-      assert.equal(medidas.get(opuesta), `arranque-${h}x${w}.png`);
+      assert.equal(medidas.get(opuesta), `arranque-blanco-${h}x${w}.png`);
       assert.ok(head.includes(`@media ${media}{body[data-view=carga]{background-image:url("${nombre}")}}`));
       const png = readFileSync(archivo(nombre));
       assert.equal(png.toString('hex', 0, 8), '89504e470d0a1a0a');
@@ -104,10 +120,11 @@ test('El iPhone guarda la imagen que solicita y puede recuperarla sin red', asyn
     });
     return promesa;
   }
-  const ruta = 'arranque-1179x2556.png';
+  const ruta = 'arranque-blanco-1179x2556.png';
   assert.equal(await (await solicitar(ruta)).text(), 'png');
   assert.equal(await (await solicitar(ruta)).text(), 'png');
-  assert.equal(solicitar('arranque-1x1.png'), undefined);
+  assert.equal(solicitar('arranque-blanco-1x1.png'), undefined);
+  assert.equal(solicitar('arranque-1179x2556.png'), undefined);
   assert.equal(solicitar('inicio/393x852@3x.png'), undefined);
   assert.equal(solicitar('datos.json'), undefined);
   assert.deepEqual(lecturas, [base + ruta]);

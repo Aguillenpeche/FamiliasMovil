@@ -9,7 +9,7 @@ for (const file of [
   'manifest.webmanifest',
   'manifest-admin.webmanifest',
   'sw.js',
-  ...readdirSync('dist').filter((f) => /^arranque-\d+x\d+\.png$/.test(f)),
+  ...readdirSync('dist').filter((f) => /^arranque-blanco-\d+x\d+\.png$/.test(f)),
 ])
   copyFileSync('dist/' + file, file);
 for (const file of readdirSync('assets')) {

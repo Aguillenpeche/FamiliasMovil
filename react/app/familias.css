@@ -9,15 +9,28 @@
   --dorado: #f1c16c;
   --frente: #13243a;
 }
-html.azul {
-  --card: #1b2f4b;
-  --banner: #203b5d;
-  --ink: #f2ece0;
-  --ink2: #dce1e7;
-  --gold: #f2c470;
-  --soft: #b2c1d3;
-  --line: #f2ece021;
-  --line2: #f2ece00f;
+html.blanco {
+  --paper: #fff;
+  --card: #fff;
+  --banner: #eff4f9;
+  --ink: #13243a;
+  --ink2: #34465b;
+  --soft: #536477;
+  --gold: #805719;
+  --line: #16263c26;
+  --line2: #16263c10;
+}
+.blanco .est,
+.blanco .ptr {
+  background: var(--card);
+  box-shadow: var(--aro), 0 4px 14px #13243a14;
+}
+.blanco .avb,
+.blanco .stats span {
+  background: var(--line2);
+}
+.blanco .campo-clave input::placeholder {
+  opacity: 1;
 }
 html.claro {
   --paper: #faf6ef;

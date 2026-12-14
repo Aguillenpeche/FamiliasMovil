@@ -8,7 +8,7 @@ const imagenes = pantallas.flatMap(([ancho, alto, escala]) =>
   ['portrait', 'landscape'].map((orientacion) => {
     const [w, h] = orientacion === 'portrait' ? [ancho, alto] : [alto, ancho];
     const media = `screen and (device-width:${ancho}px) and (device-height:${alto}px) and (-webkit-device-pixel-ratio:${escala}) and (orientation:${orientacion})`;
-    const imagen = `arranque-${w * escala}x${h * escala}.png`;
+    const imagen = `arranque-blanco-${w * escala}x${h * escala}.png`;
     return { media, imagen };
   }),
 );

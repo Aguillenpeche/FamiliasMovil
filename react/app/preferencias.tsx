@@ -3,12 +3,8 @@ import { Hoja } from './Hoja';
 import { ADMIN, DEMO, get, set } from '../../almacen.js';
 import { apple } from './fechas';
 import { Presencia } from './transiciones';
+import { temaInicial, temas } from './temas.js';
 
-const temas = [
-  { id: 'azul', nombre: 'Azul', color: '#13243a' },
-  { id: 'claro', nombre: 'Claro', color: '#faf6ef' },
-  { id: 'noche', nombre: 'Noche', color: '#0e151f' },
-];
 const tamanos = ['Normal', 'Grande', 'Muy grande'];
 type Panel = 'aspecto' | 'instalar' | null;
 type Oferta = Event & { prompt: () => Promise<void> };
@@ -22,7 +18,7 @@ const instalada = () =>
   !!(navigator as Navigator & { standalone?: boolean }).standalone;
 
 export function usePreferencias() {
-  const [tema, elegirTema] = useState(() => temas.find((t) => t.id === get('tema')) || temas[0]);
+  const [tema, elegirTema] = useState(() => temaInicial(get('tema')));
   const [tam, elegirTam] = useState(() =>
     [1, 2].includes(Number(get('letra'))) ? Number(get('letra')) : 0,
   );
@@ -34,6 +30,7 @@ export function usePreferencias() {
     for (const t of temas) root.classList.toggle(t.id, t === tema);
     root.dataset.tamano = String(tam);
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', tema.color);
+    document.querySelector('meta[name=color-scheme]')?.setAttribute('content', tema.id === 'noche' ? 'dark' : 'light');
     set('tema', tema.id);
     set('letra', String(tam));
   }, [tam, tema]);

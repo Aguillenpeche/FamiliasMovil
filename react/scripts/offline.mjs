@@ -20,7 +20,7 @@ const service = base
   .replaceAll("'icon-", "'../icon-")
   .replace("'badge-96.png'", "'../badge-96.png'");
 const pantallas = readdirSync('dist')
-  .filter((f) => /^arranque-\d+x\d+\.png$/.test(f))
+  .filter((f) => /^arranque-blanco-\d+x\d+\.png$/.test(f))
   .sort();
 const inicio = readFileSync('scripts/inicio-sw.js', 'utf8');
 const hash = createHash('sha256').update(service).update(inicio);

@@ -3,13 +3,13 @@
 - [Familias](https://aguillenpeche.github.io/FamiliasMovil/react/) abre el tablón, el calendario, la oración, las charlas, los planes y la ficha familiar.
 - [Administración](https://aguillenpeche.github.io/FamiliasMovil/react/admin.html) gestiona el grupo, los avisos, las familias y los ajustes.
 
-Ambas entradas se sirven desde GitHub Pages. Los enlaces anteriores siguen disponibles. En el teléfono se puede instalar cada entrada desde su propio enlace. Pulsa **Instalar en el móvil** para ver los pasos. El menú **Aa** permite ajustar el fondo y el tamaño de letra. Las transiciones respetan la opción de reducir movimiento del dispositivo.
+Ambas entradas se sirven desde GitHub Pages. Los enlaces anteriores siguen disponibles. En el teléfono se puede instalar cada entrada desde su propio enlace. Pulsa **Instalar en el móvil** para ver los pasos. El menú **Aa** permite ajustar el tamaño de letra y elegir entre **Blanco**, **Claro** (marfil) y **Noche**. Las instalaciones nuevas y las que usaban Azul pasan a Blanco. Se conservan las preferencias de quienes eligieron Claro o Noche. Las transiciones respetan la opción de reducir movimiento del dispositivo.
 
 ## Inicio y espaciado
 
-Al abrir desde el icono, iOS elige una imagen estática de Familias. El fondo utiliza ese mismo archivo hasta que se muestra el acceso o la sesión guardada, sin espera adicional. Si el primer módulo tarda más de diez segundos, el enlace **Reintentar** permite volver a cargar la página.
+Al abrir desde el icono, iOS elige una imagen estática de Familias sobre fondo blanco. El fondo utiliza ese mismo archivo hasta que se muestra el acceso o la sesión guardada, sin espera adicional. Si el primer módulo tarda más de diez segundos, el enlace **Reintentar** permite volver a cargar la página.
 
-Las imágenes de `app/public/arranque-*.png` llevan su tamaño en píxeles. Vite crea los enlaces de cada orientación a partir del ancho, alto y escala de `scripts/pantallas.json`. Por ejemplo, a 393 × 852 puntos y escala 3 le corresponden `arranque-1179x2556.png` y `arranque-2556x1179.png`. En los dispositivos de Apple, la app guarda estas dos imágenes para las siguientes aperturas. Si una imagen falla, la instalación de la aplicación puede continuar.
+Las imágenes de `app/public/arranque-blanco-*.png` llevan su tamaño en píxeles. Vite crea los enlaces de cada orientación a partir del ancho, alto y escala de `scripts/pantallas.json`. Por ejemplo, a 393 × 852 puntos y escala 3 le corresponden `arranque-blanco-1179x2556.png` y `arranque-blanco-2556x1179.png`. En los dispositivos de Apple, la app guarda estas dos imágenes para las siguientes aperturas. Si una imagen falla, la instalación de la aplicación puede continuar.
 
 En `app/espaciado.css` las separaciones crecen con el tamaño de letra. Con letra normal se reservan 8 px entre la etiqueta y su control, 12 px entre elementos relacionados, 16 px entre campos y 24 px entre secciones. Al añadir un formulario, deja que la cuadrícula gestione los huecos entre filas, incluidos los campos opcionales.
 
