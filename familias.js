@@ -1,0 +1,3509 @@
+import { actualizar } from './sincronizacion.js';
+import { IC } from './iconos.js';
+import {
+  ADMIN,
+  DEMO,
+  get,
+  set,
+  del,
+  normCode,
+  cifra,
+  descifra,
+  ST,
+  DM,
+} from './almacen.js';
+import { leerSesion, guardarSesion, borrarSesion } from './sesion.js';
+import {
+  acceso,
+  portada,
+  cargando,
+  ajustarBarra,
+  iniciarMovil,
+  preferencias,
+  prepararFechas,
+} from './movil.js';
+import {
+  esc,
+  nid,
+  MES,
+  DIA,
+  hace,
+  parseLocal,
+  hoyStr,
+  p2,
+  cap,
+  fmtDia,
+  fmtDT,
+  ymd,
+  fechaLarga,
+} from './utilidades.js';
+import { crearFichas } from './fichas.js';
+import { crearAvisos } from './avisos.js';
+import { crearColegio } from './colegio.js';
+import { crearActividades } from './actividades.js';
+import { crearAgenda } from './agenda.js';
+import { crearDirectorio } from './directorio.js';
+
+var DEV = get('dev') || nid();
+set('dev', DEV);
+
+/* ---------- estado ---------- */
+var S = {
+  data: null,
+  sha: null,
+  etag: null,
+  token: null,
+  fam: get('fam'),
+  vista: 'tablon',
+  cargando: false,
+  error: '',
+  aviso: '',
+  abierto: null,
+  form: null,
+};
+if (DEMO && !S.token) {
+  S.token = 'demo';
+}
+
+function guardarDatos() {
+  if (!DEMO && S.token) guardarSesion(S.token, S.data);
+}
+function limpia(d) {
+  // quita lo antiguo para que el archivo no crezca
+  var ahora = Date.now();
+  d.intenciones = (d.intenciones || []).filter(function (i) {
+    return ahora - i.fecha < 45 * 864e5;
+  });
+  d.planes = (d.planes || []).filter(function (p) {
+    var t = parseLocal(p.inicio);
+    return !t || ahora - t.getTime() < 10 * 864e5;
+  });
+  d.tablon = (d.tablon || []).slice(0, 40);
+  var lc = ymd(new Date(ahora - 400 * 864e5));
+  d.charlas = (d.charlas || []).filter(function (c) {
+    return c.dia >= lc;
+  });
+  d.turnosOr = (d.turnosOr || []).filter(function (t) {
+    if (t.rep) return true;
+    var F = fechasTurno(t);
+    return F[F.length - 1] >= ymd(new Date(ahora - 3 * 864e5));
+  });
+  if (d.cole) {
+    var lim = ymd(new Date(ahora - 8 * 864e5)),
+      ay0 = ymd(new Date(ahora - 864e5)),
+      cm = d.cole.cam || {};
+    Object.keys(cm).forEach(function (k) {
+      if (k.slice(0, 10) < lim) delete cm[k];
+    });
+    ['exc', 'nova', 'mov'].forEach(function (n) {
+      var o = d.cole[n] || {};
+      Object.keys(o).forEach(function (k) {
+        if (k.slice(0, 10) < ay0) delete o[k];
+      });
+    });
+    d.cole.ay = (d.cole.ay || []).filter(function (a) {
+      return a.d >= ay0;
+    });
+    d.cole.tu = (d.cole.tu || []).filter(function (t) {
+      return t.a.d >= ay0 || t.b.d >= ay0;
+    });
+    d.cole.lib = (d.cole.lib || []).filter(function (l) {
+      return (l.h || l.d) >= ay0;
+    });
+  }
+  d.encuestas = (d.encuestas || []).filter(function (e) {
+    return ahora - e.fecha < (e.cerrada ? 30 : 90) * 864e5;
+  });
+  return d;
+}
+let revision = 0;
+function editando() {
+  return !!(
+    S.form ||
+    S.fichaSucia ||
+    document.querySelector(
+      '.hoja,dialog[open],form[data-pendiente],main form:focus-within',
+    )
+  );
+}
+document.addEventListener('input', (e) => {
+  if (e.target.form && e.target.form.dataset.f !== 'entrar')
+    e.target.form.dataset.pendiente = '1';
+});
+async function cargar(forzar = false) {
+  if (!S.token || S.cargando || pendientes || (!forzar && editando())) return;
+  const inicio = revision;
+  S.cargando = true;
+  try {
+    const r = await ST.leer(
+      'datos.json',
+      DEMO ? null : S.token,
+      forzar ? null : S.etag,
+    );
+    if (inicio !== revision || pendientes || (!forzar && editando())) return;
+    if (r.no) throw new Error('ausente');
+    if (r.igual || (!forzar && S.data && S.sha === r.sha)) {
+      if (S.error) {
+        S.error = '';
+        pinta();
+      }
+      estado('');
+      return;
+    }
+    const datos = JSON.parse(r.txt);
+    if (!Array.isArray(datos?.familias)) throw new Error('formato');
+    S.data = datos;
+    S.sha = r.sha;
+    S.etag = r.etag || null;
+    S.error = '';
+    if (!ADMIN && S.fam && !datos.familias.some((f) => f.id === S.fam)) {
+      S.fam = null;
+      S.det = null;
+      del('fam');
+    }
+    guardarDatos();
+    pinta();
+    estado('');
+  } catch (e) {
+    if (inicio !== revision) return;
+    S.error = e.permiso ? 'permiso' : 'red';
+    if (!S.data || (!editando() && e.permiso)) pinta();
+    if (S.data && !e.permiso) estado('off');
+  } finally {
+    S.cargando = false;
+  }
+}
+
+var cola = Promise.resolve(),
+  pendientes = 0,
+  estT = null;
+function estado(q) {
+  var el = document.querySelector('.est');
+  if (!el) return;
+  clearTimeout(estT);
+  if (!q)
+    q = !navigator.onLine && !DEMO ? 'off' : pendientes ? 'guardando' : '';
+  var tx =
+    {
+      guardando: 'Guardando…',
+      ok: 'Guardado',
+      off: 'Sin conexión',
+      err: 'No se ha guardado',
+    }[q] || '';
+  el.textContent = tx;
+  el.className = 'est' + (q ? ' on ' + q : '');
+  if (q === 'ok')
+    estT = setTimeout(function () {
+      estado('');
+    }, 2200);
+}
+window.addEventListener('online', function () {
+  estado('');
+  cargar();
+});
+window.addEventListener('offline', function () {
+  estado('');
+});
+function cambia(fn, msg, soloRemoto) {
+  if (!DEMO && !navigator.onLine) {
+    estado('off');
+    alerta(
+      'Sin conexión: no se ha guardado. Vuelve a intentarlo cuando tengas internet.',
+    );
+    return Promise.resolve(false);
+  }
+  // 1) se ve el cambio al instante
+  if (S.data && !soloRemoto) {
+    var copia = JSON.parse(JSON.stringify(S.data));
+    if (fn(copia) === false) return Promise.resolve(false);
+    S.data = limpia(copia);
+    pinta();
+  }
+  // 2) se guarda por detrás, de uno en uno
+  revision++;
+  pendientes++;
+  estado('guardando');
+  const hecho = cola
+    .then(() => actualizar(ST, DEMO ? null : S.token, fn, limpia, msg))
+    .then(
+      (res) => {
+        pendientes--;
+        if (!pendientes) {
+          S.data = res.d;
+          S.sha = res.sha;
+          S.etag = null;
+          S.error = '';
+          guardarDatos();
+          pinta();
+          estado(res.cancelado ? '' : 'ok');
+        }
+        if (res.cancelado)
+          alerta(
+            'Otra persona ha cambiado esta información. Revisa la versión actual.',
+          );
+        return !res.cancelado;
+      },
+      (e) => {
+        pendientes--;
+        S.etag = null;
+        estado('err');
+        if (!pendientes) cargar(true);
+        alerta(
+          e.permiso
+            ? 'El permiso para guardar ha caducado o no es válido. ' +
+                (ADMIN
+                  ? 'Renuévalo en Ajustes.'
+                  : 'Avisa a quien organiza el grupo.')
+            : 'No se ha podido guardar. Inténtalo de nuevo.',
+        );
+        return false;
+      },
+    );
+  cola = hecho.catch(function () {});
+  return hecho;
+}
+var avisoT = null,
+  undoT = null,
+  undoFn = null;
+function conDeshacer(texto, fn) {
+  if (!DEMO && !navigator.onLine) {
+    estado('off');
+    alerta('Conéctate antes de hacer cambios.');
+    return;
+  }
+
+  if (undoFn) undoFn.commit();
+  var antes = JSON.stringify(S.data),
+    copia = JSON.parse(antes);
+  if (fn(copia) === false) return;
+  pendientes++;
+  S.data = limpia(copia);
+  pinta();
+  var hecho = false,
+    u = {
+      commit: function () {
+        if (hecho) return;
+        hecho = true;
+        clearTimeout(undoT);
+        undoFn = null;
+        quitaToast();
+        pendientes--;
+        cambia(fn, null, true);
+      },
+      undo: function () {
+        if (hecho) return;
+        hecho = true;
+        clearTimeout(undoT);
+        undoFn = null;
+        quitaToast();
+        pendientes--;
+        S.data = JSON.parse(antes);
+        pinta();
+      },
+    };
+  undoFn = u;
+  undoT = setTimeout(u.commit, 6000);
+  var el = document.querySelector('body>.toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'toast';
+    el.setAttribute('role', 'status');
+    document.body.appendChild(el);
+  }
+  clearTimeout(avisoT);
+  el.classList.add('conundo');
+  el.innerHTML =
+    '<span>' +
+    esc(texto) +
+    '</span><button type="button" class="undo">Deshacer</button>';
+  el.querySelector('.undo').onclick = function () {
+    u.undo();
+  };
+}
+function quitaToast() {
+  var el = document.querySelector('body>.toast');
+  if (el) el.remove();
+}
+window.addEventListener('pagehide', function () {
+  if (undoFn) undoFn.commit();
+});
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'hidden' && undoFn) undoFn.commit();
+});
+function alerta(t) {
+  var el = document.querySelector('body>.toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'toast';
+    el.setAttribute('role', 'status');
+    document.body.appendChild(el);
+  }
+  if (undoFn) undoFn.commit();
+  el = document.querySelector('body>.toast') || el;
+  if (!el.parentNode) {
+    document.body.appendChild(el);
+  }
+  el.classList.remove('conundo');
+  el.textContent = t;
+  clearTimeout(avisoT);
+  avisoT = setTimeout(function () {
+    el.remove();
+  }, 4500);
+}
+
+var TABS = ADMIN
+  ? [
+      ['tablon', 'Inicio', IC.ini],
+      ['familias', 'Familias', IC.fams],
+      ['moderar', 'Revisar', IC.mod],
+      ['ajustes', 'Ajustes', IC.aj],
+    ]
+  : [
+      ['tablon', 'Inicio', IC.ini],
+      ['oracion', 'Oración', IC.ora],
+      ['charlas', 'Charlas', IC.charla],
+      ['planes', 'Planes', IC.plan],
+      ['familia', 'Mi familia', IC.casa],
+    ];
+var TIT = {
+  charlas: 'Charlas',
+  tablon: 'Inicio',
+  det: 'Detalle',
+  oracion: 'Oración',
+  planes: 'Planes',
+  familia: 'Mi familia',
+  agenda: 'Agenda',
+  familias: 'Familias',
+  moderar: 'Revisar',
+  ajustes: 'Ajustes',
+};
+
+/* ---------- pintar ---------- */
+var main, bar;
+function famNombre(id) {
+  var f = ((S.data && S.data.familias) || []).filter(function (x) {
+    return x.id === id;
+  })[0];
+  return f ? f.nombre : '';
+}
+function pinta() {
+  if (!main) return;
+  reiniciarNinos();
+  sincronizaFichas();
+  var ff = document.querySelector('form[data-f=ficha]');
+  if (ff && S.fichaSucia && !S.fichaNoLeer) S.fichaEd = leeFicha(ff);
+  S.fichaNoLeer = false;
+  var h = '',
+    grupo = (S.data && S.data.grupo) || (ADMIN ? 'Administración' : 'Familias');
+  document.body.classList.toggle(
+    'sin-tabs',
+    !S.token || !S.data || (!ADMIN && !S.fam),
+  );
+
+  if (!S.token) h = acceso(standalone());
+  else if (!S.data) h = cargando(S.error);
+  else if (!ADMIN && !S.fam) h = vElegir();
+  else if (S.det) h = vDet();
+  else
+    h = (
+      {
+        tablon: vTablon,
+        oracion: vOracion,
+        charlas: vCharlas,
+        planes: vPlanes,
+        agenda: vAgenda,
+        familia: vFamilia,
+        familias: vFamilias,
+        moderar: vModerar,
+        ajustes: vAjustes,
+      }[S.vista] || vTablon
+    )();
+  if (S.data && S.error === 'permiso')
+    h =
+      '<div class="banner">El permiso para guardar ha caducado o no es válido. ' +
+      (ADMIN
+        ? 'Renuévalo en <a href="#" data-a="ir" data-v="ajustes">Ajustes</a>.'
+        : 'Avisa a quien organiza el grupo.') +
+      '</div>' +
+      h;
+  if (DEMO)
+    h =
+      '<div class="demo">Demostración · los datos se quedan en este dispositivo' +
+      (ADMIN ? '' : ' · <a href="admin.html?demo">ver la administración</a>') +
+      '</div>' +
+      h;
+  var y = window.scrollY;
+  main.innerHTML = h;
+  var FP = pantallaForm();
+  if (!DEMO)
+    main.querySelectorAll('form[data-f]').forEach((form) => {
+      if (
+        ![
+          'intencion',
+          'charla',
+          'turnoor',
+          'plan',
+          'encuesta',
+          'aviso',
+          'familia',
+        ].includes(form.dataset.f)
+      )
+        return;
+      const aviso = document.createElement('p');
+      aviso.className = 'hint privacidad';
+      aviso.textContent =
+        'Este texto se guarda en un repositorio público. Evita incluir datos privados.';
+      const submit = form.querySelector('button[type=submit]');
+      if (submit) (submit.closest('.acts') || submit).before(aviso);
+    });
+  ponBorradores();
+  teclados();
+  prepararFechas(main);
+  window.scrollTo(0, y);
+  if (S.data && S.token && (ADMIN || S.fam)) {
+    iniciaVisto();
+    if (!ADMIN && { tablon: 1, oracion: 1, planes: 1 }[S.vista])
+      marcarVisto(S.vista);
+  }
+  var dentro = S.token && S.data && (ADMIN || S.fam),
+    bt = bar.querySelector('.bt');
+  var bk = bar.querySelector('.back');
+  if (bk)
+    bk.innerHTML = FP
+      ? '<button class="volver" data-a="form-cerrar" aria-label="Cancelar">Cancelar</button>'
+      : dentro && S.det
+        ? '<button class="volver" data-a="det-cerrar" aria-label="Volver">‹ Volver</button>'
+        : '';
+  bt.innerHTML = FP
+    ? esc(FP) +
+      '<small>' +
+      (ADMIN ? 'Administración' : esc(famNombre(S.fam))) +
+      '</small>'
+    : dentro
+      ? esc(
+          S.det
+            ? {
+                aviso: 'Aviso',
+                enc: 'Encuesta',
+                plan: 'Plan',
+                agenda: 'Agenda',
+                charla: 'Charla',
+                cdia: 'Colegio',
+                coche: 'Coche',
+                pedir: 'Pedir ayuda',
+                ayuda: 'Colegio',
+                turno: 'Cambiar turno',
+                'turno-v': 'Colegio',
+              }[S.det.t] || 'Detalle'
+            : TIT[S.vista],
+        ) +
+        (ADMIN
+          ? '<small>Administración</small>'
+          : '<small>' + esc(famNombre(S.fam)) + '</small>')
+      : esc(grupo);
+  bt.classList.toggle('dos', !!dentro);
+
+  ajustarBarra(
+    bt,
+    !S.token
+      ? 'acceso'
+      : !S.data
+        ? 'cargando'
+        : !dentro
+          ? 'elegir'
+          : FP
+            ? 'formulario'
+            : S.det
+              ? 'detalle'
+              : S.vista,
+    !!FP || !!(dentro && S.det),
+  );
+  document.querySelectorAll('.tabs a').forEach(function (a) {
+    a.classList.toggle('on', a.dataset.v === S.vista);
+    if (a.dataset.v === S.vista) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+    var nn =
+      !ADMIN && S.data && a.dataset.v !== S.vista
+        ? cuentaNuevos(a.dataset.v)
+        : 0;
+    a.classList.toggle('hay', nn > 0);
+    var b = a.querySelector('.nb');
+    if (b) {
+      b.textContent = nn > 9 ? '9+' : nn || '';
+    }
+  });
+  var g = document.querySelector('.bar .grp');
+  if (g) g.textContent = S.data && S.data.grupo ? S.data.grupo : '';
+  if (!!FP !== !!pinta.fp) {
+    if (FP) anima('entra');
+    else if (pinta.fp !== undefined) anima('vuelve');
+  }
+  pinta.fp = FP;
+}
+/* familias: elegir la propia */
+function vElegir() {
+  var L = S.data.familias || [];
+  return (
+    '<section class="hero h-entrar"><p class="k">' +
+    esc(S.data.grupo || '') +
+    '</p><h1 class="ttl">¿Cuál es tu familia?</h1><p class="orn hog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></p></section>' +
+    (L.length
+      ? '<div class="list">' +
+        L.map(function (f) {
+          return (
+            '<a class="row" href="#" data-a="mifam" data-id="' +
+            f.id +
+            '"><span class="t">' +
+            esc(f.nombre) +
+            '</span><span class="ch"></span></a>'
+          );
+        }).join('') +
+        '</div>'
+      : '<div class="empty"><b>Aún no hay familias</b><p>Pide a quien organiza el grupo que añada la tuya.</p></div>') +
+    '<p class="foot"><a href="#" data-a="salir">Salir</a></p>'
+  );
+}
+
+/* ---------- ayudas de fecha, calendario y compartir ---------- */
+
+function evPlan(p) {
+  var t = parseLocal(p.inicio);
+  if (!t) return null;
+  var f = new Date(t.getTime());
+  var m = /^(\d\d):(\d\d)$/.exec(p.fin || '');
+  if (m) {
+    f.setHours(+m[1], +m[2]);
+    if (f <= t) f = new Date(t.getTime() + 2 * 36e5);
+  } else f = new Date(t.getTime() + 2 * 36e5);
+  return {
+    id: p.id,
+    titulo: p.titulo,
+    inicio: t,
+    fin: f,
+    lugar: p.donde,
+    desc: [
+      p.que,
+      'Adulto responsable: ' + (p.adulto || ''),
+      p.llevar ? 'Llevar: ' + p.llevar : '',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+  };
+}
+function evAviso(a) {
+  var t = parseLocal(a.cuando);
+  if (!t) return null;
+  return {
+    id: a.id,
+    titulo: a.titulo,
+    inicio: t,
+    fin: new Date(t.getTime() + 2 * 36e5),
+    lugar: a.lugar || '',
+    desc: a.texto || '',
+  };
+}
+function compartirTexto(txt) {
+  var u = enlaceFamilias(),
+    full = txt + '\n' + u;
+  if (navigator.share) navigator.share({ text: full }).catch(function () {});
+  else
+    window.open(
+      'https://wa.me/?text=' + encodeURIComponent(full),
+      '_blank',
+      'noopener,noreferrer',
+    );
+}
+function botonesEv(tipo, id) {
+  return (
+    '<div class="acts"><button data-a="share" data-t="' +
+    tipo +
+    '" data-id="' +
+    id +
+    '">' +
+    IC.share +
+    'Compartir</button></div>'
+  );
+}
+
+/* ---------- novedades (puntitos) ---------- */
+var VISTO = {};
+try {
+  VISTO = JSON.parse(get('visto') || '{}') || {};
+} catch (e) {
+  VISTO = {};
+}
+var PREV = {};
+function marcaT(x) {
+  return Math.max(x.fecha || 0, x.mod || 0);
+}
+function listaDe(tab) {
+  if (!S.data) return [];
+  return tab === 'tablon'
+    ? (S.data.tablon || []).concat(S.data.encuestas || [])
+    : tab === 'oracion'
+      ? (S.data.intenciones || []).concat(S.data.turnosOr || [])
+      : tab === 'charlas'
+        ? S.data.charlas || []
+        : tab === 'planes'
+          ? S.data.planes || []
+          : [];
+}
+function esNuevo(x, tab) {
+  var v = tab in PREV ? PREV[tab] : VISTO[tab];
+  return !!v && marcaT(x) > v && x.autor !== DEV;
+}
+function cuentaNuevos(tab) {
+  var v = VISTO[tab];
+  if (!v) return 0;
+  return listaDe(tab).filter(function (x) {
+    return marcaT(x) > v && x.autor !== DEV;
+  }).length;
+}
+function maxT(tab) {
+  var m = 0;
+  listaDe(tab).forEach(function (x) {
+    m = Math.max(m, marcaT(x));
+  });
+  return m;
+}
+function marcarVisto(tab) {
+  if (!(tab in PREV)) PREV[tab] = VISTO[tab] || Date.now();
+  VISTO[tab] = Math.max(VISTO[tab] || 0, maxT(tab));
+  set('visto', JSON.stringify(VISTO));
+}
+function iniciaVisto() {
+  if (!get('visto') && S.data) {
+    ['tablon', 'oracion', 'planes'].forEach(function (t) {
+      VISTO[t] = Math.max(1, maxT(t));
+    });
+    set('visto', JSON.stringify(VISTO));
+  }
+}
+
+/* ---------- tablón ---------- */
+function futuroAv(t) {
+  return !t.cuando || t.cuando.slice(0, 10) >= hoyStr();
+}
+function pendientesFam() {
+  var P = [],
+    hs = hoyStr();
+  (S.data.tablon || []).forEach(function (t) {
+    if (!t.cuando || t.cuando.slice(0, 10) < hs) return;
+    if (t.asistencia && !(t.asis && t.asis[S.fam]))
+      P.push({
+        ic: IC.ok,
+        t: 'Decir si vais',
+        s: esc(t.titulo) + ' · ' + fmtDT(t.cuando),
+        det: ['aviso', t.id],
+      });
+    var lib = (t.tareas || []).filter(function (x) {
+      return !x.f;
+    });
+    if (lib.length)
+      P.push({
+        ic: IC.lista,
+        t:
+          lib.length === 1
+            ? 'Una tarea sin cubrir'
+            : lib.length + ' tareas sin cubrir',
+        s:
+          esc(
+            lib
+              .map(function (x) {
+                return x.t;
+              })
+              .join(', '),
+          ) +
+          ' · ' +
+          esc(t.titulo),
+        det: ['aviso', t.id],
+      });
+  });
+  (S.data.encuestas || []).forEach(function (e) {
+    if (e.cerrada || (e.votos && S.fam in e.votos)) return;
+    P.push({
+      ic: IC.enc,
+      t: 'Votar: ' + esc(e.preg),
+      s:
+        'Han votado ' +
+        Object.keys(e.votos || {}).length +
+        ' de ' +
+        (S.data.familias || []).length +
+        ' familias',
+      det: ['enc', e.id],
+    });
+  });
+  proximos().forEach(function (p) {
+    if (
+      p.familia === S.fam ||
+      (p.apuntados && p.apuntados[S.fam] > 0) ||
+      (p.nov && p.nov[S.fam])
+    )
+      return;
+    var H = miembros(S.fam).filter(function (x) {
+      return x.r === 'h';
+    });
+    if (
+      H.length &&
+      !H.some(function (x) {
+        var e = edad(x.f);
+        return e === null || (e >= p.edadMin && e <= p.edadMax);
+      })
+    )
+      return;
+    P.push({
+      ic: IC.plan,
+      t: 'Decir si vais',
+      s: esc(p.titulo) + ' · ' + fmtDT(p.inicio),
+      det: ['plan', p.id],
+    });
+  });
+  charlasProx().forEach(function (c) {
+    var t = diaDe(c.dia),
+      d21 = ymd(new Date(Date.now() + 21 * 864e5));
+    if (c.dia > d21) return;
+    if (!(c.asis || {})[S.fam])
+      P.push({
+        ic: IC.charla,
+        t: '¿Vais a la charla?',
+        s: esc(c.titulo) + ' · ' + cap(DIA[t.getDay()]) + ' ' + t.getDate(),
+        det: ['charla', c.id],
+      });
+    c.ses.forEach(function (x) {
+      if (!x.casa && !x.lugar)
+        P.push({
+          ic: IC.casa,
+          t:
+            'Falta casa para la charla' +
+            (c.ses.length > 1 ? ' de ' + GRUPO[x.g].toLowerCase() : ''),
+          s:
+            esc(c.titulo) +
+            ' · ' +
+            cap(DIA[t.getDay()]) +
+            ' ' +
+            t.getDate() +
+            ' · ' +
+            esc(x.hora),
+          det: ['charla', c.id],
+        });
+    });
+  });
+  pendientesCole(P);
+  return P;
+}
+function filaDet(x) {
+  if (x.cole)
+    return (
+      '<button class="row rowb pend" data-a="cviaje" data-d="' +
+      x.cole[0] +
+      '" data-s="' +
+      x.cole[1] +
+      '"><span class="pic">' +
+      x.ic +
+      '</span><span class="t">' +
+      x.t +
+      '<small>' +
+      x.s +
+      '</small></span><span class="ch"></span></button>'
+    );
+  return (
+    '<button class="row rowb pend" data-a="det" data-t="' +
+    x.det[0] +
+    '" data-id="' +
+    x.det[1] +
+    '"><span class="pic">' +
+    x.ic +
+    '</span><span class="t">' +
+    x.t +
+    '<small>' +
+    x.s +
+    '</small></span><span class="ch"></span></button>'
+  );
+}
+function chipsAviso(t) {
+  var c = [];
+  if (t.asistencia) {
+    var A = t.asis || {},
+      van = Object.keys(A).filter(function (k) {
+        return A[k] && !A[k].no && (A[k].a || A[k].n);
+      }).length;
+    c.push(['', van === 1 ? 'Va 1 familia' : 'Van ' + van + ' familias']);
+    if (!ADMIN && S.fam && futuroAv(t)) {
+      var m = A[S.fam];
+      c.push(
+        m
+          ? m.no
+            ? ['', 'No vais']
+            : ['ok', 'Vais: ' + (m.a || 0) + ' + ' + (m.n || 0)]
+          : ['no', 'Sin confirmar'],
+      );
+    }
+    if (ADMIN) {
+      var sin = (S.data.familias || []).filter(function (f) {
+        return !A[f.id];
+      }).length;
+      if (sin) c.push(['no', sin + ' sin responder']);
+    }
+  }
+  if (t.tareas && t.tareas.length) {
+    var h = t.tareas.filter(function (x) {
+      return x.f;
+    }).length;
+    c.push([
+      h < t.tareas.length ? 'no' : '',
+      'Tareas ' + h + '/' + t.tareas.length,
+    ]);
+    var mias = t.tareas.filter(function (x) {
+      return !ADMIN && x.f === S.fam;
+    });
+    if (mias.length)
+      c.push([
+        'ok',
+        'Os encargáis: ' +
+          mias
+            .map(function (x) {
+              return x.t;
+            })
+            .join(', '),
+      ]);
+  }
+  return c.length
+    ? '<span class="chips">' +
+        c
+          .map(function (x) {
+            return '<span class="chip ' + x[0] + '">' + esc(x[1]) + '</span>';
+          })
+          .join('') +
+        '</span>'
+    : '';
+}
+function tarjetaCorta(t) {
+  var et = etiquetaAviso(t);
+  return (
+    '<button class="card corta' +
+    (t.fijado ? ' fij' : '') +
+    (esNuevo(t, 'tablon') ? ' nuevo' : '') +
+    '" data-a="det" data-t="aviso" data-id="' +
+    t.id +
+    '">' +
+    (t.fijado || et
+      ? '<span class="pinb">' +
+        (t.fijado ? IC.pin : '') +
+        [et, t.fijado ? 'Importante' : ''].filter(Boolean).join(' · ') +
+        '</span>'
+      : '') +
+    '<span class="ct">' +
+    esc(t.titulo) +
+    '</span>' +
+    (t.cuando || t.lugar
+      ? '<span class="cw">' +
+        [t.cuando ? fmtDT(t.cuando) : '', esc(t.lugar || '')]
+          .filter(Boolean)
+          .join(' · ') +
+        '</span>'
+      : '') +
+    (!t.cuando && t.texto
+      ? '<span class="cx">' +
+        esc(t.texto.slice(0, 120)) +
+        (t.texto.length > 120 ? '…' : '') +
+        '</span>'
+      : '') +
+    chipsAviso(t) +
+    '</button>'
+  );
+}
+function filaEnc(e) {
+  var n = Object.keys(e.votos || {}).length,
+    mio = !ADMIN && S.fam && e.votos && S.fam in e.votos;
+  return (
+    '<button class="row rowb' +
+    (esNuevo(e, 'tablon') ? ' nuevo' : '') +
+    '" data-a="det" data-t="enc" data-id="' +
+    e.id +
+    '"><span class="t">' +
+    esc(e.preg) +
+    '<small>' +
+    (e.cerrada ? 'Cerrada · ' : '') +
+    'Han votado ' +
+    n +
+    ' de ' +
+    (S.data.familias || []).length +
+    (ADMIN || e.cerrada
+      ? ''
+      : mio
+        ? ' · Ya habéis votado'
+        : ' · Falta vuestro voto') +
+    '</small></span><span class="ch"></span></button>'
+  );
+}
+function vTablon() {
+  var L = (S.data.tablon || []).slice().sort(function (a, b) {
+    return (b.fijado ? 1 : 0) - (a.fijado ? 1 : 0) || b.fecha - a.fecha;
+  });
+  var E = (S.data.encuestas || []).slice().sort(function (a, b) {
+    return (a.cerrada ? 1 : 0) - (b.cerrada ? 1 : 0) || b.fecha - a.fecha;
+  });
+
+  var h =
+    portada(fechaLarga(), esc(S.data.grupo || 'Familias'), !ADMIN && coleOn()) +
+    bannerAvisos() +
+    felicitacionHoy();
+  if (ADMIN) return h + inicioAdmin(L, E);
+  h += bloqueColeHoy();
+  var P = pendientesFam();
+  h +=
+    '<h2 class="lh">Pendiente para vosotros' +
+    (P.length ? ' · ' + P.length : '') +
+    '</h2>' +
+    (P.length
+      ? '<div class="list">' + P.map(filaDet).join('') + '</div>'
+      : '<div class="card todo"><span class="pic">' +
+        IC.ok +
+        '</span>Nada pendiente por ahora</div>');
+  var Fj = L.filter(function (t) {
+      return t.fijado;
+    }),
+    Ot = L.filter(function (t) {
+      return !t.fijado;
+    });
+  if (Fj.length) {
+    h += '<h2 class="lh">Lo importante</h2>';
+    Fj.forEach(function (t) {
+      h += tarjetaCorta(t);
+    });
+  }
+  if (Ot.length) {
+    var mx = S.todosAv ? Ot.length : 3;
+    h += '<h2 class="lh">Avisos · ' + Ot.length + '</h2>';
+    Ot.slice(0, mx).forEach(function (t) {
+      h += tarjetaCorta(t);
+    });
+    if (Ot.length > mx)
+      h +=
+        '<p class="foot"><a href="#" data-a="todos-av">Ver todos los avisos · ' +
+        Ot.length +
+        '</a></p>';
+  }
+  if (!L.length)
+    h +=
+      '<div class="empty"><b>Sin avisos por ahora</b><p>Aquí aparecerán los avisos, encuentros y charlas del grupo.</p></div>';
+  h += '<h2 class="lh">Encuestas</h2>' + formEncuesta();
+  if (E.length)
+    h +=
+      '<div class="list">' +
+      E.slice(0, S.todasEnc ? E.length : 4)
+        .map(filaEnc)
+        .join('') +
+      '</div>' +
+      (E.length > 4 && !S.todasEnc
+        ? '<p class="foot"><a href="#" data-a="todas-enc">Ver todas · ' +
+          E.length +
+          '</a></p>'
+        : '');
+  else if (S.form !== 'encuesta')
+    h +=
+      '<p class="hint enc0">Para decidir entre todos un día, un sitio o lo que haga falta.</p>';
+  var ev = eventosAgenda(),
+    hs = hoyStr(),
+    filas = '',
+    n = 0;
+  var hd = new Date(),
+    lim = function (dias) {
+      return ymd(
+        new Date(hd.getFullYear(), hd.getMonth(), hd.getDate() + dias),
+      );
+    },
+    k60 = lim(60),
+    k30 = lim(30);
+  Object.keys(ev)
+    .filter(function (k) {
+      return k >= hs && k <= k60;
+    })
+    .sort()
+    .forEach(function (k) {
+      ev[k].forEach(function (e) {
+        if ((e.t === 'c' || e.t === 'b') && k > k30) return;
+        if (n < 5) {
+          filas += filaAgenda(k, e);
+          n++;
+        }
+      });
+    });
+  h +=
+    '<h2 class="lh">Próximamente</h2>' +
+    (filas
+      ? '<div class="list">' +
+        filas +
+        '</div><p class="foot"><a href="#" data-a="det" data-t="agenda">Ver el calendario</a></p>'
+      : '<div class="empty"><p>No hay nada previsto.</p><button class="btn" data-a="ir" data-v="planes">Ver o proponer planes</button></div>');
+  return h;
+}
+function inicioAdmin(L, E) {
+  var h = '',
+    hs = hoyStr(),
+    pr = L.filter(function (t) {
+      return t.cuando && t.cuando.slice(0, 10) >= hs;
+    }).sort(function (a, b) {
+      return a.cuando < b.cuando ? -1 : 1;
+    })[0];
+  if (pr) {
+    var A = pr.asis || {},
+      van = Object.keys(A).filter(function (k) {
+        return A[k] && !A[k].no && (A[k].a || A[k].n);
+      }),
+      sinF = (S.data.familias || []).filter(function (f) {
+        return !A[f.id];
+      }),
+      tl = pr.tareas || [],
+      th = tl.filter(function (x) {
+        return x.f;
+      }).length,
+      libres = tl.filter(function (x) {
+        return !x.f;
+      });
+    h +=
+      '<h2 class="lh">Próximo encuentro</h2><div class="card resum"><p class="ct">' +
+      esc(pr.titulo) +
+      '</p><p class="cw">' +
+      [fmtDT(pr.cuando), esc(pr.lugar || '')].filter(Boolean).join(' · ') +
+      '</p>' +
+      (pr.asistencia || tl.length
+        ? '<div class="stats">' +
+          (pr.asistencia
+            ? '<span><b>' +
+              van.length +
+              '</b>van</span><span class="' +
+              (sinF.length ? 'no' : '') +
+              '"><b>' +
+              sinF.length +
+              '</b>sin responder</span>'
+            : '') +
+          (tl.length
+            ? '<span class="' +
+              (libres.length ? 'no' : '') +
+              '"><b>' +
+              th +
+              '/' +
+              tl.length +
+              '</b>tareas</span>'
+            : '') +
+          '</div>'
+        : '') +
+      (pr.asistencia && sinF.length
+        ? '<p class="hint">Sin responder: ' +
+          sinF
+            .map(function (f) {
+              return esc(f.nombre);
+            })
+            .join(', ') +
+          '</p>'
+        : '') +
+      (libres.length
+        ? '<p class="hint">Tareas libres: ' +
+          libres
+            .map(function (x) {
+              return esc(x.t);
+            })
+            .join(', ') +
+          '</p>'
+        : '') +
+      '<div class="acts"><button data-a="det" data-t="aviso" data-id="' +
+      pr.id +
+      '">Ver ficha</button><button data-a="form" data-v="aviso:' +
+      pr.id +
+      '">Editar</button></div></div>';
+  }
+  var fA = formTablon(),
+    fE = formEncuesta();
+  if (S.form === 'aviso' || (S.form || '').indexOf('aviso:') === 0) h += fA;
+  else if (S.form === 'encuesta') h += fE;
+  else if (S.form === 'charla' || (S.form || '').indexOf('charla:') === 0)
+    h += formCharla(
+      S.form === 'charla' ? null : porId(S.data.charlas, S.form.slice(7)),
+    );
+  else if (S.form === 'turnoor') h += formTurnoOr();
+  else
+    h +=
+      '<h2 class="lh">Crear</h2><div class="crear"><button class="btn add" data-a="nueva-familia">' +
+      IC.fams +
+      'Nueva familia</button>' +
+      fE +
+      '<button class="btn add sec" data-a="form" data-v="charla">' +
+      IC.mas +
+      'Nueva charla</button><button class="btn add sec" data-a="form" data-v="turnoor">' +
+      IC.mas +
+      'Nuevo turno</button></div>';
+  var CP = charlasProx();
+  if (CP.length) {
+    h += '<h2 class="lh">Próximas charlas · ' + CP.length + '</h2>';
+    CP.forEach(function (c) {
+      h += tarjetaCharla(c);
+    });
+  }
+  var TV = turnosVivos();
+  if (TV.length) {
+    h += '<h2 class="lh">Turnos de oración · ' + TV.length + '</h2>';
+    TV.forEach(function (t) {
+      h += tarjetaTurnoOr(t);
+    });
+  }
+  var ab = E.filter(function (e) {
+    return !e.cerrada;
+  });
+  h +=
+    '<h2 class="lh">Encuestas' +
+    (ab.length ? ' abiertas · ' + ab.length : '') +
+    '</h2>' +
+    (E.length
+      ? '<div class="list">' + E.map(filaEnc).join('') + '</div>'
+      : '<p class="hint enc0">Ninguna encuesta.</p>');
+  h +=
+    '<h2 class="lh">Avisos publicados · ' +
+    L.length +
+    '</h2>' +
+    (L.length
+      ? '<div class="list">' +
+        L.map(function (t) {
+          return (
+            '<button class="row rowb" data-a="det" data-t="aviso" data-id="' +
+            t.id +
+            '"><span class="t">' +
+            esc(t.titulo) +
+            '<small>' +
+            [
+              t.fijado ? 'Fijado arriba' : '',
+              etiquetaAviso(t),
+              t.cuando ? fmtDT(t.cuando) : '',
+            ]
+              .filter(Boolean)
+              .join(' · ') +
+            '</small></span><span class="ch"></span></button>'
+          );
+        }).join('') +
+        '</div>'
+      : '<div class="empty"><b>Ningún aviso</b><p>Publica el primero con «Nuevo aviso».</p></div>');
+  return h;
+}
+function felicitacionHoy() {
+  var hoy = new Date(),
+    md = p2(hoy.getMonth() + 1) + '-' + p2(hoy.getDate()),
+    F = [];
+  (S.data.familias || []).forEach(function (f) {
+    if (f.boda === md)
+      F.push('Hoy es el aniversario de boda de <b>' + esc(f.nombre) + '</b>');
+  });
+  (S.data.familias || []).forEach(function (f) {
+    miembros(f.id).forEach(function (m) {
+      if ((m.f || '').slice(5) === md) {
+        var e = m.r === 'h' ? edad(m.f) : null;
+        F.push(
+          e !== null
+            ? 'Hoy cumple ' + e + ' años <b>' + esc(m.n) + '</b>'
+            : 'Hoy es el cumpleaños de <b>' + esc(m.n) + '</b>',
+        );
+      }
+    });
+  });
+  return F.map(function (x) {
+    return '<div class="felic">' + IC.anillo + '<span>' + x + '</span></div>';
+  }).join('');
+}
+function vDet() {
+  var d = S.det;
+  if (d.t === 'agenda') return vAgenda();
+  if (d.t === 'charla') {
+    var cx = porId(S.data.charlas, d.id);
+    if (cx) return tarjetaCharla(cx);
+    S.det = null;
+    return vCharlas();
+  }
+  if (/^(cdia|coche|pedir|turno|turno-v|ayuda)$/.test(d.t)) {
+    S.det = null;
+    return S.vista === 'planes' ? vPlanes() : vTablon();
+  }
+  var x =
+    d.t === 'aviso'
+      ? porId(S.data.tablon, d.id)
+      : d.t === 'enc'
+        ? porId(S.data.encuestas, d.id)
+        : porId(S.data.planes, d.id);
+  if (!x) {
+    S.det = null;
+    return (
+      {
+        tablon: vTablon,
+        oracion: vOracion,
+        charlas: vCharlas,
+        planes: vPlanes,
+        agenda: vAgenda,
+        familia: vFamilia,
+        familias: vFamilias,
+        moderar: vModerar,
+        ajustes: vAjustes,
+      }[S.vista] || vTablon
+    )();
+  }
+  if (d.t === 'aviso') {
+    if (ADMIN && S.form === 'aviso:' + x.id) return formTablon();
+    if (!ADMIN) marcarVistoItem(x);
+    return tarjetaAviso(x);
+  }
+  if (d.t === 'enc') return tarjetaEncuesta(x);
+  return tarjetaPlan(x, false);
+}
+function marcarVistoItem(x) {}
+function tarjetaAviso(t) {
+  var et = etiquetaAviso(t);
+  var h =
+    '<article class="card aviso' +
+    (t.fijado ? ' fij' : '') +
+    (esNuevo(t, 'tablon') ? ' nuevo' : '') +
+    '">' +
+    (t.fijado || et
+      ? '<span class="pinb">' +
+        (t.fijado ? IC.pin : '') +
+        [et, t.fijado ? 'Importante' : ''].filter(Boolean).join(' · ') +
+        '</span>'
+      : '') +
+    '<h2>' +
+    esc(t.titulo) +
+    '</h2>' +
+    (t.cuando ? '<p class="when">' + fmtDT(t.cuando) + '</p>' : '') +
+    (t.lugar ? '<p class="where">' + esc(t.lugar) + '</p>' : '') +
+    (t.tipo === 'charla' && t.ponente
+      ? '<p class="where">La da ' + esc(t.ponente) + '</p>'
+      : '') +
+    (t.texto
+      ? '<p class="tx">' + esc(t.texto).replace(/\n/g, '<br>') + '</p>'
+      : '') +
+    '<p class="meta">' +
+    hace(t.fecha) +
+    '</p>';
+  if (t.asistencia) h += bloqueAsistencia(t);
+  if (t.tareas && t.tareas.length) h += bloqueTareas(t);
+  h += botonesEv('aviso', t.id);
+  if (ADMIN)
+    h +=
+      '<div class="acts"><button data-a="form" data-v="aviso:' +
+      t.id +
+      '">Editar</button><button data-a="fijar" data-id="' +
+      t.id +
+      '">' +
+      (t.fijado ? 'Quitar de arriba' : 'Fijar arriba') +
+      '</button><button class="danger" data-a="borrar-aviso" data-id="' +
+      t.id +
+      '">Borrar</button></div>';
+  return h + '</article>';
+}
+function etiquetaAviso(t) {
+  if (t.tipo === 'charla')
+    return (
+      'Charla · ' +
+      ({
+        adultos: 'Para adultos',
+        jovenes: 'Para jóvenes',
+        todos: 'Para todos',
+      }[t.publico] || 'Para adultos')
+    );
+  if (t.tipo === 'encuentro') return 'Encuentro';
+  return '';
+}
+function bloqueTareas(t) {
+  var hechas = t.tareas.filter(function (x) {
+    return x.f;
+  }).length;
+  var h =
+    '<div class="tareas"><p class="who">Tareas · ' +
+    hechas +
+    ' de ' +
+    t.tareas.length +
+    ' cubiertas</p><div class="trl">';
+  t.tareas.forEach(function (x, i) {
+    var mia = !ADMIN && S.fam && x.f === S.fam,
+      quien = x.f ? esc(famNombre(x.f) || 'Una familia') : '';
+    h +=
+      '<div class="tr' +
+      (x.f ? ' ok' : '') +
+      (mia ? ' mia' : '') +
+      '"><span class="tt">' +
+      esc(x.t) +
+      '<small>' +
+      (x.f ? (mia ? 'Os encargáis vosotros' : quien) : 'Sin asignar') +
+      '</small></span>';
+    if (!ADMIN && S.fam) {
+      if (mia)
+        h +=
+          '<button class="mini" data-a="tarea" data-id="' +
+          t.id +
+          '" data-i="' +
+          i +
+          '">Dejarla</button>';
+      else if (!x.f)
+        h +=
+          '<button class="mini on" data-a="tarea" data-id="' +
+          t.id +
+          '" data-i="' +
+          i +
+          '">Me encargo</button>';
+    }
+    if (ADMIN && x.f)
+      h +=
+        '<button class="mini" data-a="tarea-libre" data-id="' +
+        t.id +
+        '" data-i="' +
+        i +
+        '">Liberar</button>';
+    h += '</div>';
+  });
+  return h + '</div></div>';
+}
+function formEncuesta() {
+  if (S.form !== 'encuesta')
+    return (
+      '<button class="btn add sec" data-a="form" data-v="encuesta">' +
+      IC.mas +
+      'Nueva encuesta</button>'
+    );
+  return (
+    '<form class="card fm" data-f="encuesta"><h2>Nueva encuesta</h2>' +
+    '<label>Pregunta<input name="preg" required maxlength="120" placeholder="¿Qué día os viene mejor para…?"></label>' +
+    '<label>Opciones<textarea name="ops" rows="4" required maxlength="400" placeholder="Viernes 18&#10;Sábado 19&#10;Domingo 20"></textarea></label>' +
+    '<p class="hint">Una opción por línea, entre 2 y 8. Cada familia vota una y puede cambiar su voto.</p>' +
+    '<div class="acts"><button class="btn" type="submit">Publicar</button><button type="button" data-a="form" data-v="">Cancelar</button></div></form>'
+  );
+}
+function tarjetaEncuesta(e) {
+  var votos = e.votos || {},
+    total = Object.keys(votos).length,
+    cuenta = e.ops.map(function () {
+      return 0;
+    }),
+    quien = e.ops.map(function () {
+      return [];
+    });
+  Object.keys(votos).forEach(function (k) {
+    var i = votos[k];
+    if (i >= 0 && i < e.ops.length) {
+      cuenta[i]++;
+      quien[i].push(famNombre(k) || 'Familia');
+    }
+  });
+  var mx = Math.max.apply(null, cuenta.concat([0])),
+    mio = !ADMIN && S.fam && S.fam in votos ? votos[S.fam] : -1,
+    puede = !ADMIN && S.fam && !e.cerrada;
+  var h =
+    '<article class="card enc' +
+    (e.cerrada ? ' cerr' : '') +
+    (esNuevo(e, 'tablon') ? ' nuevo' : '') +
+    '"><span class="pinb">' +
+    IC.enc +
+    (e.cerrada ? 'Encuesta cerrada' : 'Encuesta') +
+    '</span><h2>' +
+    esc(e.preg) +
+    '</h2><div class="ops">';
+  e.ops.forEach(function (o, i) {
+    var pc = total ? Math.round((100 * cuenta[i]) / total) : 0,
+      gana = e.cerrada && mx > 0 && cuenta[i] === mx;
+    h +=
+      (puede
+        ? '<button class="op' +
+          (mio === i ? ' mia' : '') +
+          (gana ? ' gana' : '') +
+          '" data-a="votar" data-id="' +
+          e.id +
+          '" data-i="' +
+          i +
+          '">'
+        : '<div class="op' +
+          (mio === i ? ' mia' : '') +
+          (gana ? ' gana' : '') +
+          '">') +
+      '<span class="bar" style="width:' +
+      pc +
+      '%"></span><span class="ot">' +
+      (mio === i ? IC.ok : '') +
+      esc(o) +
+      '</span><span class="on">' +
+      cuenta[i] +
+      '</span>' +
+      (quien[i].length
+        ? '<small class="of">' + quien[i].map(esc).join(', ') + '</small>'
+        : '') +
+      (puede ? '</button>' : '</div>');
+  });
+  h +=
+    '</div><p class="meta">' +
+    (total
+      ? total + (total === 1 ? ' familia ha votado' : ' familias han votado')
+      : 'Aún no ha votado nadie') +
+    ' · ' +
+    (e.familia ? esc(famNombre(e.familia)) + ' · ' : '') +
+    hace(e.fecha) +
+    '</p>';
+  if (ADMIN) {
+    var sin = (S.data.familias || [])
+      .filter(function (f) {
+        return !(f.id in votos);
+      })
+      .map(function (f) {
+        return esc(f.nombre);
+      });
+    if (sin.length && !e.cerrada)
+      h += '<p class="whof">Sin votar: ' + sin.join(', ') + '</p>';
+  }
+  if (ADMIN || (S.fam && e.familia === S.fam))
+    h +=
+      '<div class="acts"><button data-a="enc-cerrar" data-id="' +
+      e.id +
+      '">' +
+      (e.cerrada ? 'Reabrir' : 'Cerrar la encuesta') +
+      '</button><button class="danger" data-a="enc-borrar" data-id="' +
+      e.id +
+      '">Borrar</button></div>';
+  return h + '</article>';
+}
+function bloqueAsistencia(t) {
+  var as = t.asis || {},
+    fams = 0,
+    ad = 0,
+    ni = 0,
+    nov = [],
+    L = [];
+  Object.keys(as).forEach(function (k) {
+    var x = as[k];
+    if (x.no) {
+      nov.push(famNombre(k));
+      return;
+    }
+    if (x.a || x.n) {
+      fams++;
+      ad += x.a || 0;
+      ni += x.n || 0;
+      L.push(
+        esc(famNombre(k) || 'Familia') +
+          ' (' +
+          (x.a || 0) +
+          '+' +
+          (x.n || 0) +
+          ')',
+      );
+    }
+  });
+  var h =
+    '<div class="asis"><p class="who">' +
+    (fams
+      ? 'Van ' +
+        fams +
+        (fams === 1 ? ' familia' : ' familias') +
+        ' · ' +
+        ad +
+        (ad === 1 ? ' adulto' : ' adultos') +
+        ' · ' +
+        ni +
+        (ni === 1 ? ' niño' : ' niños')
+      : 'Aún no ha confirmado nadie') +
+    '</p>';
+  if (L.length) h += '<p class="whof">' + L.join(' · ') + '</p>';
+  if (ADMIN) {
+    var sin = (S.data.familias || [])
+      .filter(function (f) {
+        return !as[f.id];
+      })
+      .map(function (f) {
+        return esc(f.nombre);
+      });
+    if (nov.length)
+      h += '<p class="whof">No van: ' + nov.map(esc).join(', ') + '</p>';
+    if (sin.length)
+      h += '<p class="whof">Sin responder: ' + sin.join(', ') + '</p>';
+  } else if (S.fam) {
+    var m = as[S.fam] || { a: 0, n: 0 };
+    h +=
+      '<div class="step"><span>Adultos</span><button data-a="as" data-k="a" data-d="-1" data-id="' +
+      t.id +
+      '" aria-label="Un adulto menos">−</button><b>' +
+      (m.no ? 0 : m.a || 0) +
+      '</b><button data-a="as" data-k="a" data-d="1" data-id="' +
+      t.id +
+      '" aria-label="Un adulto más">+</button></div>' +
+      '<div class="step"><span>Niños</span><button data-a="as" data-k="n" data-d="-1" data-id="' +
+      t.id +
+      '" aria-label="Un niño menos">−</button><b>' +
+      (m.no ? 0 : m.n || 0) +
+      '</b><button data-a="as" data-k="n" data-d="1" data-id="' +
+      t.id +
+      '" aria-label="Un niño más">+</button></div>' +
+      '<div class="acts"><button data-a="as-no" data-id="' +
+      t.id +
+      '"' +
+      (m.no ? ' class="on"' : '') +
+      '>' +
+      (m.no ? 'Hemos dicho que no vamos' : 'No podremos ir') +
+      '</button></div>';
+  }
+  return h + '</div>';
+}
+function formTablon() {
+  var ed =
+    S.form && S.form.indexOf('aviso:') === 0
+      ? porId(S.data.tablon, S.form.slice(6))
+      : null;
+  if (S.form !== 'aviso' && !ed)
+    return (
+      '<button class="btn add" data-a="form" data-v="aviso">' +
+      IC.mas +
+      'Nuevo aviso</button>'
+    );
+  var x = ed || { fijado: true },
+    c = x.cuando || '';
+  return (
+    '<form class="card fm" data-f="aviso"><h2>' +
+    (ed ? 'Editar aviso' : 'Nuevo aviso') +
+    '</h2>' +
+    (ed ? '<input type="hidden" name="id" value="' + ed.id + '">' : '') +
+    '<label>Tipo<select name="tipo">' +
+    [
+      ['aviso', 'Aviso'],
+      ['encuentro', 'Encuentro'],
+    ]
+      .concat(x.tipo === 'charla' ? [['charla', 'Charla']] : [])
+      .map(function (o) {
+        return (
+          '<option value="' +
+          o[0] +
+          '"' +
+          ((x.tipo || 'aviso') === o[0] ? ' selected' : '') +
+          '>' +
+          o[1] +
+          '</option>'
+        );
+      })
+      .join('') +
+    '</select></label>' +
+    '<label>Título<input name="titulo" required maxlength="80" value="' +
+    esc(x.titulo || '') +
+    '"></label>' +
+    '<div class="charopt"><label>Para quién<select name="publico">' +
+    [
+      ['adultos', 'Adultos'],
+      ['jovenes', 'Jóvenes'],
+      ['todos', 'Todos'],
+    ]
+      .map(function (o) {
+        return (
+          '<option value="' +
+          o[0] +
+          '"' +
+          ((x.publico || 'adultos') === o[0] ? ' selected' : '') +
+          '>' +
+          o[1] +
+          '</option>'
+        );
+      })
+      .join('') +
+    '</select></label>' +
+    '<label>Adulto que la da<input name="ponente" maxlength="60" value="' +
+    esc(x.ponente || '') +
+    '" placeholder="Nombre de quien da la charla"></label>' +
+    '<p class="hint">Las charlas para jóvenes las lleva siempre un adulto.</p></div>' +
+    '<label>Texto<textarea name="texto" rows="3" maxlength="800">' +
+    esc(x.texto || '') +
+    '</textarea></label>' +
+    '<div class="g2"><label>Día (opcional)<input type="date" name="dia" value="' +
+    esc(c.slice(0, 10)) +
+    '"></label><label>Hora<input type="time" name="hora" value="' +
+    esc(c.slice(11, 16) || '21:00') +
+    '"></label></div>' +
+    '<label>Lugar (opcional)<input name="lugar" maxlength="120" value="' +
+    esc(x.lugar || '') +
+    '" placeholder="En casa de la Familia …"></label>' +
+    '<label class="chk"><input type="checkbox" name="asistencia"' +
+    (x.asistencia ? ' checked' : '') +
+    '> Pedir que cada familia confirme si va</label>' +
+    '<label class="chk"><input type="checkbox" name="contareas"' +
+    (x.tareas && x.tareas.length ? ' checked' : '') +
+    '> Repartir tareas entre las familias</label>' +
+    '<div class="taropt"><label>Tareas<textarea name="tareas" rows="3" maxlength="600" placeholder="Cena&#10;Bebida&#10;Cuidar a los niños&#10;Preparar la oración">' +
+    esc(
+      (x.tareas || [])
+        .map(function (y) {
+          return y.t;
+        })
+        .join('\n'),
+    ) +
+    '</textarea></label>' +
+    '<p class="hint">Una por línea. Cada familia podrá encargarse de una o varias.</p></div>' +
+    '<label class="chk"><input type="checkbox" name="fijado"' +
+    (x.fijado ? ' checked' : '') +
+    '> Fijarlo arriba (importante)</label>' +
+    '<p class="hint">Si pones día, saldrá en la Agenda del grupo.</p>' +
+    '<div class="acts"><button class="btn" type="submit">' +
+    (ed ? 'Guardar' : 'Publicar') +
+    '</button><button type="button" data-a="form" data-v="">Cancelar</button></div></form>'
+  );
+}
+
+function aniversarios(soloTabla) {
+  var hoy = new Date(),
+    h0 = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()),
+    L = [];
+  (S.data.familias || []).forEach(function (f) {
+    if (!f.boda) return;
+    var m = /^(\d\d)-(\d\d)$/.exec(f.boda);
+    if (!m) return;
+    var d = new Date(hoy.getFullYear(), m[1] - 1, +m[2]);
+    if (d < h0) d = new Date(hoy.getFullYear() + 1, m[1] - 1, +m[2]);
+    L.push({ f: f, d: d, dias: Math.round((d - h0) / 864e5) });
+  });
+  L.sort(function (a, b) {
+    return a.dias - b.dias;
+  });
+  var hoyL = L.filter(function (x) {
+      return x.dias === 0;
+    }),
+    h = '';
+  if (hoyL.length && !soloTabla)
+    h +=
+      '<article class="card aniv"><span class="pinb">' +
+      IC.anillo +
+      'Hoy</span><h2>¡Felicidades, ' +
+      hoyL
+        .map(function (x) {
+          return esc(x.f.nombre);
+        })
+        .join(' y ') +
+      '!</h2><p class="tx">Hoy ' +
+      (hoyL.length > 1 ? 'celebran' : 'celebra') +
+      ' su aniversario de boda. Recemos por ellos.</p></article>';
+  h +=
+    '<section class="card anivt"><h2 class="anivh">' +
+    IC.anillo +
+    'Aniversarios de boda</h2>';
+  if (!L.length)
+    h +=
+      '<p class="hint">Aún no hay fechas. ' +
+      (ADMIN
+        ? 'Cada familia puede añadir la suya en «Mi familia».'
+        : 'Añadid la vuestra en <a href="#" data-a="ir" data-v="familia">Mi familia</a>.') +
+      '</p>';
+  else
+    h +=
+      '<table><tbody>' +
+      L.slice(0, 12)
+        .map(function (x) {
+          var cuando =
+            x.dias === 0
+              ? 'Hoy'
+              : x.dias === 1
+                ? 'Mañana'
+                : 'en ' + x.dias + ' días';
+          return (
+            '<tr' +
+            (x.dias === 0 ? ' class="hoy"' : '') +
+            '><td class="fd">' +
+            x.d.getDate() +
+            ' ' +
+            MES[x.d.getMonth()].slice(0, 3) +
+            '</td><td class="fn">' +
+            esc(x.f.nombre) +
+            '</td><td class="fc">' +
+            cuando +
+            '</td></tr>'
+          );
+        })
+        .join('') +
+      '</tbody></table>';
+  return h + '</section>';
+}
+
+/* movimiento entre pantallas, como en una app: el detalle entra desde la derecha, al volver sale y entre pestañas hay un fundido */
+function anima(c) {
+  try {
+    if (!main || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return;
+  } catch (e) {
+    return;
+  }
+  main.classList.remove('entra', 'vuelve', 'fundido');
+  void main.offsetWidth;
+  main.classList.add(c);
+  clearTimeout(anima.t);
+  anima.t = setTimeout(function () {
+    main.classList.remove(c);
+  }, 420);
+}
+function abrirDet(t, id, foco) {
+  S.det = { t: t, id: id, prev: S.det || null, y: window.scrollY };
+  S.form = null;
+  pinta();
+  window.scrollTo(0, 0);
+  anima('entra');
+  if (foco) {
+    var el = document.getElementById('sl-' + foco);
+    if (el)
+      requestAnimationFrame(function () {
+        var bar = document.querySelector('.bar'),
+          y =
+            el.getBoundingClientRect().top +
+            window.scrollY -
+            ((bar && bar.offsetHeight) || 60) -
+            10;
+        window.scrollTo(0, Math.max(0, y));
+      });
+  }
+}
+function cerrarDet() {
+  var y = S.det ? S.det.y : 0;
+  S.det = (S.det && S.det.prev) || null;
+  S.form = null;
+  pinta();
+  window.scrollTo(0, y || 0);
+  anima('vuelve');
+}
+
+/* ---------- acciones ---------- */
+function porId(lista, id) {
+  return (lista || []).filter(function (x) {
+    return x.id === id;
+  })[0];
+}
+var BORR = {};
+try {
+  BORR = JSON.parse(get('borr') || '{}') || {};
+} catch (e) {
+  BORR = {};
+}
+function guardaBorr() {
+  set('borr', JSON.stringify(BORR));
+}
+function claveBorr(f) {
+  if (!f) return null;
+  var F = f.dataset.f;
+  if (
+    /^(entrar|config|claves|ficha|grupo|coche|pedir|colhijos|colecfg|libre|charla|turnoor)$/.test(
+      F,
+    )
+  )
+    return null;
+  return F + ':' + ((f.elements.id && f.elements.id.value) || '');
+}
+function leeForm(f) {
+  var o = {};
+  Array.prototype.forEach.call(f.elements, function (el) {
+    if (
+      !el.name ||
+      el.type === 'hidden' ||
+      el.type === 'submit' ||
+      el.type === 'button'
+    )
+      return;
+    o[el.name] = el.type === 'checkbox' ? el.checked : el.value;
+  });
+  return o;
+}
+function teclados() {
+  main.querySelectorAll('form[data-f]').forEach(function (f) {
+    var L = Array.prototype.filter.call(f.elements, function (el) {
+      return (
+        /^(INPUT|TEXTAREA)$/.test(el.tagName) &&
+        !/^(hidden|checkbox|submit|button)$/.test(el.type)
+      );
+    });
+    L.forEach(function (el, i) {
+      if (el.type === 'number') {
+        el.setAttribute('inputmode', 'numeric');
+        el.setAttribute('pattern', '[0-9]*');
+      }
+      if (
+        el.type === 'text' ||
+        el.tagName === 'TEXTAREA' ||
+        !el.getAttribute('type')
+      ) {
+        el.setAttribute(
+          'autocapitalize',
+          /^(nombre|n\d+|ponente|adulto)$/.test(el.name)
+            ? 'words'
+            : 'sentences',
+        );
+        if (!/^(code|token|cf|ca)$/.test(el.name))
+          el.setAttribute('autocorrect', 'on');
+      }
+      if (el.tagName === 'INPUT')
+        el.setAttribute('enterkeyhint', i < L.length - 1 ? 'next' : 'done');
+    });
+  });
+}
+function ponBorradores() {
+  main.querySelectorAll('form[data-f]').forEach(function (f) {
+    var k = claveBorr(f),
+      o = k && BORR[k];
+    if (!o) return;
+    Object.keys(o).forEach(function (n) {
+      var el = f.elements[n];
+      if (!el || (el.length && !el.tagName)) return;
+      if (el.type === 'checkbox') el.checked = !!o[n];
+      else el.value = o[n];
+    });
+  });
+}
+document.addEventListener('input', function (e) {
+  var f = e.target.closest && e.target.closest('form[data-f]'),
+    k = claveBorr(f);
+  if (!k) return;
+  BORR[k] = leeForm(f);
+  guardaBorr();
+});
+document.addEventListener('change', function (e) {
+  var f = e.target.closest && e.target.closest('form[data-f]'),
+    k = claveBorr(f);
+  if (!k) return;
+  BORR[k] = leeForm(f);
+  guardaBorr();
+});
+var FORMV = {};
+const posiciones = new Map();
+function ir(v) {
+  if (!TABS.some((t) => t[0] === v)) return;
+  const otra = v !== S.vista;
+  if (otra) {
+    posiciones.set(S.vista, S.det?.y ?? window.scrollY);
+    PREV[v] = VISTO[v] || 0;
+  }
+  S.det = null;
+  FORMV[S.vista] = S.form;
+  S.vista = v;
+  S.form = FORMV[v] || null;
+  S.volverY = null;
+  pinta();
+  window.scrollTo(0, otra && !S.form ? posiciones.get(v) || 0 : 0);
+  if (otra) anima('fundido');
+}
+
+document.addEventListener('click', function (e) {
+  var a = e.target.closest('[data-a]');
+  if (!a) return;
+  var t = e.target.closest('.tabs a');
+  e.preventDefault();
+  var A = a.dataset.a,
+    id = a.dataset.id;
+
+  if (!a.matches('input,textarea,select'))
+    window.getSelection()?.removeAllRanges();
+  if (A === 'letra') return preferencias();
+  if (A === 'actualizar') {
+    S.etag = null;
+    S.error = '';
+    pinta();
+    return cargar(true);
+  }
+  if (A === 'nueva-familia' && ADMIN) {
+    FORMV.familias = null;
+    posiciones.delete('familias');
+    ir('familias');
+    main.querySelector('form[data-f=familia] input')?.focus();
+    return;
+  }
+  if (A === 'abrir-cole') {
+    S.plSeg = 'c';
+    set('plseg', 'c');
+    S.colOff = null;
+    FORMV.planes = null;
+    posiciones.delete('planes');
+    return ir('planes');
+  }
+  if (A === 'ir') return ir(a.dataset.v);
+  if (A === 'todos-av') {
+    S.todosAv = true;
+    pinta();
+    return;
+  }
+  if (A === 'todas-enc') {
+    S.todasEnc = true;
+    pinta();
+    return;
+  }
+  if (A === 'det')
+    return abrirDet(a.dataset.t, a.dataset.id || '', a.dataset.f);
+  if (A === 'det-cerrar') return cerrarDet();
+  if (A === 'plseg') {
+    S.plSeg = a.dataset.v;
+    set('plseg', a.dataset.v);
+    S.form = null;
+    pinta();
+    return;
+  }
+  if (A === 'csem') {
+    S.colOff = (S.colOff || 0) + +a.dataset.d;
+    pinta();
+    return;
+  }
+  if (A === 'oraseg') {
+    S.oraSeg = a.dataset.v;
+    set('oraseg', a.dataset.v);
+    S.form = null;
+    pinta();
+    return;
+  }
+  if (A === 'ch-asis')
+    return cambia(function (d) {
+      var c = porId(d.charlas, id);
+      if (!c || !S.fam) return false;
+      c.asis = c.asis || {};
+      if (c.asis[S.fam] === a.dataset.v) delete c.asis[S.fam];
+      else c.asis[S.fam] = a.dataset.v;
+    });
+  if (A === 'ch-casa')
+    return cambia(function (d) {
+      var c = porId(d.charlas, id),
+        x = c && c.ses[+a.dataset.i];
+      if (!x || !S.fam) return false;
+      if (x.casa || x.lugar) {
+        alerta('Otra familia ya se ha ofrecido.');
+        return false;
+      }
+      x.casa = S.fam;
+      c.mod = Date.now();
+    }).then(function (ok) {
+      if (ok) alerta('Gracias: la charla será en vuestra casa.');
+    });
+  if (A === 'ch-casa-no')
+    return conDeshacer('Ya no acogéis la charla', function (d) {
+      var c = porId(d.charlas, id),
+        x = c && c.ses[+a.dataset.i];
+      if (!x || x.casa !== S.fam) return false;
+      x.casa = '';
+    });
+  if (A === 'ch-borrar') {
+    if (S.det && S.det.t === 'charla') S.det = null;
+    return conDeshacer('Charla borrada', function (d) {
+      d.charlas = (d.charlas || []).filter(function (c) {
+        return !(c.id === id && (ADMIN || c.familia === S.fam));
+      });
+    });
+  }
+  if (A === 'tor')
+    return cambia(function (d) {
+      var t = porId(d.turnosOr, id),
+        k = a.dataset.k;
+      if (!t || !S.fam) return false;
+      t.huecos = t.huecos || {};
+      var L = t.huecos[k] || [];
+      if (L.indexOf(S.fam) >= 0)
+        L = L.filter(function (f) {
+          return f !== S.fam;
+        });
+      else L.push(S.fam);
+      if (L.length) t.huecos[k] = L;
+      else delete t.huecos[k];
+    });
+  if (A === 'tor-borrar')
+    return conDeshacer('Turno borrado', function (d) {
+      d.turnosOr = (d.turnosOr || []).filter(function (t) {
+        return !(t.id === id && (ADMIN || t.familia === S.fam));
+      });
+    });
+  if (A === 'csem0') {
+    S.colOff = 0;
+    pinta();
+    return;
+  }
+  if (A === 'cviaje') {
+    hojaViaje(a.dataset.d, a.dataset.s, '');
+    return;
+  }
+  if (A === 'ccubro') {
+    var ck = a.dataset.d,
+      cs = a.dataset.s;
+    hojaViaje(ck, cs, '');
+    accionHoja('cubro');
+    return;
+  }
+  if (A === 'coltip') {
+    set('coltip', '1');
+    pinta();
+    return;
+  }
+  if (A === 'ircole') {
+    S.plSeg = 'c';
+    set('plseg', 'c');
+    S.colOff = null;
+    ir('planes');
+    return;
+  }
+  if (A === 'cplz') {
+    var dk = diasCole(1)[0];
+    hojaViaje(dk, pasado(dk, 'l') ? 'r' : 'l', 'plz');
+    return;
+  }
+  if (A === 'cdiaop') {
+    var lk0 = a.dataset.d,
+      sl0 = libreSuelto(lk0),
+      lb0 = libreDe(lk0);
+    if (lk0 < hoyStr()) return;
+    if (lb0 && !sl0)
+      return alerta(lb0 + ': lo gestiona quien organiza el grupo.');
+    hojaElegir(
+      cap(diaSem(lk0)) + ' ' + diaDe(lk0).getDate(),
+      lb0 ? 'Marcado como día sin colegio.' : '',
+      [
+        lb0
+          ? {
+              t: 'Sí hay colegio este día',
+              c: 'pri',
+              fn: function () {
+                cambia(function (d) {
+                  if (!d.cole) return false;
+                  d.cole.lib = (d.cole.lib || []).filter(function (l) {
+                    return !(l.d === lk0 && (l.h || l.d) === lk0);
+                  });
+                  marcaU(d);
+                });
+              },
+            }
+          : {
+              t: 'No hay colegio este día',
+              fn: function () {
+                conDeshacer('Marcado: no hay colegio', function (d) {
+                  if (!d.cole) return false;
+                  d.cole.lib = d.cole.lib || [];
+                  d.cole.lib.push({
+                    d: lk0,
+                    h: lk0,
+                    t: 'Sin colegio',
+                    fam: S.fam || null,
+                  });
+                  marcaU(d);
+                });
+              },
+            },
+      ],
+    );
+    return;
+  }
+  if (A === 'clibre') {
+    var lk = a.dataset.d;
+    return conDeshacer('Marcado: no hay colegio', function (d) {
+      if (!d.cole) return false;
+      d.cole.lib = d.cole.lib || [];
+      d.cole.lib.push({ d: lk, h: lk, t: 'Sin colegio', fam: S.fam || null });
+      marcaU(d);
+    });
+  }
+  if (A === 'chay') {
+    var hk = a.dataset.d;
+    return cambia(function (d) {
+      if (!d.cole) return false;
+      d.cole.lib = (d.cole.lib || []).filter(function (l) {
+        return !(l.d === hk && (l.h || l.d) === hk);
+      });
+      marcaU(d);
+    });
+  }
+  if (A === 'lib-quitar') {
+    var lq = a.dataset.v.split('|');
+    return conDeshacer('Quitado', function (d) {
+      if (!d.cole) return false;
+      d.cole.lib = (d.cole.lib || []).filter(function (l) {
+        return !(l.d === lq[0] && (l.h || l.d) === lq[1]);
+      });
+    });
+  }
+  if (A === 'ir-ficha') {
+    S.form = null;
+    S.det = null;
+    FORMV.familia = 'ficha';
+    ir('familia');
+    return;
+  }
+  if (A === 'colhijos-ir') {
+    S.det = null;
+    S.form = null;
+    S.plSeg = 'c';
+    FORMV.planes = 'colhijos';
+    if (S.vista === 'planes') {
+      S.form = 'colhijos';
+      pinta();
+      window.scrollTo(0, 0);
+    } else ir('planes');
+    return;
+  }
+  if (A === 'push-on') return activarAvisos();
+  if (A === 'copias-ver') return verCopias();
+  if (A === 'copia-rest') {
+    if (S.copiaConf !== a.dataset.v) {
+      S.copiaConf = a.dataset.v;
+      pinta();
+      return;
+    }
+    return restaurarCopia(a.dataset.v);
+  }
+  if (A === 'push-off') return desactivarAvisos();
+  if (A === 'avb-no') {
+    set('avbanner', 'no');
+    pinta();
+    return;
+  }
+  if (A === 'modo') {
+    S.modoPlanes = a.dataset.v;
+    pinta();
+    return;
+  }
+  if (A === 'mes') {
+    var b0 = S.mes ? parseLocal(S.mes + '-01T00:00') : new Date();
+    var nb = new Date(b0.getFullYear(), b0.getMonth() + +a.dataset.d, 1);
+    S.mes = nb.getFullYear() + '-' + p2(nb.getMonth() + 1);
+    S.diaSel = hoyStr().startsWith(S.mes) ? hoyStr() : S.mes + '-01';
+    pinta();
+    return;
+  }
+  if (A === 'dia') {
+    S.diaSel = a.dataset.v;
+    S.mes = a.dataset.v.slice(0, 7);
+    pinta();
+    if (a.classList.contains('ag')) window.scrollTo(0, 0);
+    return;
+  }
+  if (A === 'share') {
+    var tx = '';
+    if (a.dataset.t === 'plan') {
+      var pl = porId(S.data.planes, id);
+      if (pl)
+        tx =
+          'Plan para los chicos: ' +
+          pl.titulo +
+          '\n' +
+          fmtDT(pl.inicio) +
+          (pl.fin ? ' a ' + pl.fin : '') +
+          ' · ' +
+          pl.donde;
+    } else if (a.dataset.t === 'aviso') {
+      var av = porId(S.data.tablon, id);
+      if (av)
+        tx =
+          av.titulo +
+          (av.cuando ? '\n' + fmtDT(av.cuando) : '') +
+          (av.lugar ? ' · ' + av.lugar : '') +
+          (av.texto ? '\n' + av.texto : '');
+    } else if (a.dataset.t === 'charla') {
+      var ch = porId(S.data.charlas, id);
+      if (ch)
+        tx =
+          'Charla: ' +
+          ch.titulo +
+          '\n' +
+          cap(fmtDia(diaDe(ch.dia))) +
+          '\n' +
+          ch.ses
+            .map(function (x) {
+              return (
+                GRUPO[x.g] +
+                ': ' +
+                x.hora +
+                (x.casa
+                  ? ', en casa de ' + famNombre(x.casa)
+                  : x.lugar
+                    ? ', ' + x.lugar
+                    : '') +
+                (x.da ? ' · la da ' + x.da : '')
+              );
+            })
+            .join('\n');
+    } else if (a.dataset.t === 'tor') {
+      var to = porId(S.data.turnosOr, id);
+      if (to)
+        tx =
+          to.titulo +
+          (to.lugar ? ' · ' + to.lugar : '') +
+          (to.intencion
+            ? '\nPor ' + to.intencion.replace(/^por\s+/i, '')
+            : '') +
+          '\nApúntate a un turno en la app del grupo.';
+    } else {
+      var it = porId(S.data.intenciones, id);
+      if (it)
+        tx =
+          'Os pedimos oración: ' +
+          it.texto +
+          (it.cadena
+            ? '\n(Cadena de oración: apúntate a un día en la app)'
+            : '');
+    }
+    if (tx) compartirTexto(tx);
+    return;
+  }
+  if (A === 'as')
+    return cambia(function (d) {
+      var t = porId(d.tablon, id);
+      if (!t || !S.fam) return false;
+      t.asis = t.asis || {};
+      var m = t.asis[S.fam] || { a: 0, n: 0 };
+      if (m.no) m = { a: 0, n: 0 };
+      var k = a.dataset.k;
+      m[k] = Math.max(0, Math.min(20, (m[k] || 0) + +a.dataset.d));
+      if (m.a || m.n) t.asis[S.fam] = { a: m.a || 0, n: m.n || 0 };
+      else delete t.asis[S.fam];
+    });
+  if (A === 'tarea')
+    return cambia(function (d) {
+      var t = porId(d.tablon, id),
+        x = t && t.tareas && t.tareas[+a.dataset.i];
+      if (!x || !S.fam) return false;
+      if (x.f === S.fam) x.f = null;
+      else if (!x.f) x.f = S.fam;
+      else {
+        alerta('Otra familia ya se ha encargado.');
+        return false;
+      }
+    });
+  if (A === 'tarea-libre') {
+    return conDeshacer('Tarea liberada', function (d) {
+      var t = porId(d.tablon, id),
+        x = t && t.tareas && t.tareas[+a.dataset.i];
+      if (!x) return false;
+      x.f = null;
+    });
+  }
+  if (A === 'votar')
+    return cambia(function (d) {
+      var e = porId(d.encuestas, id),
+        i = +a.dataset.i;
+      if (!e || e.cerrada || !S.fam) return false;
+      e.votos = e.votos || {};
+      if (e.votos[S.fam] === i) delete e.votos[S.fam];
+      else e.votos[S.fam] = i;
+    });
+  if (A === 'enc-cerrar')
+    return cambia(function (d) {
+      var e = porId(d.encuestas, id);
+      if (!e) return false;
+      if (!ADMIN && e.familia !== S.fam) return false;
+      e.cerrada = !e.cerrada;
+      e.mod = Date.now();
+    });
+  if (A === 'enc-borrar') {
+    return conDeshacer('Encuesta borrada', function (d) {
+      var e = porId(d.encuestas, id);
+      if (!e || (!ADMIN && e.familia !== S.fam)) return false;
+      d.encuestas = d.encuestas.filter(function (x) {
+        return x.id !== id;
+      });
+    });
+  }
+  if (A === 'as-no')
+    return cambia(function (d) {
+      var t = porId(d.tablon, id);
+      if (!t || !S.fam) return false;
+      t.asis = t.asis || {};
+      if (t.asis[S.fam] && t.asis[S.fam].no) delete t.asis[S.fam];
+      else t.asis[S.fam] = { no: true };
+    });
+  if (A === 'turno') {
+    var key = a.dataset.k;
+    return cambia(function (d) {
+      var x = porId(d.intenciones, id);
+      if (!x || !x.cadena || !S.fam) return false;
+      x.cadena.turnos = x.cadena.turnos || {};
+      var F = x.cadena.turnos[key] || [],
+        k = F.indexOf(S.fam);
+      if (k >= 0) F.splice(k, 1);
+      else F.push(S.fam);
+      if (F.length) x.cadena.turnos[key] = F;
+      else delete x.cadena.turnos[key];
+    });
+  }
+  if (A === 'coche')
+    return cambia(function (d) {
+      var p = porId(d.planes, id);
+      if (!p || !S.fam) return false;
+      p.coches = p.coches || {};
+      var n = Math.max(0, Math.min(8, (p.coches[S.fam] || 0) + +a.dataset.d));
+      if (n) p.coches[S.fam] = n;
+      else delete p.coches[S.fam];
+    });
+  if (A === 'ficha-cancelar') {
+    S.fichaEd = null;
+    S.fichaSucia = false;
+    S.form = null;
+    pinta();
+    return;
+  }
+  if (A === 'boda-quitar')
+    return cambia(function (d) {
+      var x = porId(d.familias, S.fam);
+      if (!x) return false;
+      delete x.boda;
+    }).then(function (ok) {
+      if (ok) {
+        S.form = null;
+        pinta();
+      }
+    });
+  if (A === 'miem-mas' || A === 'miem-quitar') {
+    var fm = document.querySelector('form[data-f=ficha]');
+    S.fichaEd = leeFicha(fm);
+    S.fichaSucia = true;
+    if (A === 'miem-mas') S.fichaEd.push({ n: '', r: a.dataset.v, f: '' });
+    else S.fichaEd.splice(+a.dataset.i, 1);
+    S.fichaNoLeer = true;
+    pinta();
+    return;
+  }
+  if (A === 'form-cerrar') {
+    var cb = document.querySelector(
+      'main form[data-f] [data-a=form][data-v=""], main form[data-f] [data-a=ficha-cancelar]',
+    );
+    if (cb) {
+      cb.click();
+      return;
+    }
+    S.form = null;
+    pinta();
+    if (S.volverY != null) {
+      window.scrollTo(0, S.volverY);
+      S.volverY = null;
+    }
+    return;
+  }
+  if (A === 'form') {
+    var nv = a.dataset.v || null;
+    if (!nv) {
+      var fo =
+          main.querySelector(
+            'form[data-f]:not([data-f=ficha]):not([data-f=boda])',
+          ) || main.querySelector('form[data-f]'),
+        kk = claveBorr(fo);
+      if (kk) {
+        delete BORR[kk];
+        guardaBorr();
+      }
+    }
+    if (nv && S.volverY == null) S.volverY = window.scrollY;
+    S.form = nv;
+    pinta();
+    if (nv) {
+      var nm = { fam: 'famed' }[nv.split(':')[0]] || nv.split(':')[0],
+        fx = main.querySelector('form[data-f="' + nm + '"]');
+      if (fx) {
+        window.scrollTo(0, 0);
+      }
+    } else if (S.volverY != null) {
+      window.scrollTo(0, S.volverY);
+      S.volverY = null;
+    }
+    return;
+  }
+
+  if (A === 'salir') {
+    if (pendientes) {
+      alerta('Espera a que se guarden los cambios.');
+      return;
+    }
+    if (
+      !confirm(
+        ADMIN
+          ? '¿Salir de la administración en este dispositivo?'
+          : '¿Salir del grupo en este dispositivo?',
+      )
+    )
+      return;
+    revision++;
+    S.token = null;
+    S.data = null;
+    S.fam = null;
+    ['fam', 'cache', 'borr', 'vista', 'visto'].forEach(del);
+    if (DEMO) {
+      try {
+        localStorage.removeItem(DM.k);
+      } catch {}
+    }
+    borrarSesion()
+      .then(() => location.replace(location.pathname))
+      .catch(() => alerta('No se pudo borrar la sesión. Inténtalo otra vez.'));
+    return;
+  }
+  if (A === 'mifam') {
+    S.fam = id;
+    set('fam', id);
+    if (!location.hash) S.vista = 'tablon';
+    pinta();
+    window.scrollTo(0, 0);
+    anima('entra');
+    return;
+  }
+  if (A === 'cambiar-fam') {
+    S.fam = null;
+    del('fam');
+    pinta();
+    return;
+  }
+  if (A === 'fijar')
+    return cambia(function (d) {
+      var x = porId(d.tablon, id);
+      if (!x) return false;
+      x.fijado = !x.fijado;
+    });
+  if (A === 'borrar-aviso') {
+    return conDeshacer('Aviso borrado', function (d) {
+      d.tablon = d.tablon.filter(function (x) {
+        return x.id !== id;
+      });
+    });
+  }
+  if (A === 'rezo')
+    return cambia(function (d) {
+      var x = porId(d.intenciones, id);
+      if (!x) return false;
+      if (!S.fam) return false;
+      x.rezan = (x.rezan || []).filter(function (r) {
+        return famNombre(r) || r === S.fam;
+      });
+      var k = x.rezan.indexOf(S.fam);
+      if (k >= 0) x.rezan.splice(k, 1);
+      else x.rezan.push(S.fam);
+    });
+  if (A === 'cumplida')
+    return cambia(function (d) {
+      var x = porId(d.intenciones, id);
+      if (!x) return false;
+      x.cumplida = !x.cumplida;
+    });
+  if (A === 'borrar-int') {
+    return conDeshacer('Intención borrada', function (d) {
+      d.intenciones = d.intenciones.filter(function (x) {
+        return x.id !== id;
+      });
+    });
+  }
+  if (A === 'mas' || A === 'menos') {
+    var pq = porId(S.data.planes, id);
+    if (A === 'mas' && pq && pq.plazas && totalPlan(pq) >= pq.plazas) {
+      alerta('Ya está completo.');
+      return;
+    }
+  }
+  if (A === 'mas' || A === 'menos')
+    return cambia(function (d) {
+      var p = porId(d.planes, id);
+      if (!p) return false;
+      p.apuntados = p.apuntados || {};
+      if (A === 'mas' && p.plazas && totalPlan(p) >= p.plazas) return false;
+      var n = (p.apuntados[S.fam] || 0) + (A === 'mas' ? 1 : -1);
+      n = Math.max(0, Math.min(8, n));
+      if (n) p.apuntados[S.fam] = n;
+      else delete p.apuntados[S.fam];
+      if (n && p.nov) delete p.nov[S.fam];
+    });
+  if (A === 'noir') {
+    return conDeshacer('Habéis dicho que no podéis ir', function (d) {
+      var p = porId(d.planes, id);
+      if (!p || !S.fam) return false;
+      p.apuntados = p.apuntados || {};
+      delete p.apuntados[S.fam];
+      p.nov = p.nov || {};
+      p.nov[S.fam] = true;
+    });
+  }
+  if (A === 'plan-si')
+    return cambia(function (d) {
+      var p = porId(d.planes, id);
+      if (!p || !p.nov) return false;
+      delete p.nov[S.fam];
+    });
+  if (A === 'borrar-plan') {
+    var pp = porId(S.data.planes, id);
+    if (!ADMIN && (!pp || pp.familia !== S.fam)) return;
+    return conDeshacer('Plan borrado', function (d) {
+      d.planes = d.planes.filter(function (x) {
+        return x.id !== id;
+      });
+    });
+  }
+  if (A === 'quitar-fam') {
+    return conDeshacer('Familia quitada del grupo', function (d) {
+      d.familias = d.familias.filter(function (x) {
+        return x.id !== id;
+      });
+      if (d.fichas) delete d.fichas[id];
+      if (d.cumplesA) delete d.cumplesA[id];
+      d.planes = d.planes.filter(function (p) {
+        if (p.apuntados) delete p.apuntados[id];
+        if (p.nov) delete p.nov[id];
+        return p.familia !== id;
+      });
+    });
+  }
+  if (A === 'compartir') {
+    compartirEnlace();
+    return;
+  }
+  if (A === 'qr') {
+    hojaQR();
+    return;
+  }
+  if (A === 'exportar') {
+    var blob = new Blob([JSON.stringify(S.data, null, 2)], {
+        type: 'application/json',
+      }),
+      u2 = URL.createObjectURL(blob),
+      l = document.createElement('a');
+    l.href = u2;
+    l.download = 'familias-' + hoyStr() + '.json';
+    document.body.appendChild(l);
+    l.click();
+    setTimeout(function () {
+      URL.revokeObjectURL(u2);
+      l.remove();
+    }, 500);
+    return;
+  }
+});
+document.addEventListener('input', function (e) {
+  if (e.target.closest && e.target.closest('form[data-f=ficha]'))
+    S.fichaSucia = true;
+});
+(function () {
+  var sx = 0,
+    sy = 0,
+    on = false;
+  document.addEventListener(
+    'touchstart',
+    function (e) {
+      on = !!(
+        S.det &&
+        S.det.t === 'cdia' &&
+        e.touches.length === 1 &&
+        !document.querySelector('.hoja')
+      );
+      if (!on) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    'touchend',
+    function (e) {
+      if (!on || !S.det || S.det.t !== 'cdia') return;
+      on = false;
+      var t = e.changedTouches[0],
+        dx = t.clientX - sx,
+        dy = t.clientY - sy;
+      if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+      var d = diaDe(S.det.id),
+        paso = dx < 0 ? 1 : -1,
+        n = new Date(d.getFullYear(), d.getMonth(), d.getDate() + paso);
+      while (n.getDay() === 0 || n.getDay() === 6)
+        n.setDate(n.getDate() + paso);
+      S.det.id = ymd(n);
+      pinta();
+      var m = document.querySelector('main');
+      if (m) {
+        m.classList.remove('desl', 'desr');
+        void m.offsetWidth;
+        m.classList.add(paso > 0 ? 'desl' : 'desr');
+      }
+    },
+    { passive: true },
+  );
+})();
+document.addEventListener('submit', function (e) {
+  var f = e.target.closest('form[data-f]');
+  if (!f) return;
+  e.preventDefault();
+  var k = claveBorr(f),
+    r = enviar(e, f);
+  Promise.resolve(r).then(function (ok) {
+    var fv = main.querySelector('form[data-f="' + f.dataset.f + '"]');
+    if (k && (ok === true || !fv)) {
+      delete BORR[k];
+      guardaBorr();
+      if (
+        ok === true &&
+        fv &&
+        f.dataset.f !== 'ficha' &&
+        f.dataset.f !== 'grupo'
+      )
+        fv.reset();
+    }
+    if (!S.form && S.volverY != null) {
+      window.scrollTo(0, S.volverY);
+      S.volverY = null;
+    }
+  });
+});
+function enviar(e, f) {
+  var F = f.dataset.f,
+    v = function (n) {
+      var el = f.elements[n];
+      return el
+        ? el.type === 'checkbox'
+          ? el.checked
+          : String(el.value).trim()
+        : '';
+    };
+
+  if (F === 'entrar') return entrar(v('code'), f);
+  var btn = f.querySelector('[type=submit]');
+  if (btn) {
+    btn.disabled = true;
+    setTimeout(function () {
+      btn.disabled = false;
+    }, 3000);
+  }
+  if (F === 'aviso') {
+    var ida = v('id') || nid(),
+      esEd = !!v('id'),
+      cu = v('dia') ? v('dia') + 'T' + (v('hora') || '21:00') : '',
+      ahora = Date.now();
+    var tp = v('tipo') || 'aviso';
+    if (tp === 'charla' && v('publico') === 'jovenes' && !v('ponente').trim()) {
+      alerta(
+        'Una charla para jóvenes la tiene que llevar un adulto: escribe quién la da.',
+      );
+      return;
+    }
+    var campos = {
+      tipo: tp,
+      publico: tp === 'charla' ? v('publico') : null,
+      ponente: tp === 'charla' ? v('ponente').trim().slice(0, 60) : null,
+      titulo: v('titulo'),
+      texto: v('texto'),
+      fijado: v('fijado'),
+      cuando: cu,
+      lugar: v('lugar'),
+      asistencia: v('asistencia'),
+    };
+    var tl = (v('contareas') ? v('tareas') : '')
+      .split('\n')
+      .map(function (y) {
+        return y.trim();
+      })
+      .filter(Boolean)
+      .slice(0, 15);
+    return cambia(function (d) {
+      var ant = {};
+      if (esEd) {
+        var x0 = porId(d.tablon, ida);
+        ((x0 && x0.tareas) || []).forEach(function (y) {
+          if (y.f && !ant[y.t]) ant[y.t] = y.f;
+        });
+      }
+      campos.tareas = tl.map(function (y) {
+        return ant[y] ? { t: y, f: ant[y] } : { t: y, f: null };
+      });
+      if (esEd) {
+        var x = porId(d.tablon, ida);
+        if (!x) return false;
+        Object.keys(campos).forEach(function (k) {
+          x[k] = campos[k];
+        });
+        x.mod = ahora;
+      } else {
+        campos.id = ida;
+        campos.fecha = ahora;
+        campos.asis = {};
+        d.tablon.push(campos);
+      }
+    }).then(function (ok) {
+      if (ok) {
+        S.form = null;
+        pinta();
+      }
+    });
+  }
+  if (F === 'encuesta') {
+    var ops = v('ops')
+      .split('\n')
+      .map(function (y) {
+        return y.trim();
+      })
+      .filter(Boolean)
+      .slice(0, 8);
+    if (ops.length < 2) {
+      alerta('Escribe al menos dos opciones, una por línea.');
+      return;
+    }
+    var ide = nid(),
+      fe = Date.now(),
+      pq = v('preg');
+    return cambia(function (d) {
+      d.encuestas = d.encuestas || [];
+      d.encuestas.push({
+        id: ide,
+        preg: pq,
+        ops: ops,
+        votos: {},
+        familia: ADMIN ? null : S.fam,
+        autor: DEV,
+        fecha: fe,
+        cerrada: false,
+      });
+    }).then(function (ok) {
+      if (ok) {
+        S.form = null;
+        pinta();
+      }
+    });
+  }
+  if (F === 'intencion') {
+    var idi = nid(),
+      fi = Date.now(),
+      cad = v('cadena')
+        ? {
+            desde: v('desde') || hoyStr(),
+            dias: Math.max(1, Math.min(30, +v('dias') || 7)),
+            turnos: {},
+          }
+        : null;
+    return cambia(function (d) {
+      var o = {
+        id: idi,
+        texto: v('texto'),
+        familia: v('anon') ? null : S.fam,
+        autor: DEV,
+        fecha: fi,
+        rezan: [],
+        cumplida: false,
+      };
+      if (cad) o.cadena = JSON.parse(JSON.stringify(cad));
+      d.intenciones.push(o);
+    }).then(function (ok) {
+      if (ok) alerta('Gracias. Las familias rezarán por ello.');
+      return ok;
+    });
+  }
+  if (F === 'plan') {
+    var emin = +v('emin'),
+      emax = +v('emax');
+    if (emax < emin) {
+      var x = emin;
+      emin = emax;
+      emax = x;
+    }
+    var n = Math.max(0, Math.min(8, parseInt(v('n'), 10) || 0)),
+      ap = {};
+    if (n && S.fam) ap[S.fam] = n;
+    var idp = v('id') || nid(),
+      esE = !!v('id'),
+      fp = Date.now(),
+      pz = Math.max(0, Math.min(60, parseInt(v('plazas'), 10) || 0));
+    var cp = {
+      titulo: v('titulo'),
+      que: v('que'),
+      donde: v('donde'),
+      inicio: v('dia') + 'T' + v('hora'),
+      fin: v('fin'),
+      adulto: v('adulto'),
+      llevar: v('llevar'),
+      edadMin: emin,
+      edadMax: emax,
+      plazas: pz || null,
+    };
+    return cambia(function (d) {
+      if (esE) {
+        var x = porId(d.planes, idp);
+        if (!x || (!ADMIN && x.familia !== S.fam)) return false;
+        Object.keys(cp).forEach(function (k) {
+          x[k] = cp[k];
+        });
+        x.mod = fp;
+      } else {
+        var o = JSON.parse(JSON.stringify(cp));
+        o.id = idp;
+        o.familia = S.fam;
+        o.autor = DEV;
+        o.apuntados = JSON.parse(JSON.stringify(ap));
+        o.coches = {};
+        o.fecha = fp;
+        d.planes.push(o);
+      }
+    }).then(function (ok) {
+      if (ok) {
+        S.form = null;
+        pinta();
+        alerta(esE ? 'Plan actualizado.' : 'Plan publicado.');
+      }
+    });
+  }
+  if (F === 'ficha') {
+    var M = leeFicha(f).filter(function (x) {
+      return x.n;
+    });
+    S.fichaEd = null;
+    S.fichaSucia = false;
+    return guardaFicha(M, 'Ficha guardada.');
+  }
+  if (F === 'colhijos') {
+    var M2 = miembros(S.fam).map(function (x) {
+      return JSON.parse(JSON.stringify(x));
+    });
+    M2.forEach(function (x, i) {
+      var el = f.elements['c' + i];
+      if (el) x.c = el.value;
+    });
+    return guardaFicha(M2, 'Guardado. Ya salen en el cuadrante.');
+  }
+  if (F === 'charla') {
+    var cc = leeCharla(f),
+      cid = v('id'),
+      cn = nid(),
+      cf = Date.now();
+    if (!cc.titulo || !cc.dia) {
+      alerta('Pon el tema y el día.');
+      return;
+    }
+    if (cc.modo === 'jov' && !cc.ses[0].da) {
+      alerta(
+        'Una charla para jóvenes la tiene que llevar un adulto: escribe quién la da.',
+      );
+      return;
+    }
+    return cambia(function (d) {
+      d.charlas = d.charlas || [];
+      if (cid) {
+        var x = porId(d.charlas, cid);
+        if (!x) return false;
+        x.titulo = cc.titulo;
+        x.dia = cc.dia;
+        x.modo = cc.modo;
+        x.ses = cc.ses;
+        x.mod = Date.now();
+      } else
+        d.charlas.push({
+          id: cn,
+          titulo: cc.titulo,
+          dia: cc.dia,
+          modo: cc.modo,
+          ses: cc.ses,
+          asis: {},
+          familia: ADMIN ? null : S.fam,
+          autor: DEV,
+          fecha: cf,
+        });
+    }, 'Charla').then(function (ok) {
+      if (ok) {
+        S.form = null;
+        pinta();
+        alerta(cid ? 'Charla guardada.' : 'Charla publicada.');
+      }
+      return ok;
+    });
+  }
+  if (F === 'turnoor') {
+    var tp =
+        (f.querySelector('input[name=tipo]:checked') || {}).value || 'horas',
+      tn = nid(),
+      tfe = Date.now(),
+      o = {
+        id: tn,
+        titulo: v('titulo').slice(0, 80),
+        lugar: v('lugar').slice(0, 100),
+        intencion: v('intencion').slice(0, 120),
+        tipo: tp,
+        huecos: {},
+        familia: ADMIN ? null : S.fam,
+        autor: DEV,
+        fecha: tfe,
+      };
+    if (!o.titulo) {
+      alerta('Escribe qué es (adoración, Rosario…).');
+      return;
+    }
+    if (tp === 'horas') {
+      o.dia = v('dia');
+      o.desde = v('desde') || '20:00';
+      o.hasta = v('hasta') || '21:00';
+      o.tramo = +v('tramo') || 60;
+      o.rep = !!v('rep');
+      if (!o.dia) {
+        alerta('Pon el día.');
+        return;
+      }
+      if (hmMin(o.hasta) === hmMin(o.desde)) {
+        alerta('La hora de fin tiene que ser distinta de la de inicio.');
+        return;
+      }
+    } else {
+      o.d0 = v('d0');
+      o.n = Math.max(1, Math.min(30, +v('n') || 7));
+      if (!o.d0) {
+        alerta('Pon desde qué día.');
+        return;
+      }
+    }
+    return cambia(function (d) {
+      d.turnosOr = d.turnosOr || [];
+      d.turnosOr.push(JSON.parse(JSON.stringify(o)));
+    }, 'Turno').then(function (ok) {
+      if (ok) {
+        S.form = null;
+        pinta();
+        alerta('Publicado. Ya se pueden apuntar las familias.');
+      }
+      return ok;
+    });
+  }
+  if (F === 'colecfg') {
+    var nm = [v('c0'), v('c1'), v('c2')],
+      ids = ['a', 'o', 't'],
+      CL = [];
+    nm.forEach(function (n, i) {
+      if (n) CL.push({ id: ids[i], n: n.slice(0, 40) });
+    });
+    if (v('on') && !CL.length) {
+      alerta('Escribe el nombre de al menos un colegio.');
+      return;
+    }
+    var HH = {};
+    [1, 2, 3, 4, 5].forEach(function (dd) {
+      HH[dd] = [v('l' + dd) || '08:45', v('r' + dd) || '17:00'];
+    });
+    return cambia(function (d) {
+      d.cole = d.cole || {};
+      d.cole.on = !!v('on');
+      d.cole.coles = CL;
+      d.cole.h = HH;
+    }).then(function (ok) {
+      if (ok)
+        alerta(
+          v('on')
+            ? 'Cuadrante del colegio guardado.'
+            : 'Cuadrante desactivado.',
+        );
+      return ok;
+    });
+  }
+  if (F === 'libre') {
+    var ld = v('d'),
+      lh = v('h') || ld,
+      lt = v('t').slice(0, 40) || 'Sin colegio';
+    if (!ld) return;
+    if (lh < ld) {
+      var tmp = ld;
+      ld = lh;
+      lh = tmp;
+    }
+    return cambia(function (d) {
+      if (!d.cole) return false;
+      d.cole.lib = d.cole.lib || [];
+      d.cole.lib.push({ d: ld, h: lh, t: lt });
+      marcaU(d);
+    }).then(function (ok) {
+      if (ok) alerta('Añadido.');
+      return ok;
+    });
+  }
+  if (F === 'famed') {
+    var idf2 = v('id'),
+      nb = v('nombre').trim().slice(0, 40),
+      bdx = v('m') && v('d') ? v('m') + '-' + v('d') : '';
+    if (!nb) return;
+    return cambia(function (d) {
+      var x = porId(d.familias, idf2);
+      if (!x) return false;
+      x.nombre = nb;
+      if (bdx) x.boda = bdx;
+      else delete x.boda;
+    }).then(function (ok) {
+      if (ok) {
+        S.form = null;
+        pinta();
+      }
+    });
+  }
+  if (F === 'boda') {
+    var bd = v('m') && v('d') ? v('m') + '-' + v('d') : '';
+    return cambia(function (d) {
+      var x = porId(d.familias, S.fam);
+      if (!x) return false;
+      if (bd) x.boda = bd;
+      else delete x.boda;
+    }).then(function (ok) {
+      if (ok) {
+        S.form = null;
+        pinta();
+        alerta(
+          bd
+            ? 'Guardado. ¡Felicidades por adelantado!'
+            : 'Aniversario quitado.',
+        );
+      }
+    });
+  }
+  if (F === 'familia') {
+    var idf = 'f' + nid();
+    return cambia(function (d) {
+      d.familias.push({ id: idf, nombre: v('nombre').slice(0, 40) });
+    });
+  }
+  if (F === 'grupo')
+    return cambia(function (d) {
+      d.grupo = v('grupo').slice(0, 80);
+    }).then(function (ok) {
+      if (ok) alerta('Guardado.');
+    });
+  if (F === 'claves' && ADMIN)
+    return cambiarClaves(v('cf'), v('ca'), v('token'));
+}
+
+async function entrar(code, f) {
+  if (f.getAttribute('aria-busy') === 'true') return;
+  const aviso = f.querySelector('[role=alert]'),
+    boton = f.querySelector('[type=submit]');
+  aviso.textContent = '';
+  boton.disabled = true;
+  f.setAttribute('aria-busy', 'true');
+  const texto = boton.querySelector('span');
+  texto.textContent = 'Entrando…';
+  try {
+    if (!normCode(code)) {
+      aviso.textContent = 'Introduce tu clave.';
+      return;
+    }
+    const r = await ST.leer('acceso.json');
+    if (r.no) {
+      aviso.textContent = 'El acceso al grupo no está disponible.';
+      return;
+    }
+    const acc = JSON.parse(r.txt);
+    let tok;
+    try {
+      tok = await descifra(ADMIN ? acc.admin : acc.familias, code);
+    } catch {
+      aviso.textContent = ADMIN
+        ? 'Revisa la clave de administración.'
+        : 'Revisa la clave del grupo.';
+      f.elements.code.focus();
+      return;
+    }
+    if (!tok) {
+      aviso.textContent = 'Acceso no disponible.';
+      return;
+    }
+    f.reset();
+    S.token = tok;
+    S.error = '';
+    S.etag = null;
+    S.sha = null;
+    S.aviso = '';
+    pinta();
+    await cargar(true);
+  } catch {
+    aviso.textContent =
+      'No se ha podido conectar. Comprueba tu conexión e inténtalo otra vez.';
+  } finally {
+    boton.disabled = false;
+    f.removeAttribute('aria-busy');
+    texto.textContent = 'Entrar';
+  }
+}
+
+function cambiarClaves(cf, ca, token) {
+  if (
+    normCode(cf).length < 6 ||
+    normCode(ca).length < 6 ||
+    normCode(cf) === normCode(ca)
+  ) {
+    alerta('Escribe dos claves distintas de al menos 6 letras o números.');
+    return;
+  }
+  var tok = (token || '').trim() || S.token;
+  return ST.probar(tok)
+    .then(function (ok) {
+      if (!ok) {
+        alerta('Ese permiso de GitHub no sirve para guardar.');
+        return;
+      }
+      var nuevo = tok !== S.token,
+        ids = Object.keys((S.data && S.data.fichas) || {});
+      var recif = nuevo
+        ? Promise.all(
+            ids.map(function (id) {
+              return descifraFicha(S.data.fichas[id], S.token)
+                .then(function (o) {
+                  return cifraFicha(o, tok);
+                })
+                .then(function (e) {
+                  return [id, e];
+                });
+            }),
+          )
+        : Promise.resolve([]);
+      return recif.then(function (R) {
+        return ST.leer('acceso.json', DEMO ? null : tok).then(function (prev) {
+          return Promise.all([cifra(tok, cf), cifra(tok, ca)]).then(
+            function (c) {
+              return ST.escribir(
+                'acceso.json',
+                JSON.stringify({ v: 1, familias: c[0], admin: c[1] }, null, 1),
+                prev.sha,
+                DEMO ? null : tok,
+                'Claves',
+              )
+                .then(function (w) {
+                  if (w.choque) throw new Error('Conflicto');
+                  S.token = tok;
+                  guardarDatos();
+                  S.error = '';
+                  var ok = R.filter(Boolean);
+                  if (nuevo && ok.length)
+                    return cambia(function (d) {
+                      d.fichas = d.fichas || {};
+                      ok.forEach(function (r) {
+                        d.fichas[r[0]] = r[1];
+                      });
+                    });
+                })
+                .then(function () {
+                  alerta('Claves guardadas. Da la nueva clave a las familias.');
+                });
+            },
+          );
+        });
+      });
+    })
+    .catch(function () {
+      alerta('No se ha podido guardar.');
+    });
+}
+
+document.addEventListener('touchstart', function () {}, { passive: true }); // para que :active funcione en iPhone
+
+/* ---------- formularios a pantalla completa ---------- */
+function pantallaForm() {
+  document.body.classList.remove('en-form');
+  if (!S.form || !S.data || !S.token || (!ADMIN && !S.fam)) return '';
+  var p = S.form.split(':')[0],
+    nm = { fam: 'famed' }[p] || p,
+    f = main.querySelector('form[data-f="' + nm + '"]');
+  if (!f) return '';
+  var tt = f.previousElementSibling,
+    h2 = f.querySelector('h2'),
+    tit =
+      (h2 && h2.textContent.trim()) ||
+      (tt && tt.matches('h2') && tt.textContent.trim()) ||
+      'Editar';
+  if (tit.length > 28) tit = tit.slice(0, 26) + '…';
+  var demo = main.querySelector('.demo'),
+    ban = main.querySelector('.banner');
+  main.innerHTML = '';
+  if (demo) main.appendChild(demo);
+  if (ban) main.appendChild(ban);
+  if (tt && tt.matches('h2.lh') && !h2) main.appendChild(tt);
+  f.classList.add('fpant');
+  main.appendChild(f);
+  document.body.classList.add('en-form');
+  return tit;
+}
+/* ---------- arranque ---------- */
+
+const {
+  FICHAS,
+  sincronizaFichas,
+  miembros,
+  edad,
+  cifraFicha,
+  FCACHE,
+  descifraFicha,
+} = crearFichas({ S, editando, pinta });
+const {
+  standalone,
+  bannerAvisos,
+  cumplesHecho,
+  asegurarCumples,
+  bloqueAvisos,
+  activarAvisos,
+  desactivarAvisos,
+  esIOS,
+} = crearAvisos({
+  S,
+  guardando: () => pendientes > 0,
+  FICHAS,
+  cambia,
+  DEV,
+  alerta,
+  estado,
+  pinta,
+});
+const {
+  reiniciarNinos,
+  diaDe,
+  pendientesCole,
+  coleOn,
+  bloqueColeHoy,
+  segPlanes,
+  vColegio,
+  coleN,
+  coles,
+  bloqueColeCfg,
+  hojaViaje,
+  accionHoja,
+  diasCole,
+  pasado,
+  libreSuelto,
+  libreDe,
+  hojaElegir,
+  diaSem,
+  marcaU,
+} = crearColegio({
+  S,
+  miembros,
+  famNombre,
+  DEV,
+  FICHAS,
+  cambia,
+  alerta,
+  conDeshacer,
+  edad,
+});
+const {
+  fechasTurno,
+  vOracion,
+  vCharlas,
+  charlasProx,
+  GRUPO,
+  formCharla,
+  formTurnoOr,
+  tarjetaCharla,
+  turnosVivos,
+  tarjetaTurnoOr,
+  leeCharla,
+  hmMin,
+} = crearActividades({
+  S,
+  DEV,
+  esNuevo,
+  famNombre,
+  porId,
+  tarjetaAviso,
+  diaDe,
+});
+const {
+  vPlanes,
+  vAgenda,
+  proximos,
+  eventosAgenda,
+  filaAgenda,
+  tarjetaPlan,
+  totalPlan,
+} = crearAgenda({
+  S,
+  famNombre,
+  esNuevo,
+  botonesEv,
+  coleOn,
+  segPlanes,
+  vColegio,
+  porId,
+  fechasTurno,
+  miembros,
+  GRUPO,
+  etiquetaAviso,
+  tarjetaAviso,
+  tarjetaCharla,
+  tarjetaTurnoOr,
+  aniversarios,
+});
+const {
+  leeFicha,
+  vFamilia,
+  vFamilias,
+  vModerar,
+  vAjustes,
+  enlaceFamilias,
+  verCopias,
+  restaurarCopia,
+  compartirEnlace,
+  hojaQR,
+  guardaFicha,
+} = crearDirectorio({
+  miembros,
+  S,
+  FICHAS,
+  edad,
+  coleOn,
+  coleN,
+  coles,
+  cifraFicha,
+  cambia,
+  FCACHE,
+  alerta,
+  pinta,
+  cumplesHecho,
+  asegurarCumples,
+  porId,
+  famNombre,
+  bloqueAvisos,
+  aniversarios,
+  tarjetaPlan,
+  bloqueColeCfg,
+  estado,
+  cargar,
+});
+async function arranca() {
+  iniciarMovil(standalone(), esIOS());
+  if (DEMO) {
+    const { semillaDemo } = await import('./demostracion.js');
+    await semillaDemo(cifraFicha, ymd, parseLocal);
+  } else {
+    const sesion = await leerSesion();
+    if (sesion?.token) {
+      S.token = sesion.token;
+      S.data = sesion.data;
+    } else S.fam = null;
+  }
+  function navegarAviso(hv) {
+    if (ADMIN && !TABS.some((t) => t[0] === hv)) hv = 'tablon';
+    S.det = null;
+    S.vista = 'tablon';
+    if (hv === 'colegio') {
+      S.vista = 'planes';
+      S.plSeg = 'c';
+    } else if (hv === 'agenda' && !ADMIN) {
+      S.vista = 'tablon';
+      S.det = { t: 'agenda', id: '' };
+    } else if (hv === 'turnos') {
+      S.vista = 'oracion';
+      S.oraSeg = 't';
+    } else if (
+      hv &&
+      TABS.some(function (t) {
+        return t[0] === hv;
+      })
+    )
+      S.vista = hv;
+  }
+  navegarAviso(location.hash.slice(1));
+  if (!DEMO && navigator.serviceWorker) {
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      if (e.data?.type !== 'abrir') return;
+      if (editando() || pendientes) {
+        alerta('Tienes un aviso. Termina de editar para consultarlo.');
+        return;
+      }
+      navegarAviso(new URL(e.data.url, location.href).hash.slice(1));
+      pinta();
+      window.scrollTo(0, 0);
+      cargar();
+    });
+  }
+  window.addEventListener('sinmemoria', () =>
+    alerta(
+      'Este dispositivo no ha podido guardar la sesión para usarla sin conexión.',
+    ),
+  );
+  S.colModo = get('colmodo') || 'todos';
+  function sinGlobo() {
+    try {
+      if (navigator.clearAppBadge)
+        navigator.clearAppBadge().catch(function () {});
+    } catch (e) {}
+  }
+  sinGlobo();
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') sinGlobo();
+  });
+  main = document.querySelector('main');
+  bar = document.querySelector('.bar');
+  var tb = document.querySelector('.tabs');
+  tb.innerHTML = TABS.map(function (t) {
+    return (
+      '<a href="#" data-a="ir" data-v="' +
+      t[0] +
+      '">' +
+      t[2] +
+      '<span>' +
+      t[1] +
+      '</span><b class="nb"></b></a>'
+    );
+  }).join('');
+
+  pinta();
+  estado('');
+  cargar();
+
+  setInterval(function () {
+    if (document.visibilityState === 'visible') cargar();
+  }, 45000);
+  (function () {
+    var y0 = null,
+      dy = 0,
+      ind = document.querySelector('.ptr');
+    function oculta() {
+      ind.classList.remove('on');
+      ind.style.transform = '';
+    }
+    document.addEventListener(
+      'touchstart',
+      function (e) {
+        y0 =
+          window.scrollY <= 0 &&
+          !editando() &&
+          S.data &&
+          !document.querySelector('dialog[open]') &&
+          !document.querySelector('.hoja') &&
+          e.touches.length === 1
+            ? e.touches[0].clientY
+            : null;
+        dy = 0;
+      },
+      { passive: true },
+    );
+    document.addEventListener(
+      'touchmove',
+      function (e) {
+        if (y0 == null) return;
+        dy = e.touches[0].clientY - y0;
+        if (dy > 12) {
+          ind.classList.add('on');
+          ind.style.transform = 'translateY(' + Math.min(dy * 0.45, 56) + 'px)';
+          ind.textContent =
+            dy > 110 ? 'Suelta para actualizar' : 'Desliza para actualizar';
+        } else oculta();
+      },
+      { passive: true },
+    );
+    document.addEventListener('touchend', function () {
+      if (y0 == null) return;
+      y0 = null;
+      if (dy > 110) {
+        ind.textContent = 'Actualizando…';
+        S.etag = null;
+        Promise.resolve(cargar()).then(function () {
+          setTimeout(oculta, 400);
+        });
+      } else oculta();
+    });
+  })();
+  document.addEventListener('keydown', function (e) {
+    if (
+      e.key !== 'Enter' ||
+      e.target.tagName !== 'INPUT' ||
+      /^(checkbox|submit|button)$/.test(e.target.type)
+    )
+      return;
+    var f = e.target.form;
+    if (!f) return;
+    var L = Array.prototype.filter.call(f.elements, function (el) {
+      return (
+        /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) &&
+        el.type !== 'hidden' &&
+        el.type !== 'checkbox' &&
+        el.offsetParent !== null &&
+        !el.disabled
+      );
+    });
+    var i = L.indexOf(e.target);
+    if (i > -1 && i < L.length - 1) {
+      e.preventDefault();
+      L[i + 1].focus();
+    }
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') cargar();
+  });
+}
+arranca().catch(() => {
+  document.querySelector('main').innerHTML =
+    '<div class="empty"><b>No se ha podido abrir la aplicación.</b><p>Comprueba la conexión y vuelve a intentarlo.</p><a class="btn" href="">Reintentar</a></div>';
+});

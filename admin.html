@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es" class="azul" data-mode="admin">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#13243A" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Admin. familias" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Administración de familias</title>
+    <style>
+      html,
+      body {
+        background: #13243a;
+        color: #f8f3e8;
+      }
+    </style>
+    <link rel="manifest" href="./manifest-admin.webmanifest" />
+    <link rel="apple-touch-icon" href="./icon-admin-180.png" />
+    <link rel="icon" href="./icon-admin-192.png" />
+    <link
+      rel="preload"
+      href="./manrope.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="./base.css" />
+    <link rel="stylesheet" href="./movil.css" />
+    <script type="module" src="./familias.js"></script>
+  </head>
+  <body class="sin-tabs" data-view="carga">
+    <header class="bar">
+      <div class="barra">
+        <span class="back"></span>
+        <span class="bt">Administración de familias</span>
+        <button
+          class="aa"
+          type="button"
+          data-a="letra"
+          aria-label="Aspecto y tamaño de letra"
+          aria-haspopup="dialog"
+        >
+          Aa
+        </button>
+      </div>
+    </header>
+    <div class="est" role="status" aria-live="polite"></div>
+    <div class="ptr" aria-hidden="true"></div>
+    <main id="contenido">
+      <p class="espera">Abriendo Administración de familias…</p>
+      <noscript>Activa JavaScript para entrar en la aplicación.</noscript>
+    </main>
+    <nav class="tabs" aria-label="Secciones"></nav>
+    <dialog id="opciones" aria-labelledby="nombre-panel"></dialog>
+  </body>
+</html>
