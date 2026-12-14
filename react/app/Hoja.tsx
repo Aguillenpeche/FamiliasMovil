@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
-// Como en las apps nativas, el oscurecido cubre también la barra de estado (la hora).
-// La barra del iPhone toma el color de theme-color: se mezcla con el del fondo oscuro
-// (#050e1d al 71 %, el mismo que dialog::backdrop) y se vuelve al color original al cerrar.
+// Como en las apps nativas, el oscurecido cubre también la barra de estado (la hora y la batería).
+// Según la versión, iOS pinta esa franja con theme-color o con el fondo de html y body (iOS 26).
+// Se oscurecen los tres con el mismo tono que dialog::backdrop (#050e1d al 71 %) y se
+// devuelven a su estado al cerrar.
 const OSCURO = [5, 14, 29],
   OPACIDAD = 0xb5 / 255;
 let abiertas = 0,
@@ -31,11 +32,16 @@ function barraDeEstado(oscurecer: boolean) {
     dura = reducir ? 0 : oscurecer ? 245 : 185;
   const paso = (ahora: number) => {
     const p = dura ? Math.min(1, (ahora - inicio) / dura) : 1;
-    meta.content = ultimo = mezcla(base, oscurecer ? p : 1 - p);
+    const color = mezcla(base, oscurecer ? p : 1 - p);
+    meta.content = ultimo = color;
+    document.documentElement.style.backgroundColor = color;
+    document.body.style.backgroundColor = color;
     if (p < 1) animacion = requestAnimationFrame(paso);
     else if (!oscurecer) {
       meta.content = original;
       original = ultimo = '';
+      document.documentElement.style.backgroundColor = '';
+      document.body.style.backgroundColor = '';
     }
   };
   animacion = requestAnimationFrame(paso);
