@@ -1,6 +1,8 @@
+import { configurarGestos } from './gestos.js';
 import { get, set, ADMIN, DEMO } from './almacen.js';
 import { IC } from './iconos.js';
 
+configurarGestos(document);
 const root = document.documentElement;
 const simbolo = (contenido) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${contenido}</svg>`;

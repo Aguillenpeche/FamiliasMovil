@@ -3436,6 +3436,7 @@ async function arranca() {
     document.addEventListener(
       'touchstart',
       function (e) {
+        if (e.touches.length > 1 && y0 != null) oculta();
         y0 =
           window.scrollY <= 0 &&
           !editando() &&
@@ -3463,6 +3464,12 @@ async function arranca() {
       },
       { passive: true },
     );
+    document.addEventListener('touchcancel', function () {
+      if (y0 == null) return;
+      y0 = null;
+      dy = 0;
+      oculta();
+    });
     document.addEventListener('touchend', function () {
       if (y0 == null) return;
       y0 = null;

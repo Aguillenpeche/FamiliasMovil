@@ -93,14 +93,6 @@ select {
 }
 button,
 a,
-input,
-select,
-textarea,
-summary {
-  touch-action: manipulation;
-}
-button,
-a,
 summary,
 .bar,
 .tabs,
@@ -114,8 +106,6 @@ label,
 }
 input,
 textarea {
-  -webkit-user-select: text;
-  user-select: text;
   min-width: 0;
 }
 button,
@@ -1026,4 +1016,20 @@ main.fundido,
 }
 .fm .chk input {
   flex-shrink: 0;
+}
+
+/* El gesto de pinza y la pulsación larga no alteran la lectura. */
+:where(html, body, body *) {
+  touch-action: pan-x pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+[contenteditable='true'],
+[contenteditable='true'] * {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
 }
