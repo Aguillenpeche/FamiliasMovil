@@ -1,8 +1,7 @@
 // GitHub Pages sirve gh-pages directamente.
-import { cpSync, copyFileSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs';
 const next = readdirSync('dist/assets');
 mkdirSync('assets', { recursive: true });
-cpSync('dist/inicio', 'inicio', { recursive: true });
 for (const f of next) copyFileSync('dist/assets/' + f, 'assets/' + f);
 for (const file of [
   'index.html',
@@ -10,6 +9,7 @@ for (const file of [
   'manifest.webmanifest',
   'manifest-admin.webmanifest',
   'sw.js',
+  ...readdirSync('dist').filter((f) => /^arranque-\d+x\d+\.png$/.test(f)),
 ])
   copyFileSync('dist/' + file, file);
 for (const file of readdirSync('assets')) {

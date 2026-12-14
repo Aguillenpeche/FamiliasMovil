@@ -12,7 +12,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Admin. familias" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="referrer" content="no-referrer" />
     <meta name="robots" content="noindex,nofollow" />
     <meta
@@ -23,11 +23,36 @@
     <link rel="manifest" href="./manifest-admin.webmanifest" />
     <link rel="apple-touch-icon" href="../icon-admin-180.png" />
     <link rel="icon" href="../icon-admin-192.png" />
-    <!-- inicio:estilos -->
-    <script type="module" src="./abrir.ts"></script>
+    <!-- imagenes-ios -->
+    <style>
+      body[data-view="carga"] {
+        margin: 0;
+        padding: 0;
+        min-height: 100dvh;
+        background-position: center;
+        background-size: cover;
+        background-repeat: no-repeat;
+      }
+      #reintentar {
+        position: fixed;
+        inset: auto 0 8vh;
+        padding: 18px;
+        text-align: center;
+        font: 600 16px system-ui, sans-serif;
+        color: #f2c470;
+      }
+      #reintentar:not(.fallo) {
+        animation: mostrar-reintento 0s 10s backwards !important;
+      }
+      @keyframes mostrar-reintento {
+        from { visibility: hidden; }
+        to { visibility: visible; }
+      }
+    </style>
+    <script type="module" src="./main.tsx"></script>
   </head>
   <body class="sin-tabs" data-view="carga">
-    <!-- inicio:portada -->
-    <div id="root"></div>
+    <div id="root"><a id="reintentar" href="">Reintentar</a></div>
+    <noscript>Activa JavaScript para entrar en la aplicación.</noscript>
   </body>
 </html>

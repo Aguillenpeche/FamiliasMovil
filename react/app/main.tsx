@@ -7,7 +7,6 @@ import { ADMIN, DEMO } from '../../almacen.js';
 import { configurarGestos } from '../../gestos.js';
 import { iniciar } from './grupo.js';
 import { apple } from './fechas';
-import { retirarPortada } from './inicio.js';
 import { alMostrar } from './transiciones';
 import { prepararContenido } from './plantillas';
 import { Aplicacion, type Pantalla } from './pantallas';
@@ -27,9 +26,7 @@ function presentar(m: Pantalla) {
   document.title = m.inside ? `${titulo || m.title} · ${nombre}` : nombre;
   // El controlador restaura el desplazamiento, los borradores y el foco tras cada cambio.
   flushSync(() => root.render(<Aplicacion m={m} formulario={titulo} contenido={contenido} />));
-  if (anterior === 'carga' || anterior === 'cargando') {
-    if (m.view !== 'cargando' || m.error) retirarPortada(contenedor, Boolean(m.error));
-  } else {
+  if (anterior !== 'carga' && anterior !== 'cargando') {
     alMostrar(document.body.dataset.view, anterior);
   }
 }
@@ -38,10 +35,11 @@ if (import.meta.env.PROD && !DEMO && navigator.serviceWorker && window.isSecureC
   if (apple) {
     const prepararInicio = () => {
       if (!navigator.serviceWorker.controller) return;
-      const { width, height } = screen;
+      const width = screen.width * devicePixelRatio;
+      const height = screen.height * devicePixelRatio;
       for (const tam of [`${width}x${height}`, `${height}x${width}`]) {
         const enlace = document.querySelector<HTMLLinkElement>(
-          `link[rel="apple-touch-startup-image"][href$="/${tam}@${devicePixelRatio}x.png"]`,
+          `link[rel="apple-touch-startup-image"][href="arranque-${tam}.png"]`,
         );
         if (enlace) fetch(enlace.href, { credentials: 'omit' }).catch(() => {});
       }
@@ -58,9 +56,16 @@ if (import.meta.env.PROD && !DEMO && navigator.serviceWorker && window.isSecureC
     })
     .catch(() => {});
 }
-iniciar(presentar).catch(() => {
+async function abrir() {
+  // En algunos navegadores, un CSS fallido también tiene una hoja vacía.
+  if (import.meta.env.PROD && !getComputedStyle(document.documentElement).getPropertyValue('--fu')) {
+    document.getElementById('reintentar')?.classList.add('fallo');
+    return;
+  }
+  await iniciar(presentar);
+}
+abrir().catch(() => {
   document.body.dataset.view = 'error';
-  retirarPortada(contenedor, true);
   root.render(
     <main>
       <section className="empty" role="alert">

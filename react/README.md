@@ -7,13 +7,9 @@ Ambas entradas se sirven desde GitHub Pages. Los enlaces anteriores siguen dispo
 
 ## Inicio y espaciado
 
-En las dos entradas, la portada se mantiene al menos 1,6 segundos desde que se muestra. La carga de los datos transcurre en paralelo. Después, la marca y el fondo se desvanecen durante 0,9 segundos. Si se ha activado **Reducir movimiento** o hay un error, se muestra la pantalla en cuanto está lista.
+Al abrir desde el icono, iOS elige una imagen estática de Familias. El fondo utiliza ese mismo archivo hasta que se muestra el acceso o la sesión guardada, sin espera adicional. Si el primer módulo tarda más de diez segundos, el enlace **Reintentar** permite volver a cargar la página.
 
-Si la apertura tarda más de diez segundos, aparece **Reintentar**. La carga continúa hasta que la app está lista o decides reintentar. Si se detecta un fallo al descargar los estilos o la aplicación, el enlace aparece de inmediato.
-
-El iPhone elige la imagen de arranque al abrir desde el icono. Cada entrada declara sus imágenes verticales y horizontales en el HTML y establece el fondo azul desde el principio. Cuando la aplicación toma el control, guarda las dos imágenes correspondientes al tamaño de la pantalla en la caché del navegador. La imagen que muestra iOS antes de entregar el control a la web depende del sistema.
-
-Las imágenes de `app/public/inicio/` se toman de la propia portada. El nombre indica las dimensiones en puntos y la escala. Por ejemplo, `393x852@3x.png` mide 1179 × 2556 píxeles y su pareja horizontal es `852x393@3x.png`. Al compilar, Vite crea los enlaces para cada orientación.
+Las imágenes de `app/public/arranque-*.png` llevan su tamaño en píxeles. Vite crea los enlaces de cada orientación a partir del ancho, alto y escala de `scripts/pantallas.json`. Por ejemplo, a 393 × 852 puntos y escala 3 le corresponden `arranque-1179x2556.png` y `arranque-2556x1179.png`. En los dispositivos de Apple, la app guarda estas dos imágenes para las siguientes aperturas. Si una imagen falla, la instalación de la aplicación puede continuar.
 
 En `app/espaciado.css` las separaciones crecen con el tamaño de letra. Con letra normal se reservan 8 px entre la etiqueta y su control, 12 px entre elementos relacionados, 16 px entre campos y 24 px entre secciones. Al añadir un formulario, deja que la cuadrícula gestione los huecos entre filas, incluidos los campos opcionales.
 

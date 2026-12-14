@@ -29,36 +29,53 @@ test('Familias y Administración se instalan de forma independiente desde la mis
     }
   }
 });
-test('Las dos entradas muestran la portada antes de React y declaran imágenes a escala de iPhone', () => {
+test('Se entra directamente en la app, sin otra portada ni un temporizador de salida', () => {
   for (const pagina of ['index.html', 'admin.html']) {
     const html = leer(pagina);
     const principio = html.slice(0, 320);
     assert.match(principio, /name="color-scheme" content="dark"/);
     assert.match(principio, /html\.azul, body\[data-view="carga"\]\s*\{[^}]*background:\s*#13243a/i);
-    assert.match(html, /name="apple-mobile-web-app-status-bar-style" content="black-translucent"/);
-    assert.match(html, /<style>[\s\S]*#inicio\s*\{[^}]*background:\s*#13243a/i);
-    assert.match(
-      html,
-      /<div id="inicio" role="status"[\s\S]*<svg[\s\S]*Familias[\s\S]*<div id="root">/,
+    assert.match(html, /name="apple-mobile-web-app-status-bar-style" content="default"/);
+    assert.match(html, /<script type="module"[^>]+src="\.\/assets\/main-[\w-]+\.js"/);
+    assert.match(html, /rel="stylesheet"/);
+    assert.doesNotMatch(html, /id="inicio"|#inicio|<svg|\binert\b|\/abrir-|esperando/);
+    const reintento = '<div id="root"><a id="reintentar" href="">Reintentar</a></div>';
+    assert.ok(html.includes(reintento));
+    assert.match(html, /#reintentar:not\(\.fallo\)\s*\{[^}]*mostrar-reintento 0s 10s backwards !important/);
+    assert.match(html, /@keyframes mostrar-reintento\s*\{\s*from\s*\{\s*visibility: hidden/);
+  }
+});
+
+test('Cada tamaño de iPhone y iPad tiene una única imagen estática por orientación', () => {
+  const archivos = readdirSync(archivo('')).filter((f) => f.startsWith('arranque-')).sort();
+  for (const pagina of ['index.html', 'admin.html']) {
+    const html = leer(pagina);
+    const head = html.slice(0, html.indexOf('<script'));
+    const enlaces = [...head.matchAll(/<link rel="apple-touch-startup-image" media="([^"]+)" href="([^"]+)">/g)];
+    assert.deepEqual(enlaces.map((m) => m[2]).sort(), archivos);
+    const medidas = new Map(enlaces.map(([, media, png]) => [media, png]));
+    assert.equal(medidas.size, archivos.length);
+    assert.equal(
+      medidas.get('screen and (device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)'),
+      'arranque-1179x2556.png',
     );
-    assert.doesNotMatch(html, /rel="stylesheet"/);
-    const imagenes = readdirSync(archivo('inicio'));
-    assert.ok(imagenes.includes('393x852@3x.png'));
-    assert.ok(imagenes.includes('320x693@3x.png'));
-    assert.equal(html.match(/rel="apple-touch-startup-image"/g).length, imagenes.length);
-    for (const imagen of imagenes) {
-      const [, ancho, alto, escala] = /^(\d+)x(\d+)@(\d)x\.png$/.exec(imagen);
-      const horizontal = Number(ancho) > Number(alto);
-      assert.ok(imagenes.includes(`${alto}x${ancho}@${escala}x.png`));
-      const enlace = html.split('\n').find((l) => l.includes(`href="./inicio/${imagen}"`));
-      assert.ok(enlace?.includes('rel="apple-touch-startup-image"'));
-      const w = Math.min(ancho, alto), h = Math.max(ancho, alto);
-      assert.ok(enlace.includes(`(device-width: ${w}px) and (device-height: ${h}px)`));
-      const sentido = horizontal ? 'landscape' : 'portrait';
-      assert.ok(enlace.includes(`(-webkit-device-pixel-ratio: ${escala}) and (orientation: ${sentido})`));
-      const png = readFileSync(archivo('inicio/' + imagen));
-      assert.equal(png.readUInt32BE(16), Number(ancho) * Number(escala));
-      assert.equal(png.readUInt32BE(20), Number(alto) * Number(escala));
+    for (const requerido of ['960x2079', '750x1334', '828x1792', '1242x2688', '2048x2732'])
+      assert.ok(archivos.includes('arranque-' + requerido + '.png'));
+    for (const [media, nombre] of medidas) {
+      const match = /^screen and \(device-width:(\d+)px\) and \(device-height:(\d+)px\) and \(-webkit-device-pixel-ratio:(\d)\) and \(orientation:(portrait|landscape)\)$/.exec(media);
+      assert.ok(match, media);
+      const [, ancho, alto, escala, orientacion] = match;
+      const vertical = orientacion === 'portrait';
+      const w = Number(vertical ? ancho : alto) * Number(escala);
+      const h = Number(vertical ? alto : ancho) * Number(escala);
+      assert.equal(nombre, `arranque-${w}x${h}.png`);
+      const opuesta = media.replace(orientacion, vertical ? 'landscape' : 'portrait');
+      assert.equal(medidas.get(opuesta), `arranque-${h}x${w}.png`);
+      assert.ok(head.includes(`@media ${media}{body[data-view=carga]{background-image:url("${nombre}")}}`));
+      const png = readFileSync(archivo(nombre));
+      assert.equal(png.toString('hex', 0, 8), '89504e470d0a1a0a');
+      assert.equal(png.readUInt32BE(16), w);
+      assert.equal(png.readUInt32BE(20), h);
     }
   }
 });
@@ -87,22 +104,13 @@ test('El iPhone guarda la imagen que solicita y puede recuperarla sin red', asyn
     });
     return promesa;
   }
-  const ruta = 'inicio/393x852@3x.png';
+  const ruta = 'arranque-1179x2556.png';
   assert.equal(await (await solicitar(ruta)).text(), 'png');
   assert.equal(await (await solicitar(ruta)).text(), 'png');
-  assert.equal(solicitar('inicio/otra.png'), undefined);
+  assert.equal(solicitar('arranque-1x1.png'), undefined);
+  assert.equal(solicitar('inicio/393x852@3x.png'), undefined);
   assert.equal(solicitar('datos.json'), undefined);
   assert.deepEqual(lecturas, [base + ruta]);
-});
-
-test('La portada ofrece el reintento incluso si no llega el primer módulo', () => {
-  for (const pagina of ['index.html', 'admin.html']) {
-    const html = leer(pagina);
-    const portada = html.slice(html.indexOf('<div id="inicio"'), html.indexOf('<div id="root"'));
-    assert.match(portada, /<a href="">Reintentar<\/a>/);
-    assert.match(html, /#inicio:not\(\.fallo\) a\s*\{[^}]*espera-reintento 0s 10s backwards/);
-    assert.match(html, /@keyframes espera-reintento\s*\{\s*from\s*\{\s*visibility: hidden/);
-  }
 });
 
 test('La tipografía es la Manrope local y se entrega sin dependencias externas', () => {
@@ -164,7 +172,7 @@ test('El servicio de la versión React no toca otras apps ni intercepta los dato
   for (const u of precarga) {
     const icono = u.startsWith(new URL('../', base).href) && /\/(?:icon-|badge-)[\w-]+\.png$/.test(u);
     assert.ok(u.startsWith(base) || icono);
-    assert.doesNotMatch(u, /\.json$/);
+    assert.doesNotMatch(u, /\.json$|arranque-/);
     const local = icono
       ? new URL('../../' + u.split('/').pop(), import.meta.url)
       : archivo(u.slice(base.length) || 'index.html');
