@@ -29,6 +29,30 @@ test('Familias y Administración se instalan de forma independiente desde la mis
     }
   }
 });
+test('Las dos entradas muestran la portada antes de React y declaran imágenes a escala de iPhone', () => {
+  for (const pagina of ['index.html', 'admin.html']) {
+    const html = leer(pagina);
+    assert.match(html, /<style>[\s\S]*#inicio\s*\{[^}]*background:\s*#13243a/i);
+    assert.match(
+      html,
+      /<div id="inicio" role="status"[\s\S]*<svg[\s\S]*Familias[\s\S]*<div id="root">/,
+    );
+    assert.doesNotMatch(html, /rel="stylesheet"/);
+    const imagenes = readdirSync(archivo('inicio'));
+    assert.ok(imagenes.includes('393x852@3x.png'));
+    for (const imagen of imagenes) {
+      const [, ancho, alto, escala] = /^(\d+)x(\d+)@(\d)x\.png$/.exec(imagen);
+      const enlace = html.split('\n').find((l) => l.includes(`href="./inicio/${imagen}"`));
+      assert.ok(enlace?.includes('rel="apple-touch-startup-image"'));
+      assert.ok(enlace.includes(`(device-width: ${ancho}px) and (device-height: ${alto}px)`));
+      assert.ok(enlace.includes(`(-webkit-device-pixel-ratio: ${escala}) and (orientation: portrait)`));
+      const png = readFileSync(archivo('inicio/' + imagen));
+      assert.equal(png.readUInt32BE(16), Number(ancho) * Number(escala));
+      assert.equal(png.readUInt32BE(20), Number(alto) * Number(escala));
+    }
+  }
+});
+
 test('La tipografía es la Manrope local y se entrega sin dependencias externas', () => {
   const assets = readdirSync(archivo('assets'));
   const woff = assets.find((s) => s.endsWith('.woff2'));

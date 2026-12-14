@@ -5,6 +5,12 @@
 
 Ambas entradas se sirven desde GitHub Pages. Los enlaces anteriores siguen disponibles. En el teléfono se puede instalar cada entrada desde su propio enlace. Pulsa **Instalar en el móvil** para ver los pasos. El menú **Aa** permite ajustar el fondo y el tamaño de letra. Las transiciones respetan la opción de reducir movimiento del dispositivo.
 
+## Inicio y espaciado
+
+La portada azul se incluye en el HTML de ambas entradas y permanece visible hasta que hay contenido o un error. En iPhone, las imágenes de arranque en vertical se toman de `app/public/inicio/`. Cada nombre indica las dimensiones en puntos y la escala. Por ejemplo, `393x852@3x.png` mide 1179 × 2556 píxeles. Al compilar, Vite crea los enlaces según el tamaño de pantalla.
+
+En `app/espaciado.css` las separaciones crecen con el tamaño de letra. Con letra normal se reservan 8 px entre la etiqueta y su control, 12 px entre elementos relacionados, 16 px entre campos y 24 px entre secciones. Al añadir un formulario, deja que la cuadrícula gestione los huecos entre filas, incluidos los campos opcionales.
+
 ## Desplegables
 
 Toca el campo para abrir la lista. La opción actual lleva una marca. Si hay ocho opciones o más, puedes buscar sin escribir tildes. Las flechas mueven el foco, Intro confirma y Escape cierra la lista sin cambios.

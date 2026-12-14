@@ -179,7 +179,7 @@ main {
 .eleccion,
 .portada {
   padding: 22px clamp(13px, 4.6vw, 22px) 19px;
-  margin: 17px 0 16px;
+  margin: var(--campo) 0;
   text-align: center;
   border-radius: 22px;
   background: var(--banner);
@@ -238,7 +238,7 @@ main {
   color: var(--ink);
   font: 800 1.18rem/1.32 var(--fu);
   letter-spacing: -0.025em;
-  margin: 24px 1px 14px;
+  margin: var(--seccion) 1px var(--relacionados);
 }
 .lh .mini,
 .lh button,
@@ -392,7 +392,7 @@ html:has(dialog[open]) {
   font-size: 0.94rem;
 }
 .fm .hor.horh {
-  margin-block: 18px 9px;
+  margin-block: var(--seccion) var(--relacionados);
 }
 .fm .hor.horh span {
   font-weight: 760;
@@ -427,7 +427,7 @@ html:has(dialog[open]) {
   overflow: visible;
 }
 .card.libs {
-  margin: 0 1px 14px;
+  margin: 0 1px var(--campo);
 }
 .libs > .hint {
   margin: 0;

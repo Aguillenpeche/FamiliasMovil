@@ -1,0 +1,137 @@
+/* Medidas para las dos aplicaciones. Crecen con el tamaño elegido en Aa. */
+:root {
+  --etiqueta: clamp(8px, 0.5rem, 10px);
+  --relacionados: clamp(12px, 0.75rem, 15px);
+  --campo: clamp(16px, 1rem, 20px);
+  --seccion: clamp(24px, 1.5rem, 30px);
+}
+
+/* Cada separación pertenece al contenedor. Los campos que se ocultan
+   al cambiar un desplegable dejan de ocupar su hueco en la cuadrícula. */
+form.card.fm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--campo);
+}
+form.card.fm.fpant {
+  margin: var(--campo) 0;
+}
+form.card.fm > *,
+form.card.fm .g2 > label,
+form.card.fm :is(.sx, .charopt, .taropt, .tx-horas, .miem) > :where(label, .hint) {
+  min-width: 0;
+  margin-block: 0;
+}
+form.card.fm .g2 {
+  row-gap: var(--campo);
+  column-gap: var(--relacionados);
+}
+form.fm
+  label
+  > :is(input:not([type='checkbox'], [type='radio'], [type='hidden']), textarea, .fecha-movil) {
+  margin-top: var(--etiqueta);
+}
+form.fm .chk {
+  gap: var(--relacionados);
+  line-height: 1.4;
+}
+form.fm .chk input {
+  margin: max(0px, 0.7em - 11px) 0 0;
+}
+form.fm .hint {
+  line-height: 1.5;
+}
+form.fm .k3 {
+  font-size: clamp(12px, 0.78rem, 15px);
+  line-height: 1.4;
+  letter-spacing: 0.085em;
+  font-weight: 750;
+}
+form.fm.famed .k3 {
+  margin-top: var(--etiqueta);
+}
+form.fm .acts {
+  gap: var(--relacionados);
+}
+form.fm .acts button:not(.btn) {
+  min-height: 44px;
+  line-height: 1.3;
+}
+form.fm .acts:has(> button:nth-child(3)) .btn {
+  flex-basis: 100%;
+}
+form.fm .acts:has(> button:nth-child(3)) button:not(.btn) {
+  flex: 1 1 auto;
+  padding-inline: 10px;
+}
+
+/* Campos que aparecen por grupos dentro del formulario. */
+form.fm .sx {
+  padding: var(--campo) var(--relacionados);
+}
+form.fm .sx legend {
+  line-height: 1.4;
+}
+form.card.fm .sx > label,
+form.card.fm .tx-horas > .g2 + *,
+form.card.fm .charopt > label + label,
+form.card.fm .miema {
+  margin-top: var(--campo);
+}
+form.card.fm :is(.charopt, .taropt) > .hint {
+  margin-top: var(--etiqueta);
+}
+form.fm.ficha .miem {
+  padding-block: 0;
+}
+form.fm.ficha .miem + .miem {
+  padding-top: var(--campo);
+}
+form.fm.ficha .mcole {
+  margin-top: var(--campo) !important;
+}
+form.card.fm.colcfg > .ccfg {
+  margin-top: 0;
+}
+.ccfg > label {
+  margin-bottom: var(--campo);
+}
+.fm .hor {
+  gap: var(--etiqueta);
+  margin-bottom: var(--relacionados);
+}
+.fm .hor:last-child {
+  margin-bottom: 0;
+}
+
+/* Títulos, notas y acciones del tablón y de los bloques de ajustes. */
+main > .card:where(:not(.libs)),
+main > .list,
+main > .seg,
+main > .seg.seg2 {
+  margin-block: var(--campo);
+}
+main > .lh + :is(.card, .list, .seg) {
+  margin-top: 0;
+}
+.card .when + .where,
+.card :is(.who, .cadena, .sesl) + .whof,
+.card .whof + .whof {
+  margin-top: var(--etiqueta);
+}
+.card :is(.where, .when) + .tx,
+.card .tx + .meta,
+.card .whof + .acts,
+.card:not(.fm) .hint + .btn,
+.card:not(.fm) .hint + .list {
+  margin-top: var(--relacionados);
+}
+.card.copias > .hint:first-child {
+  margin-top: 0;
+}
+.card .acts:not(.own) {
+  gap: var(--relacionados);
+}
+.card .ses .sg {
+  margin-bottom: 0;
+}
