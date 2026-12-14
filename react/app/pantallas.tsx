@@ -1,3 +1,4 @@
+import { normalizar } from './opciones.js';
 import { useState, useRef, type FormEvent, type ReactNode } from 'react';
 import { ADMIN, DEMO } from '../../almacen.js';
 import { IC } from '../../iconos.js';
@@ -193,10 +194,10 @@ function Acceso({ instalar }: { instalar: ReactNode }) {
   );
 }
 
-const buscar = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '').trim();
 function Elegir({ m }: { m: Pantalla }) {
   const [consulta, escribir] = useState('');
-  const lista = m.families.filter((f) => buscar(f.nombre).includes(buscar(consulta)));
+  const filtro = normalizar(consulta);
+  const lista = m.families.filter((f) => normalizar(f.nombre).includes(filtro));
   return (
     <>
       <section className="eleccion">

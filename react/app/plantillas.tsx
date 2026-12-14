@@ -1,4 +1,5 @@
 import { createElement, type ReactNode } from 'react';
+import { ListaFormulario } from './ListBox';
 import { apple, tactil } from './fechas';
 import { DEMO } from '../../almacen.js';
 
@@ -28,10 +29,52 @@ const equivalentes = new Map(
     for: 'htmlFor',
   }),
 );
+function desplegable(campo: HTMLSelectElement, key: number) {
+  const contenedor = campo.parentElement;
+  const label = contenedor instanceof HTMLLabelElement ? contenedor : null;
+  const etiqueta = label?.firstChild?.textContent?.trim();
+  const tituloPorNombre: Record<string, string> = {
+    emin: 'Edad mínima',
+    emax: 'Edad máxima',
+    modo: 'Tipo de charla',
+    tramo: 'Duración del turno',
+    n: 'Duración',
+    dias: 'Duración',
+    tipo: 'Tipo de aviso',
+    h_casa: 'Lugar de la charla de hombres',
+    m_casa: 'Lugar de la charla de mujeres',
+    u_casa: 'Lugar de la charla',
+  };
+  const titulo =
+    campo.getAttribute('aria-label') || tituloPorNombre[campo.name] || etiqueta || 'Elegir';
+  return (
+    <ListaFormulario
+      key={key}
+      nombre={campo.name}
+      inicial={campo.value}
+      titulo={titulo}
+      etiqueta={etiqueta}
+      clase={label?.className}
+      desactivado={campo.disabled}
+      opciones={Array.from(campo.options, (o) => ({
+        valor: o.value,
+        texto: o.label === '—' ? 'Sin elegir' : o.label,
+        desactivada: o.disabled,
+      }))}
+    />
+  );
+}
 function convertir(n: Node, i: number, version: number): ReactNode {
   if (n.nodeType === Node.TEXT_NODE) return n.textContent;
   if (!(n instanceof Element)) return null;
   const tag = n.localName;
+  if (n instanceof HTMLSelectElement) return desplegable(n, i);
+  if (
+    n instanceof HTMLLabelElement &&
+    n.childElementCount === 1 &&
+    n.firstElementChild instanceof HTMLSelectElement
+  )
+    return desplegable(n.firstElementChild, i);
   if (!permitidos.has(tag) || n.id === 'inst') return null;
   const props: Record<string, unknown> = { key: tag === 'form' ? `form-${i}-${version}` : i };
   for (const { name, value } of Array.from(n.attributes)) {
@@ -70,7 +113,6 @@ function convertir(n: Node, i: number, version: number): ReactNode {
     }
     return createElement(tag, props);
   }
-  if (n instanceof HTMLSelectElement) props.defaultValue = n.value;
   if (tag === 'svg') props['aria-hidden'] = true;
   return createElement(
     tag,

@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { Hoja } from './Hoja';
 import { ADMIN, DEMO, get, set } from '../../almacen.js';
 import { apple } from './fechas';
 import { Presencia } from './transiciones';
@@ -19,50 +20,6 @@ window.addEventListener('beforeinstallprompt', (e) => {
 const instalada = () =>
   matchMedia('(display-mode:standalone)').matches ||
   !!(navigator as Navigator & { standalone?: boolean }).standalone;
-
-function Hoja({
-  titulo,
-  cerrar,
-  children,
-}: {
-  titulo: string;
-  cerrar: () => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => {
-    const d = ref.current!;
-    d.showModal();
-    return () => d.close();
-  }, []);
-  return (
-    <dialog
-      id="opciones"
-      aria-labelledby="nombre-panel"
-      ref={ref}
-      onCancel={(e) => {
-        e.preventDefault();
-        cerrar();
-      }}
-      onClick={(e) => {
-        if (e.target !== e.currentTarget) return;
-        const r = e.currentTarget.getBoundingClientRect();
-        if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right)
-          cerrar();
-      }}
-    >
-      <div className="titulo-panel">
-        <h2 id="nombre-panel">{titulo}</h2>
-        <button aria-label="Cerrar" type="button" onClick={cerrar}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m6 6 12 12M6 18 18 6" />
-          </svg>
-        </button>
-      </div>
-      {children}
-    </dialog>
-  );
-}
 
 export function usePreferencias() {
   const [tema, elegirTema] = useState(() => temas.find((t) => t.id === get('tema')) || temas[0]);
@@ -117,7 +74,11 @@ export function usePreferencias() {
   const modal = (
     <Presencia>
       {panel && (
-        <Hoja titulo={panel === 'aspecto' ? 'Aspecto' : 'Instalar en el móvil'} cerrar={cerrar}>
+        <Hoja
+          id="opciones"
+          titulo={panel === 'aspecto' ? 'Aspecto' : 'Instalar en el móvil'}
+          cerrar={cerrar}
+        >
           {panel === 'aspecto' ? (
             <>
               <fieldset>

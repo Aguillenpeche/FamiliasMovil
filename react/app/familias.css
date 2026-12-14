@@ -415,3 +415,53 @@ html:has(dialog[open]) {
 .barra.atras .bt small {
   line-height: 1.16;
 }
+
+/* Los periodos sin clase se leen bajo su título, sin dos recuadros superpuestos. */
+.card.libs,
+.libs .list {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  overflow: visible;
+}
+.card.libs {
+  margin: 0 1px 14px;
+}
+.libs > .hint {
+  margin: 0;
+  line-height: 1.55;
+  max-width: 52ch;
+}
+.libs .list .row {
+  padding: 12px 0;
+  gap: 14px;
+  background: none;
+}
+.libs .list .row:first-child {
+  padding-top: 0;
+}
+.libs .list .row:last-child {
+  padding-bottom: 0;
+}
+.libs .list .row + .row::before {
+  left: 0;
+}
+.libs .row .t {
+  min-width: 0;
+  line-height: 1.35;
+}
+.libs .row .t small {
+  margin-top: 3px;
+  padding: 0;
+  line-height: 1.45;
+}
+.libs .row .mini {
+  min-height: 44px;
+  flex-shrink: 0;
+  padding: 0 3px 0 6px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--red);
+}

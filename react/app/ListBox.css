@@ -1,0 +1,204 @@
+/* El campo tiene el mismo alto y el mismo contorno que los de fecha y texto. */
+.lista-campo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px;
+  align-items: center;
+  column-gap: 9px;
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  padding: 11px 12px 11px 14px;
+  margin: 6px 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--aro);
+  border: none;
+  border-radius: 13px;
+  text-align: left;
+  font: 570 max(16px, 0.96rem)/1.35 var(--fu);
+  letter-spacing: -0.012em;
+  font-variant-numeric: tabular-nums;
+}
+.lista-campo span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.lista-campo .trazo {
+  color: var(--gold);
+  height: 20px;
+  width: 20px;
+  stroke-width: 2;
+}
+.lista-campo:is(:focus-visible, [aria-expanded='true']) {
+  box-shadow: inset 0 0 0 1.5px var(--gold);
+  outline: none;
+}
+.lista-campo:disabled {
+  opacity: 0.55;
+}
+.miema .lista-campo {
+  flex: 1;
+  margin: 0;
+}
+.miema .mini {
+  margin: 0;
+}
+@media (max-width: 360px) {
+  .miema {
+    gap: 7px;
+  }
+  .miema .mini {
+    padding-inline: 3px;
+  }
+  .miema .lista-campo {
+    padding-inline: 10px;
+    column-gap: 4px;
+  }
+}
+
+dialog.lista-panel[open] {
+  --altura: var(--alto-visible, 100dvh);
+  display: flex;
+  flex-direction: column;
+  bottom: var(--teclado, 0px);
+  max-height: min(80svh, calc(var(--altura) - var(--top) - 16px));
+  padding: 14px max(var(--gut), var(--side)) max(15px, var(--bottom));
+  overflow: hidden;
+}
+dialog.lista-panel.larga {
+  height: min(68svh, 576px);
+}
+.lista-panel .titulo-panel {
+  flex: none;
+  margin: 0 1px 12px 5px;
+}
+.lista-panel .titulo-panel h2 {
+  line-height: 1.24;
+  font-size: clamp(19px, 1.3rem, 25px);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.lista-panel .titulo-panel button {
+  flex: none;
+}
+.lista-buscar {
+  flex: none;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 44px;
+  align-items: center;
+  background: var(--paper);
+  box-shadow: var(--aro);
+  border-radius: 14px;
+  margin: 0 0 10px;
+}
+.lista-buscar:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--gold);
+}
+.lista-buscar svg {
+  width: 20px;
+  height: 20px;
+  color: var(--soft);
+  justify-self: center;
+}
+.lista-buscar input {
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  font: 600 max(16px, 1rem)/1.35 var(--fu);
+  height: 48px;
+  outline: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+.lista-buscar input::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+.lista-buscar button {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.lista-opciones {
+  position: relative;
+  margin: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  outline: none;
+}
+.lista-opciones [role='option'] {
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 52px;
+  font: 600 max(16px, 1rem)/1.4 var(--fu);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  padding: 12px 14px;
+  gap: 12px;
+  -webkit-tap-highlight-color: transparent;
+  color: var(--ink);
+  border-radius: 13px;
+}
+.lista-opciones [role='option'] span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.lista-opciones [role='option'][aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+.lista-opciones [role='option']:active {
+  background: var(--line2);
+}
+.lista-opciones [aria-selected='true'] {
+  color: var(--gold);
+  font-weight: 770;
+  background: var(--cons);
+}
+.lista-opciones [aria-selected='true'] svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 2.5;
+}
+.lista-opciones:focus-visible [data-activa='true'],
+.lista-buscar:focus-within + .lista-opciones [data-activa='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--gold);
+}
+.lista-panel .lista-vacia {
+  margin: 20px auto;
+  color: var(--soft);
+  text-align: center;
+}
+@media (hover: hover) {
+  .lista-opciones [role='option']:not([aria-disabled='true'], [aria-selected='true']):hover {
+    background: var(--line2);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lista-campo .trazo {
+    transition: transform 0.23s var(--curva);
+  }
+  .lista-campo[aria-expanded='true'] .trazo {
+    transform: rotate(180deg);
+  }
+  .lista-campo {
+    transition:
+      box-shadow 0.16s ease,
+      transform 0.15s ease;
+  }
+  .lista-campo:active {
+    transform: scale(0.986);
+  }
+  .lista-opciones [role='option'] {
+    transition: background 0.12s;
+  }
+}

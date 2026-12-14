@@ -5,6 +5,12 @@
 
 Ambas entradas se sirven desde GitHub Pages. Los enlaces anteriores siguen disponibles. En el teléfono se puede instalar cada entrada desde su propio enlace. Pulsa **Instalar en el móvil** para ver los pasos. El menú **Aa** permite ajustar el fondo y el tamaño de letra. Las transiciones respetan la opción de reducir movimiento del dispositivo.
 
+## Desplegables
+
+Toca el campo para abrir la lista. La opción actual lleva una marca. Si hay ocho opciones o más, puedes buscar sin escribir tildes. Las flechas mueven el foco, Intro confirma y Escape cierra la lista sin cambios.
+
+El componente controlado `ListBox` de `app/ListBox.tsx` recibe las opciones, el valor actual y la función `alElegir`. `ListaFormulario` mantiene la compatibilidad con los borradores y los campos condicionales de las plantillas. El diálogo `Hoja` se comparte con los ajustes de aspecto.
+
 ## Grupo y acceso
 
 Se mantienen las claves habituales y el mismo grupo de `Aguillenpeche/familias-datos`. Cada entrada tiene su propia sesión. La primera vez hace falta conexión para entrar y elegir familia cuando corresponda. Si el dispositivo conserva la sesión, se puede consultar la última lectura sin conexión. Para guardar cambios se necesita internet.

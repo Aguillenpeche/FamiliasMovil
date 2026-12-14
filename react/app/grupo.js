@@ -1582,7 +1582,11 @@ function ponBorradores() {
       var el = f.elements[n];
       if (!el || (el.length && !el.tagName)) return;
       if (el.type === 'checkbox') el.checked = !!o[n];
-      else el.value = o[n];
+      else {
+        el.value = o[n];
+        // Sin propagar el evento, restaurar una lista no sobrescribe el resto del borrador.
+        if (el instanceof HTMLSelectElement) el.dispatchEvent(new Event('change'));
+      }
     });
   });
 }
@@ -2704,7 +2708,10 @@ function enviar(e, f) {
       d.cole.lib.push({ d: ld, h: lh, t: lt });
       marcaU(d);
     }).then(function (ok) {
-      if (ok) alerta('Añadido.');
+      if (ok) {
+        estado('');
+        alerta('Periodo añadido.');
+      }
       return ok;
     });
   }
@@ -3114,7 +3121,7 @@ export async function iniciar(render) {
     if (!f) return;
     var L = Array.prototype.filter.call(f.elements, function (el) {
       return (
-        /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) &&
+        (/^(INPUT|TEXTAREA)$/.test(el.tagName) || el.matches('button.lista-campo')) &&
         el.type !== 'hidden' &&
         el.type !== 'checkbox' &&
         el.offsetParent !== null &&
