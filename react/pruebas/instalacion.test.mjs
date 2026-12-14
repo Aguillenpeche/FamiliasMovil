@@ -43,7 +43,7 @@ test('Blanco sustituye a Azul y se mantienen las preferencias Claro y Noche', ()
   assert.equal(temaInicial('noche').color, '#0e151f');
 });
 
-test('La marca inicial se dibuja antes de los estilos y no necesita descargar imágenes', () => {
+test('Tras el arranque se abre la app directamente, sin otra pantalla con el logotipo', () => {
   for (const pagina of ['index.html', 'admin.html']) {
     const html = leer(pagina);
     const principio = html.slice(0, 320);
@@ -54,10 +54,8 @@ test('La marca inicial se dibuja antes de los estilos y no necesita descargar im
     assert.match(html, /name="apple-mobile-web-app-status-bar-style" content="default"/);
     assert.match(html, /<script type="module"[^>]+src="\.\/assets\/main-[\w-]+\.js"/);
     assert.match(html, /rel="stylesheet"/);
-    const marca = readFileSync(new URL('../scripts/logotipo.svg', import.meta.url), 'utf8').trim();
-    assert.equal(html.split(marca).length, 2);
-    assert.ok(html.indexOf(marca) < html.indexOf('rel="stylesheet"'));
-    assert.doesNotMatch(marca, /<image|<text|href=/);
+    // Después de la pantalla de arranque no hay una segunda pantalla con el logotipo.
+    assert.doesNotMatch(html, /id="marca-inicial"/);
     assert.doesNotMatch(html, /background-image:|id="inicio"|<script>/);
     const reintento = '<div id="root"><a id="reintentar" href="">Reintentar</a></div>';
     assert.ok(html.includes(reintento));

@@ -17,27 +17,11 @@ const root = createRoot(contenedor);
 configurarGestos(document);
 const nombre = ADMIN ? 'Administración de familias' : 'Familias del grupo';
 
-// En una apertura sin red React puede estar listo antes del primer dibujo.
-// Si la descarga ha tardado, se descuenta el tiempo con el logotipo visible.
+// Tras la pantalla de arranque del iPhone se muestra directamente la aplicación,
+// sin una segunda pantalla con el logotipo.
 function mostrarAplicacion() {
-  const marca = document.getElementById('marca-inicial');
-  if (!marca) return;
-  contenedor.inert = true;
-  const terminar = () => {
-    marca.remove();
-    contenedor.inert = false;
-  };
-  requestAnimationFrame((ahora) => {
-    const desde = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? ahora;
-    const reducir = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const fundido = marca.animate([{ opacity: 1 }, { opacity: 0 }], {
-      delay: Math.max(0, 1300 - (ahora - desde)),
-      duration: reducir ? 0 : 450,
-      easing: 'ease-in-out',
-      fill: 'forwards',
-    });
-    fundido.finished.then(terminar, terminar);
-  });
+  document.getElementById('marca-inicial')?.remove();
+  contenedor.inert = false;
 }
 
 function presentar(m: Pantalla) {
