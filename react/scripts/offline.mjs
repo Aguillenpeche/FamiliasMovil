@@ -18,7 +18,10 @@ if (!base.includes('const estaticos = new Set(')) throw Error('Revisar el servic
 const service = base
   .slice(base.indexOf('const estaticos = new Set('))
   .replaceAll("'icon-", "'../icon-")
-  .replace("'badge-96.png'", "'../badge-96.png'");
+  .replace("'badge-96.png'", "'../badge-96.png'")
+  // Las páginas las atiende antes el servicio de inicio, primero desde la red.
+  .replace('if (!estaticos.has(u.href)) return;', 'if (!estaticos.has(u.href) || paginas.has(u.href)) return;');
+if (!service.includes('paginas.has(u.href)')) throw Error('Revisar el servicio sin conexión');
 const pantallas = readdirSync('dist')
   .filter((f) => /^arranque-blanco-\d+x\d+\.png$/.test(f))
   .sort();

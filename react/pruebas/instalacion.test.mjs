@@ -101,8 +101,9 @@ test('Cada tamaño de iPhone y iPad tiene una única imagen estática por orient
   }
 });
 
-test('El iPhone guarda la imagen que solicita y puede recuperarla sin red', async () => {
+test('El iPhone recibe la imagen publicada y puede recuperarla sin red', async () => {
   const lecturas = [], almacen = new Map(), eventos = [];
+  let sinRed = false;
   const self = {
     location: new URL(base + 'sw.js'),
     registration: { scope: base },
@@ -113,10 +114,11 @@ test('El iPhone guarda la imagen que solicita y puede recuperarla sin red', asyn
     put: async (url, res) => almacen.set(url, res),
   }) };
   const fetch = async (peticion) => {
+    if (sinRed) throw TypeError('Sin conexión');
     lecturas.push(peticion.url);
     return new Response('png', { headers: { 'Content-Type': 'image/png' } });
   };
-  runInNewContext(leer('sw.js'), { self, URL, Request, caches, fetch });
+  runInNewContext(leer('sw.js'), { self, URL, Request, caches, fetch, setTimeout });
   function solicitar(ruta) {
     let promesa;
     for (const fn of eventos) fn({
@@ -132,7 +134,10 @@ test('El iPhone guarda la imagen que solicita y puede recuperarla sin red', asyn
   assert.equal(await (await solicitar('arranque-1179x2556.png')).text(), 'png');
   assert.equal(await (await solicitar('inicio/393x852@3x.png')).text(), 'png');
   assert.equal(solicitar('datos.json'), undefined);
-  assert.deepEqual(lecturas, [base + ruta]);
+  // Con red siempre se pide la imagen publicada (las rutas antiguas llevan a la actual).
+  assert.deepEqual(lecturas, Array(4).fill(base + ruta));
+  sinRed = true;
+  assert.equal(await (await solicitar('inicio/393x852@3x.png')).text(), 'png');
 });
 
 test('La tipografía es la Manrope local y se entrega sin dependencias externas', () => {
