@@ -19,8 +19,13 @@ const service = base
   .slice(base.indexOf('const estaticos = new Set('))
   .replaceAll("'icon-", "'../icon-")
   .replace("'badge-96.png'", "'../badge-96.png'");
-const hash = createHash('sha256').update(service);
-for (const file of files)
+const pantallas = readdirSync('dist/inicio')
+  .filter((f) => /^\d+x\d+@\dx\.png$/.test(f))
+  .map((f) => 'inicio/' + f)
+  .sort();
+const inicio = readFileSync('scripts/inicio-sw.js', 'utf8');
+const hash = createHash('sha256').update(service).update(inicio);
+for (const file of [...files, ...pantallas])
   hash
     .update(file)
     .update(
@@ -33,5 +38,7 @@ const base = self.registration.scope;
 const prefijo = 'familias-react:' + base + ':';
 const nombre = prefijo + '${hash.digest('hex').slice(0, 16)}';
 const recursos = ${JSON.stringify(files)};
+const pantallas = ${JSON.stringify(pantallas)};
+${inicio}
 ${service}`,
 );

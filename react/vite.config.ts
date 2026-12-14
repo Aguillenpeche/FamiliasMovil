@@ -31,9 +31,15 @@ export default defineConfig({
             .map((nombre) => {
               const tam = /^(\d+)x(\d+)@(\d)x\.png$/.exec(nombre);
               if (!tam) return '';
-              const [, ancho, alto, escala] = tam;
-              const media = `(device-width: ${ancho}px) and (device-height: ${alto}px) and (-webkit-device-pixel-ratio: ${escala}) and (orientation: portrait)`;
-              return `<link rel="apple-touch-startup-image" media="${media}" href="./inicio/${nombre}">`;
+              const [, ancho, alto, escala] = tam.map(Number);
+              const horizontal = ancho > alto;
+              // iOS expresa las dimensiones del dispositivo en vertical incluso al girarlo.
+              const pantalla = (w: number, h: number) =>
+                `(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${escala}) and (orientation: ${horizontal ? 'landscape' : 'portrait'})`;
+              const media = horizontal
+                ? `${pantalla(alto, ancho)}, ${pantalla(ancho, alto)}`
+                : pantalla(ancho, alto);
+              return `<link rel="apple-touch-startup-image" type="image/png" media="${media}" href="./inicio/${nombre}">`;
             });
           return html
             .replace(

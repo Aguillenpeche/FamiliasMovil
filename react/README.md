@@ -11,7 +11,9 @@ En las dos entradas, la portada se mantiene al menos 1,6 segundos desde que se m
 
 Si la apertura tarda más de diez segundos, aparece **Reintentar**. La carga continúa hasta que la app está lista o decides reintentar. Si se detecta un fallo al descargar los estilos o la aplicación, el enlace aparece de inmediato.
 
-La portada azul se incluye en el HTML de ambas entradas y permanece visible hasta que hay contenido o un error. En iPhone, las imágenes de arranque en vertical se toman de `app/public/inicio/`. Cada nombre indica las dimensiones en puntos y la escala. Por ejemplo, `393x852@3x.png` mide 1179 × 2556 píxeles. Al compilar, Vite crea los enlaces según el tamaño de pantalla.
+El iPhone elige la imagen de arranque al abrir desde el icono. Cada entrada declara sus imágenes verticales y horizontales en el HTML y establece el fondo azul desde el principio. Cuando la aplicación toma el control, guarda las dos imágenes correspondientes al tamaño de la pantalla en la caché del navegador. La imagen que muestra iOS antes de entregar el control a la web depende del sistema.
+
+Las imágenes de `app/public/inicio/` se toman de la propia portada. El nombre indica las dimensiones en puntos y la escala. Por ejemplo, `393x852@3x.png` mide 1179 × 2556 píxeles y su pareja horizontal es `852x393@3x.png`. Al compilar, Vite crea los enlaces para cada orientación.
 
 En `app/espaciado.css` las separaciones crecen con el tamaño de letra. Con letra normal se reservan 8 px entre la etiqueta y su control, 12 px entre elementos relacionados, 16 px entre campos y 24 px entre secciones. Al añadir un formulario, deja que la cuadrícula gestione los huecos entre filas, incluidos los campos opcionales.
 

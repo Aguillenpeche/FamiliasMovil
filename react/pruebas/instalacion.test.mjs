@@ -32,6 +32,10 @@ test('Familias y Administración se instalan de forma independiente desde la mis
 test('Las dos entradas muestran la portada antes de React y declaran imágenes a escala de iPhone', () => {
   for (const pagina of ['index.html', 'admin.html']) {
     const html = leer(pagina);
+    const principio = html.slice(0, 320);
+    assert.match(principio, /name="color-scheme" content="dark"/);
+    assert.match(principio, /html\.azul, body\[data-view="carga"\]\s*\{[^}]*background:\s*#13243a/i);
+    assert.match(html, /name="apple-mobile-web-app-status-bar-style" content="black-translucent"/);
     assert.match(html, /<style>[\s\S]*#inicio\s*\{[^}]*background:\s*#13243a/i);
     assert.match(
       html,
@@ -40,17 +44,55 @@ test('Las dos entradas muestran la portada antes de React y declaran imágenes a
     assert.doesNotMatch(html, /rel="stylesheet"/);
     const imagenes = readdirSync(archivo('inicio'));
     assert.ok(imagenes.includes('393x852@3x.png'));
+    assert.ok(imagenes.includes('320x693@3x.png'));
+    assert.equal(html.match(/rel="apple-touch-startup-image"/g).length, imagenes.length);
     for (const imagen of imagenes) {
       const [, ancho, alto, escala] = /^(\d+)x(\d+)@(\d)x\.png$/.exec(imagen);
+      const horizontal = Number(ancho) > Number(alto);
+      assert.ok(imagenes.includes(`${alto}x${ancho}@${escala}x.png`));
       const enlace = html.split('\n').find((l) => l.includes(`href="./inicio/${imagen}"`));
       assert.ok(enlace?.includes('rel="apple-touch-startup-image"'));
-      assert.ok(enlace.includes(`(device-width: ${ancho}px) and (device-height: ${alto}px)`));
-      assert.ok(enlace.includes(`(-webkit-device-pixel-ratio: ${escala}) and (orientation: portrait)`));
+      const w = Math.min(ancho, alto), h = Math.max(ancho, alto);
+      assert.ok(enlace.includes(`(device-width: ${w}px) and (device-height: ${h}px)`));
+      const sentido = horizontal ? 'landscape' : 'portrait';
+      assert.ok(enlace.includes(`(-webkit-device-pixel-ratio: ${escala}) and (orientation: ${sentido})`));
       const png = readFileSync(archivo('inicio/' + imagen));
       assert.equal(png.readUInt32BE(16), Number(ancho) * Number(escala));
       assert.equal(png.readUInt32BE(20), Number(alto) * Number(escala));
     }
   }
+});
+
+test('El iPhone guarda la imagen que solicita y puede recuperarla sin red', async () => {
+  const lecturas = [], almacen = new Map(), eventos = [];
+  const self = {
+    location: new URL(base + 'sw.js'),
+    registration: { scope: base },
+    addEventListener(tipo, fn) { if (tipo === 'fetch') eventos.push(fn); },
+  };
+  const caches = { open: async () => ({
+    match: (url) => almacen.get(url)?.clone(),
+    put: async (url, res) => almacen.set(url, res),
+  }) };
+  const fetch = async (peticion) => {
+    lecturas.push(peticion.url);
+    return new Response('png', { headers: { 'Content-Type': 'image/png' } });
+  };
+  runInNewContext(leer('sw.js'), { self, URL, Request, caches, fetch });
+  function solicitar(ruta) {
+    let promesa;
+    for (const fn of eventos) fn({
+      request: new Request(base + ruta),
+      respondWith(p) { assert.equal(promesa, undefined); promesa = p; },
+    });
+    return promesa;
+  }
+  const ruta = 'inicio/393x852@3x.png';
+  assert.equal(await (await solicitar(ruta)).text(), 'png');
+  assert.equal(await (await solicitar(ruta)).text(), 'png');
+  assert.equal(solicitar('inicio/otra.png'), undefined);
+  assert.equal(solicitar('datos.json'), undefined);
+  assert.deepEqual(lecturas, [base + ruta]);
 });
 
 test('La portada ofrece el reintento incluso si no llega el primer módulo', () => {

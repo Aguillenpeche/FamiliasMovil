@@ -1,8 +1,28 @@
 'use strict';
 const base = self.registration.scope;
 const prefijo = 'familias-react:' + base + ':';
-const nombre = prefijo + '23d95c91aac576b9';
-const recursos = ["../badge-96.png","../icon-180.png","../icon-192.png","../icon-512.png","../icon-admin-180.png","../icon-admin-192.png","../icon-admin-512.png","../icon-admin-maskable-512.png","../icon-maskable-512.png","./","admin.html","assets/abrir-BK-miO8R.js","assets/demostracion-BSCjwuR_.js","assets/main-CFO_U152.js","assets/main-CwkaHvd-.css","assets/manrope-B6Sd7_ZV.woff2","assets/pueblo-HNy8NyS8.svg","assets/react-BjOHkwmd.js","index.html","manifest-admin.webmanifest","manifest.webmanifest"];
+const nombre = prefijo + '36558bea3e66c165';
+const recursos = ["../badge-96.png","../icon-180.png","../icon-192.png","../icon-512.png","../icon-admin-180.png","../icon-admin-192.png","../icon-admin-512.png","../icon-admin-maskable-512.png","../icon-maskable-512.png","./","admin.html","assets/abrir-4Hd64bm5.js","assets/demostracion-BaHsHJTe.js","assets/main-BBac3X-m.js","assets/main-CwkaHvd-.css","assets/manrope-B6Sd7_ZV.woff2","assets/pueblo-HNy8NyS8.svg","assets/react-BjOHkwmd.js","index.html","manifest-admin.webmanifest","manifest.webmanifest"];
+const pantallas = ["inicio/320x568@2x.png","inicio/320x693@3x.png","inicio/320x694@3x.png","inicio/375x667@2x.png","inicio/375x667@3x.png","inicio/375x812@2x.png","inicio/375x812@3x.png","inicio/390x844@3x.png","inicio/393x852@3x.png","inicio/402x874@3x.png","inicio/414x736@3x.png","inicio/414x896@2x.png","inicio/414x896@3x.png","inicio/420x912@3x.png","inicio/428x926@3x.png","inicio/430x932@3x.png","inicio/440x956@3x.png","inicio/568x320@2x.png","inicio/667x375@2x.png","inicio/667x375@3x.png","inicio/693x320@3x.png","inicio/694x320@3x.png","inicio/736x414@3x.png","inicio/812x375@2x.png","inicio/812x375@3x.png","inicio/844x390@3x.png","inicio/852x393@3x.png","inicio/874x402@3x.png","inicio/896x414@2x.png","inicio/896x414@3x.png","inicio/912x420@3x.png","inicio/926x428@3x.png","inicio/932x430@3x.png","inicio/956x440@3x.png"];
+// Las imágenes de arranque son opcionales. Un fallo en una de ellas no debe
+// impedir la instalación del resto de la aplicación.
+const portadas = new Set(pantallas.map((ruta) => new URL(ruta, base).href));
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET' || !portadas.has(e.request.url)) return;
+  e.respondWith(
+    (async () => {
+      const cache = await caches.open(nombre);
+      const local = await cache.match(e.request.url);
+      if (local) return local;
+      const respuesta = await fetch(e.request);
+      if (respuesta.ok && respuesta.headers.get('content-type')?.startsWith('image/png')) {
+        await cache.put(e.request.url, respuesta.clone()).catch(() => {});
+      }
+      return respuesta;
+    })(),
+  );
+});
+
 const estaticos = new Set(recursos.map((s) => new URL(s, base).href));
 self.addEventListener('install', (e) =>
   e.waitUntil(

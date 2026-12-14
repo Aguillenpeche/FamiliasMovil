@@ -1,6 +1,16 @@
 /* Estos estilos viajan en el HTML y no esperan a la red, a React ni a la sesión. */
-html.azul {
-  background: #13243a;
+/* La hora y la batería de iOS se dibujan en blanco sobre la aplicación. */
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    html.claro header.bar::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto;
+      height: env(safe-area-inset-top, 0px);
+      background: #13243a;
+      pointer-events: none;
+    }
+  }
 }
 #inicio {
   position: fixed;

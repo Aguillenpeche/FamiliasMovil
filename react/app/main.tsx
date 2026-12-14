@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom';
 import { ADMIN, DEMO } from '../../almacen.js';
 import { configurarGestos } from '../../gestos.js';
 import { iniciar } from './grupo.js';
+import { apple } from './fechas';
 import { retirarPortada } from './inicio.js';
 import { alMostrar } from './transiciones';
 import { prepararContenido } from './plantillas';
@@ -33,6 +34,21 @@ function presentar(m: Pantalla) {
   }
 }
 if (import.meta.env.PROD && !DEMO && navigator.serviceWorker && window.isSecureContext) {
+  // Preparar únicamente las dos orientaciones del dispositivo, también al actualizar.
+  if (apple) {
+    const prepararInicio = () => {
+      if (!navigator.serviceWorker.controller) return;
+      const { width, height } = screen;
+      for (const tam of [`${width}x${height}`, `${height}x${width}`]) {
+        const enlace = document.querySelector<HTMLLinkElement>(
+          `link[rel="apple-touch-startup-image"][href$="/${tam}@${devicePixelRatio}x.png"]`,
+        );
+        if (enlace) fetch(enlace.href, { credentials: 'omit' }).catch(() => {});
+      }
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', prepararInicio);
+    prepararInicio();
+  }
   navigator.serviceWorker
     .register('./sw.js', { scope: './', updateViaCache: 'none' })
     .then((reg) => {
