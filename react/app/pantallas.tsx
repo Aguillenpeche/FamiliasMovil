@@ -1,0 +1,375 @@
+import { useState, useRef, type FormEvent, type ReactNode } from 'react';
+import { ADMIN, DEMO } from '../../almacen.js';
+import { IC } from '../../iconos.js';
+import { entrar } from './grupo.js';
+import { Indicador } from './transiciones';
+import { Icono } from './plantillas';
+import { usePreferencias } from './preferencias';
+
+type Familia = { id: string; nombre: string };
+type Pestana = { id: string; label: string; svg: string; count: number };
+export type Pantalla = {
+  view: string;
+  title: string;
+  inside: boolean;
+  section: string;
+  sub: string;
+  group: string;
+  day: string;
+  families: Familia[];
+  school: boolean;
+  tabs: Pestana[];
+  html: string;
+  form: string | null;
+  error: string;
+  version: number;
+};
+const marca = (
+  <svg viewBox="0 0 28 28" aria-hidden="true" className="trazo">
+    <path d="M5 11v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V11" />
+    <circle cx="14" cy="13" r="2.6" />
+    <path d="M9 21a5.1 5.1 0 0 1 10 0" />
+    <path className="tejado" d="M2 12 14 2l12 10" />
+  </svg>
+);
+
+function Cabecera({
+  m,
+  formulario,
+  aspecto,
+}: {
+  m: Pantalla;
+  formulario: string;
+  aspecto: () => void;
+}) {
+  const volver = !!formulario || m.view === 'detalle';
+  const portada = !volver && (!m.inside || m.view === 'tablon');
+  const texto = formulario || m.title;
+  return (
+    <header className="bar" id="barra">
+      <div className={volver ? 'barra atras' : 'barra'}>
+        <span className="back">
+          {volver && (
+            <button className="volver" data-a={formulario ? 'form-cerrar' : 'det-cerrar'}>
+              {!formulario && (
+                <svg className="trazo" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m15 4-8 8 8 8" />
+                </svg>
+              )}
+              {formulario ? 'Cancelar' : 'Volver'}
+            </button>
+          )}
+        </span>
+        {portada ? (
+          <span className="bt marca">
+            {marca}
+            <span>Familias{m.inside && <small>{m.sub}</small>}</span>
+          </span>
+        ) : (
+          <span className="bt dos" title={texto}>
+            <span>{texto}</span>
+            <small>{m.sub}</small>
+          </span>
+        )}
+        <button
+          className="aa"
+          type="button"
+          aria-label="Aspecto y tamaño de letra"
+          aria-haspopup="dialog"
+          onClick={aspecto}
+        >
+          Aa
+        </button>
+      </div>
+    </header>
+  );
+}
+function BarraInferior({ m, oculta }: { m: Pantalla; oculta: boolean }) {
+  return (
+    <nav
+      className="tabs"
+      aria-label="Secciones"
+      style={{ gridTemplateColumns: `repeat(${m.tabs.length},minmax(0,1fr))` }}
+    >
+      {m.tabs.map((t) => (
+        <a
+          key={t.id}
+          href="#"
+          data-a="ir"
+          data-v={t.id}
+          aria-current={m.section === t.id ? 'page' : undefined}
+          className={[m.section === t.id ? 'on' : '', t.count ? 'hay' : ''].join(' ').trim()}
+        >
+          <Icono svg={t.svg} />
+          <span>{t.label}</span>
+          <b className="nb">{t.count > 9 ? '9+' : t.count || ''}</b>
+        </a>
+      ))}
+      <Indicador active={m.section} focus={oculta} />
+    </nav>
+  );
+}
+function Acceso({ instalar }: { instalar: ReactNode }) {
+  const [visible, mostrar] = useState(false);
+  const [ocupado, esperar] = useState(false);
+  const [error, avisar] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (ocupado || !input.current) return;
+    esperar(true);
+    avisar('');
+    const aviso = await entrar(input.current.value);
+    if (aviso) {
+      avisar(aviso);
+      esperar(false);
+      input.current?.focus();
+    }
+  }
+  return (
+    <section className="entrada" aria-labelledby="saludo">
+      <div className="portico">
+        <div className="panorama" aria-hidden="true" />
+        <div className="interior">
+          <p className="rotulo">{ADMIN ? 'Administración' : 'Acceso al grupo'}</p>
+          <h1 id="saludo">{ADMIN ? 'Panel del grupo' : 'Bienvenidos'}</h1>
+          <form data-f="entrar" autoComplete="off" onSubmit={enviar} aria-busy={ocupado}>
+            <label htmlFor="clave">{ADMIN ? 'Clave de administración' : 'Clave del grupo'}</label>
+            <div className="campo-clave">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="trazo">
+                <rect x="4" y="10" width="16" height="11" rx="3" />
+                <path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3" />
+              </svg>
+              <input
+                ref={input}
+                type={visible ? 'text' : 'password'}
+                id="clave"
+                name="code"
+                placeholder="XXXX-XXXX"
+                required
+                readOnly={ocupado}
+                autoComplete="off"
+                spellCheck={false}
+                autoCapitalize="characters"
+                autoCorrect="off"
+                enterKeyHint="go"
+                aria-describedby="ayuda error-clave"
+                aria-invalid={!!error}
+                onInput={() => avisar('')}
+              />
+              <button
+                type="button"
+                aria-label={visible ? 'Ocultar clave' : 'Mostrar clave'}
+                aria-pressed={visible}
+                onClick={() => mostrar(!visible)}
+              >
+                <svg viewBox="0 0 24 24" className="trazo" aria-hidden="true">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                  {visible && <path d="m3 3 18 18" />}
+                </svg>
+              </button>
+            </div>
+            <p role="alert" id="error-clave">
+              {error}
+            </p>
+            <button type="submit" className="btn entrar" disabled={ocupado}>
+              <span>{ocupado ? 'Entrando…' : 'Entrar'}</span>
+              <svg className="trazo" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 12h16m-6-6 6 6-6 6" />
+              </svg>
+            </button>
+            <p id="ayuda">
+              {ADMIN
+                ? 'Utiliza la clave de administración habitual.'
+                : 'Si no tienes la clave, pídela a quien organiza el grupo.'}
+            </p>
+          </form>
+        </div>
+      </div>
+      {instalar}
+    </section>
+  );
+}
+
+const buscar = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '').trim();
+function Elegir({ m }: { m: Pantalla }) {
+  const [consulta, escribir] = useState('');
+  const lista = m.families.filter((f) => buscar(f.nombre).includes(buscar(consulta)));
+  return (
+    <>
+      <section className="eleccion">
+        <p className="rotulo">{m.group}</p>
+        <h1>¿Cuál es tu familia?</h1>
+      </section>
+      {m.families.length > 6 && (
+        <label className="buscar">
+          <svg className="trazo" aria-hidden="true" viewBox="0 0 24 24">
+            <circle cx="10.5" cy="10.5" r="7" />
+            <path d="m16 16 5 5" />
+          </svg>
+          <input
+            type="search"
+            aria-label="Buscar familia"
+            placeholder="Buscar familia"
+            autoComplete="off"
+            value={consulta}
+            onChange={(e) => escribir(e.target.value)}
+          />
+        </label>
+      )}
+      {lista.length ? (
+        <div className="list propia">
+          {lista.map((f) => (
+            <a key={f.id} className="row" href="#" data-a="mifam" data-id={f.id}>
+              <span className="casa">
+                <Icono svg={IC.casa} />
+              </span>
+              <span className="t">{f.nombre}</span>
+              <span className="ch" />
+            </a>
+          ))}
+        </div>
+      ) : (
+        <div className="empty" role="status">
+          {m.families.length ? (
+            <>
+              <b>No hay coincidencias</b>
+              <button type="button" className="btn sec" onClick={() => escribir('')}>
+                Mostrar todas
+              </button>
+            </>
+          ) : (
+            <>
+              <b>Aún no hay familias</b>
+              <p>Pide a quien organiza el grupo que añada la tuya.</p>
+            </>
+          )}
+        </div>
+      )}
+      <p className="foot">
+        <a href="#" data-a="salir">
+          Salir
+        </a>
+      </p>
+    </>
+  );
+}
+
+function Portada({ m }: { m: Pantalla }) {
+  return (
+    <section className="portada" aria-labelledby="grupo">
+      <p>
+        <Icono svg={IC.cal} />
+        {m.day}
+      </p>
+      <h1 id="grupo">{m.group}</h1>
+      <div className="rapidos">
+        {ADMIN ? (
+          <>
+            <button data-a="form" data-v="aviso">
+              <Icono svg={IC.mas} />
+              Nuevo aviso
+            </button>
+            <button data-a="qr">
+              <Icono svg={IC.qr} />
+              Código QR
+            </button>
+          </>
+        ) : (
+          <>
+            <button data-a="det" data-t="agenda">
+              <Icono svg={IC.cal} />
+              Calendario
+            </button>
+            {m.school ? (
+              <button data-a="abrir-cole">
+                <Icono svg={IC.coche} />
+                Colegio
+              </button>
+            ) : (
+              <button data-a="ir" data-v="charlas">
+                <Icono svg={IC.charla} />
+                Charlas
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+function Cargando({ error }: { error: string }) {
+  if (!error)
+    return (
+      <p className="espera" role="status">
+        Abriendo el grupo…
+      </p>
+    );
+  const permiso = error === 'permiso';
+  return (
+    <section className="empty">
+      <h1>{permiso ? 'Revisa el acceso' : 'No se ha podido abrir el grupo'}</h1>
+      <p>
+        {permiso
+          ? 'El permiso de acceso ha caducado o ya no es válido.'
+          : 'Comprueba que tienes conexión a internet e inténtalo de nuevo.'}
+      </p>
+      <button className="btn" data-a="actualizar">
+        Reintentar
+      </button>
+      <button className="instalar" data-a="salir">
+        Volver a entrar
+      </button>
+    </section>
+  );
+}
+export function Aplicacion({
+  m,
+  formulario,
+  contenido,
+}: {
+  m: Pantalla;
+  formulario: string;
+  contenido: ReactNode;
+}) {
+  const { mostrar, boton, modal } = usePreferencias();
+  return (
+    <>
+      <Cabecera m={m} formulario={formulario} aspecto={mostrar} />
+      <div className="est" role="status" aria-live="polite" />
+      <div className="ptr" aria-hidden="true" />
+      <main id="contenido" key={formulario ? 'formulario' : m.view}>
+        {DEMO && (
+          <div className="demo">
+            Demostración · Datos locales ·{' '}
+            <a href={ADMIN ? './?demo' : './admin.html?demo'}>
+              {ADMIN ? 'Ver Familias' : 'Ver Administración'}
+            </a>
+          </div>
+        )}
+        {m.inside && m.error === 'permiso' && (
+          <div className="banner" role="alert">
+            Ha caducado el permiso para guardar.{' '}
+            {ADMIN ? (
+              <a href="#" data-a="ir" data-v="ajustes">
+                Renuévalo en Ajustes.
+              </a>
+            ) : (
+              'Avisa a quien organiza el grupo.'
+            )}
+          </div>
+        )}
+        {m.view === 'acceso' && <Acceso instalar={boton} />}
+        {m.view === 'cargando' && <Cargando error={m.error} />}
+        {m.view === 'elegir' && <Elegir m={m} />}
+        {m.view === 'tablon' && !formulario && <Portada m={m} />}
+        {contenido}
+        {!formulario && ['familia', 'ajustes'].includes(m.view) && boton}
+      </main>
+      {m.inside && <BarraInferior m={m} oculta={!!formulario} />}
+      {modal}
+    </>
+  );
+}
