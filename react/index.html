@@ -49,15 +49,35 @@ html.azul {
   height: 68px;
   margin: 0 auto 16px;
 }
-#inicio a,
-#inicio noscript {
+#inicio .ayuda-inicio {
   position: absolute;
-  top: calc(50% + 80px);
+  top: min(calc(50% + 100px), calc(100% - 48px));
+  margin: 0;
+  padding: 0 16px;
   color: #f2c470;
   font-size: 16px;
   font-weight: 650;
   letter-spacing: 0;
-  padding: 12px;
+}
+#inicio a {
+  display: inline-block;
+  color: inherit;
+  padding: 13px 18px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* Si ni siquiera llega abrir.ts, la propia portada ofrece otra oportunidad.
+   Solo cambia la visibilidad. También funciona con el movimiento reducido. */
+#inicio:not(.fallo) a {
+  animation: espera-reintento 0s 10s backwards !important;
+}
+@keyframes espera-reintento {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   #inicio:not(.fallo) div::after {
@@ -85,7 +105,7 @@ html.azul {
 </style>
     <link rel="preload" as="style" crossorigin href="./assets/main-CwkaHvd-.css">
     <link rel="modulepreload" crossorigin href="./assets/react-BjOHkwmd.js">
-    <link rel="modulepreload" crossorigin href="./assets/main-Bi2BOYfZ.js">
+    <link rel="modulepreload" crossorigin href="./assets/main-Dy3DRwun.js">
     <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./inicio/320x568@2x.png">
     <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./inicio/375x667@2x.png">
     <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./inicio/375x812@3x.png">
@@ -99,7 +119,7 @@ html.azul {
     <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./inicio/428x926@3x.png">
     <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./inicio/430x932@3x.png">
     <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./inicio/440x956@3x.png">
-    <script type="module" crossorigin src="./assets/abrir-B6T5l-10.js"></script>
+    <script type="module" crossorigin src="./assets/abrir-DsE7CXyr.js"></script>
   </head>
   <body class="sin-tabs" data-view="carga">
     <div id="inicio" role="status" aria-label="Abriendo Familias">
@@ -119,8 +139,10 @@ html.azul {
     </svg>
     Familias
   </div>
-  <a href="" hidden>Reintentar</a>
-  <noscript>Activa JavaScript para entrar en la aplicación.</noscript>
+  <p class="ayuda-inicio">
+    <noscript>Activa JavaScript para entrar en la aplicación.<br /></noscript>
+    <a href="">Reintentar</a>
+  </p>
 </div>
 
     <div id="root"></div>

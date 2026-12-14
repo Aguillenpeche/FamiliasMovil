@@ -26,15 +26,35 @@ html.azul {
   height: 68px;
   margin: 0 auto 16px;
 }
-#inicio a,
-#inicio noscript {
+#inicio .ayuda-inicio {
   position: absolute;
-  top: calc(50% + 80px);
+  top: min(calc(50% + 100px), calc(100% - 48px));
+  margin: 0;
+  padding: 0 16px;
   color: #f2c470;
   font-size: 16px;
   font-weight: 650;
   letter-spacing: 0;
-  padding: 12px;
+}
+#inicio a {
+  display: inline-block;
+  color: inherit;
+  padding: 13px 18px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* Si ni siquiera llega abrir.ts, la propia portada ofrece otra oportunidad.
+   Solo cambia la visibilidad. También funciona con el movimiento reducido. */
+#inicio:not(.fallo) a {
+  animation: espera-reintento 0s 10s backwards !important;
+}
+@keyframes espera-reintento {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   #inicio:not(.fallo) div::after {

@@ -7,6 +7,8 @@ Ambas entradas se sirven desde GitHub Pages. Los enlaces anteriores siguen dispo
 
 ## Inicio y espaciado
 
+Si la apertura tarda más de diez segundos, aparece **Reintentar**. La carga continúa hasta que la app está lista o decides reintentar. Si se detecta un fallo al descargar los estilos o la aplicación, el enlace aparece de inmediato.
+
 La portada azul se incluye en el HTML de ambas entradas y permanece visible hasta que hay contenido o un error. En iPhone, las imágenes de arranque en vertical se toman de `app/public/inicio/`. Cada nombre indica las dimensiones en puntos y la escala. Por ejemplo, `393x852@3x.png` mide 1179 × 2556 píxeles. Al compilar, Vite crea los enlaces según el tamaño de pantalla.
 
 En `app/espaciado.css` las separaciones crecen con el tamaño de letra. Con letra normal se reservan 8 px entre la etiqueta y su control, 12 px entre elementos relacionados, 16 px entre campos y 24 px entre secciones. Al añadir un formulario, deja que la cuadrícula gestione los huecos entre filas, incluidos los campos opcionales.

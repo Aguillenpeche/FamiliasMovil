@@ -53,6 +53,16 @@ test('Las dos entradas muestran la portada antes de React y declaran imágenes a
   }
 });
 
+test('La portada ofrece el reintento incluso si no llega el primer módulo', () => {
+  for (const pagina of ['index.html', 'admin.html']) {
+    const html = leer(pagina);
+    const portada = html.slice(html.indexOf('<div id="inicio"'), html.indexOf('<div id="root"'));
+    assert.match(portada, /<a href="">Reintentar<\/a>/);
+    assert.match(html, /#inicio:not\(\.fallo\) a\s*\{[^}]*espera-reintento 0s 10s backwards/);
+    assert.match(html, /@keyframes espera-reintento\s*\{\s*from\s*\{\s*visibility: hidden/);
+  }
+});
+
 test('La tipografía es la Manrope local y se entrega sin dependencias externas', () => {
   const assets = readdirSync(archivo('assets'));
   const woff = assets.find((s) => s.endsWith('.woff2'));

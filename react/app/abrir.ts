@@ -4,5 +4,4 @@ import('./main').catch(() => {
   if (!portada) return;
   portada.classList.add('fallo');
   portada.setAttribute('aria-label', 'No se ha podido abrir Familias');
-  portada.querySelector('a')!.hidden = false;
 });
