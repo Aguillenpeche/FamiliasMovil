@@ -1,5 +1,46 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
+// Como en las apps nativas, el oscurecido cubre también la barra de estado (la hora).
+// La barra del iPhone toma el color de theme-color: se mezcla con el del fondo oscuro
+// (#050e1d al 71 %, el mismo que dialog::backdrop) y se vuelve al color original al cerrar.
+const OSCURO = [5, 14, 29],
+  OPACIDAD = 0xb5 / 255;
+let abiertas = 0,
+  original = '',
+  ultimo = '',
+  animacion = 0;
+function rgb(hex: string) {
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function mezcla(base: number[], t: number) {
+  return '#' + base.map((c, i) => Math.round(c + (OSCURO[i] - c) * OPACIDAD * t).toString(16).padStart(2, '0')).join('');
+}
+function barraDeEstado(oscurecer: boolean) {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name=theme-color]');
+  if (!meta) return;
+  if (oscurecer && !original) original = meta.content;
+  // Si se cambió el fondo en Aa con la hoja abierta, se vuelve al color nuevo.
+  if (!oscurecer && ultimo && meta.content !== ultimo) original = meta.content;
+  if (!/^#[\da-f]{3,6}$/i.test(original)) return;
+  const base = rgb(original);
+  cancelAnimationFrame(animacion);
+  const reducir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const inicio = performance.now(),
+    dura = reducir ? 0 : oscurecer ? 245 : 185;
+  const paso = (ahora: number) => {
+    const p = dura ? Math.min(1, (ahora - inicio) / dura) : 1;
+    meta.content = ultimo = mezcla(base, oscurecer ? p : 1 - p);
+    if (p < 1) animacion = requestAnimationFrame(paso);
+    else if (!oscurecer) {
+      meta.content = original;
+      original = ultimo = '';
+    }
+  };
+  animacion = requestAnimationFrame(paso);
+}
+
 type Propiedades = {
   id: string;
   titulo: string;
@@ -15,6 +56,7 @@ export function Hoja({ id, titulo, cerrar, clase, children }: Propiedades) {
     const d = ref.current!;
     const anterior = document.activeElement;
     d.showModal();
+    if (abiertas++ === 0) barraDeEstado(true);
     d.querySelector<HTMLElement>('[role=listbox]')?.focus({ preventScroll: true });
     // Al abrir el teclado en iOS solo se reduce la parte visible del documento.
     const vv = window.visualViewport;
@@ -33,6 +75,7 @@ export function Hoja({ id, titulo, cerrar, clase, children }: Propiedades) {
       vv?.removeEventListener('resize', ajustar);
       vv?.removeEventListener('scroll', ajustar);
       d.close();
+      if (--abiertas === 0) barraDeEstado(false);
       if (anterior instanceof HTMLButtonElement && anterior.isConnected)
         anterior.focus({ preventScroll: true });
     };
