@@ -43,7 +43,7 @@ test('Blanco sustituye a Azul y se mantienen las preferencias Claro y Noche', ()
   assert.equal(temaInicial('noche').color, '#0e151f');
 });
 
-test('Se entra directamente en la app, sin otra portada ni un temporizador de salida', () => {
+test('La marca inicial se dibuja antes de los estilos y no necesita descargar imágenes', () => {
   for (const pagina of ['index.html', 'admin.html']) {
     const html = leer(pagina);
     const principio = html.slice(0, 320);
@@ -54,7 +54,11 @@ test('Se entra directamente en la app, sin otra portada ni un temporizador de sa
     assert.match(html, /name="apple-mobile-web-app-status-bar-style" content="default"/);
     assert.match(html, /<script type="module"[^>]+src="\.\/assets\/main-[\w-]+\.js"/);
     assert.match(html, /rel="stylesheet"/);
-    assert.doesNotMatch(html, /id="inicio"|#inicio|<svg|\binert\b|\/abrir-|esperando/);
+    const marca = readFileSync(new URL('../scripts/logotipo.svg', import.meta.url), 'utf8').trim();
+    assert.equal(html.split(marca).length, 2);
+    assert.ok(html.indexOf(marca) < html.indexOf('rel="stylesheet"'));
+    assert.doesNotMatch(marca, /<image|<text|href=/);
+    assert.doesNotMatch(html, /background-image:|id="inicio"|<script>/);
     const reintento = '<div id="root"><a id="reintentar" href="">Reintentar</a></div>';
     assert.ok(html.includes(reintento));
     assert.match(html, /#reintentar:not\(\.fallo\)\s*\{[^}]*mostrar-reintento 0s 10s backwards !important/);
@@ -63,7 +67,7 @@ test('Se entra directamente en la app, sin otra portada ni un temporizador de sa
 });
 
 test('Cada tamaño de iPhone y iPad tiene una única imagen estática por orientación', () => {
-  const archivos = readdirSync(archivo('')).filter((f) => f.startsWith('arranque-')).sort();
+  const archivos = readdirSync(archivo('')).filter((f) => f.startsWith('arranque-blanco-')).sort();
   for (const pagina of ['index.html', 'admin.html']) {
     const html = leer(pagina);
     const head = html.slice(0, html.indexOf('<script'));
@@ -87,8 +91,9 @@ test('Cada tamaño de iPhone y iPad tiene una única imagen estática por orient
       assert.equal(nombre, `arranque-blanco-${w}x${h}.png`);
       const opuesta = media.replace(orientacion, vertical ? 'landscape' : 'portrait');
       assert.equal(medidas.get(opuesta), `arranque-blanco-${h}x${w}.png`);
-      assert.ok(head.includes(`@media ${media}{body[data-view=carga]{background-image:url("${nombre}")}}`));
       const png = readFileSync(archivo(nombre));
+      assert.deepEqual(readFileSync(archivo(`arranque-${w}x${h}.png`)), png);
+      assert.deepEqual(readFileSync(archivo(`inicio/${w / escala}x${h / escala}@${escala}x.png`)), png);
       assert.equal(png.toString('hex', 0, 8), '89504e470d0a1a0a');
       assert.equal(png.readUInt32BE(16), w);
       assert.equal(png.readUInt32BE(20), h);
@@ -124,8 +129,8 @@ test('El iPhone guarda la imagen que solicita y puede recuperarla sin red', asyn
   assert.equal(await (await solicitar(ruta)).text(), 'png');
   assert.equal(await (await solicitar(ruta)).text(), 'png');
   assert.equal(solicitar('arranque-blanco-1x1.png'), undefined);
-  assert.equal(solicitar('arranque-1179x2556.png'), undefined);
-  assert.equal(solicitar('inicio/393x852@3x.png'), undefined);
+  assert.equal(await (await solicitar('arranque-1179x2556.png')).text(), 'png');
+  assert.equal(await (await solicitar('inicio/393x852@3x.png')).text(), 'png');
   assert.equal(solicitar('datos.json'), undefined);
   assert.deepEqual(lecturas, [base + ruta]);
 });

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import pantallas from './scripts/pantallas.json';
@@ -13,25 +14,31 @@ const imagenes = pantallas.flatMap(([ancho, alto, escala]) =>
   }),
 );
 
+const marca = readFileSync('scripts/logotipo.svg', 'utf8').trim();
+
 export default defineConfig({
   root: 'app',
   base: './',
   plugins: [
     {
       name: 'imagenes-ios',
-      transformIndexHtml(html) {
-        const enlaces = imagenes.map(({ media, imagen }) =>
-          `<link rel="apple-touch-startup-image" media="${media}" href="${imagen}">`,
-        );
-        // Si iOS entrega el control antes del primer render, el documento
-        // conserva la misma imagen sin cubrir la aplicación ni retrasarla.
-        const fondos = imagenes.map(({ media, imagen }) =>
-          `@media ${media}{body[data-view=carga]{background-image:url("${imagen}")}}`,
-        );
-        return html.replace(
-          '<!-- imagenes-ios -->',
-          enlaces.join('\n    ') + '\n    <style>' + fondos.join('\n') + '</style>',
-        );
+      transformIndexHtml: {
+        order: 'post',
+        handler(html) {
+          const enlaces = imagenes.map(({ media, imagen }) =>
+            `<link rel="apple-touch-startup-image" media="${media}" href="${imagen}">`,
+          );
+          // El primer dibujo no necesita descargar una imagen, una fuente ni el CSS.
+          const estilos: string[] = [];
+          return html
+            .replace(/<link rel="stylesheet"[^>]*>/g, (link) => {
+              estilos.push(link);
+              return link.replace('rel="stylesheet"', 'rel="preload" as="style"');
+            })
+            .replace('<!-- imagenes-ios -->', enlaces.join('\n    '))
+            .replace('<!-- logotipo -->', marca)
+            .replace('<!-- estilos-app -->', estilos.join('\n'));
+        },
       },
     },
   ],

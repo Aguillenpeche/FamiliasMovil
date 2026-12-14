@@ -29,12 +29,20 @@
         margin: 0;
         padding: 0;
         min-height: 100dvh;
-        background-position: center;
-        background-size: cover;
-        background-repeat: no-repeat;
       }
+      #marca-inicial {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        display: grid;
+        place-items: center;
+        touch-action: none;
+        background: #fff;
+      }
+      #marca-inicial > svg { display: block; width: min(100vmin, 505.6px); height: auto; }
       #reintentar {
         position: fixed;
+        z-index: 10001;
         inset: auto 0 8vh;
         padding: 18px;
         text-align: center;
@@ -52,7 +60,9 @@
     <script type="module" src="./main.tsx"></script>
   </head>
   <body class="sin-tabs" data-view="carga">
+    <div id="marca-inicial" aria-hidden="true"><!-- logotipo --></div>
+    <!-- estilos-app -->
     <div id="root"><a id="reintentar" href="">Reintentar</a></div>
-    <noscript>Activa JavaScript para entrar en la aplicación.</noscript>
+    <noscript><style>#marca-inicial{display:none}</style>Activa JavaScript para entrar en la aplicación.</noscript>
   </body>
 </html>

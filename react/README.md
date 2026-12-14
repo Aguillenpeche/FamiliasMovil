@@ -7,7 +7,7 @@ Ambas entradas se sirven desde GitHub Pages. Los enlaces anteriores siguen dispo
 
 ## Inicio y espaciado
 
-Al abrir desde el icono, iOS elige una imagen estática de Familias sobre fondo blanco. El fondo utiliza ese mismo archivo hasta que se muestra el acceso o la sesión guardada, sin espera adicional. Si el primer módulo tarda más de diez segundos, el enlace **Reintentar** permite volver a cargar la página.
+Al abrir desde el icono, iOS elige una imagen estática de Familias sobre fondo blanco. La página lleva el mismo logotipo integrado para que aparezca incluso sin red y en tamaños de pantalla no previstos. La aplicación carga detrás y se muestra con un fundido que respeta la opción de reducir movimiento. Si el primer módulo tarda más de diez segundos, el enlace **Reintentar** permite volver a cargar la página.
 
 Las imágenes de `app/public/arranque-blanco-*.png` llevan su tamaño en píxeles. Vite crea los enlaces de cada orientación a partir del ancho, alto y escala de `scripts/pantallas.json`. Por ejemplo, a 393 × 852 puntos y escala 3 le corresponden `arranque-blanco-1179x2556.png` y `arranque-blanco-2556x1179.png`. En los dispositivos de Apple, la app guarda estas dos imágenes para las siguientes aperturas. Si una imagen falla, la instalación de la aplicación puede continuar.
 

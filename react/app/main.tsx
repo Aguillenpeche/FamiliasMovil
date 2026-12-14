@@ -17,6 +17,29 @@ const root = createRoot(contenedor);
 configurarGestos(document);
 const nombre = ADMIN ? 'Administración de familias' : 'Familias del grupo';
 
+// En una apertura sin red React puede estar listo antes del primer dibujo.
+// Si la descarga ha tardado, se descuenta el tiempo con el logotipo visible.
+function mostrarAplicacion() {
+  const marca = document.getElementById('marca-inicial');
+  if (!marca) return;
+  contenedor.inert = true;
+  const terminar = () => {
+    marca.remove();
+    contenedor.inert = false;
+  };
+  requestAnimationFrame((ahora) => {
+    const desde = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? ahora;
+    const reducir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fundido = marca.animate([{ opacity: 1 }, { opacity: 0 }], {
+      delay: Math.max(0, 1300 - (ahora - desde)),
+      duration: reducir ? 0 : 450,
+      easing: 'ease-in-out',
+      fill: 'forwards',
+    });
+    fundido.finished.then(terminar, terminar);
+  });
+}
+
 function presentar(m: Pantalla) {
   const { titulo, contenido } = prepararContenido(m.html, m.form, m.version);
   const anterior = document.body.dataset.view;
@@ -26,7 +49,8 @@ function presentar(m: Pantalla) {
   document.title = m.inside ? `${titulo || m.title} · ${nombre}` : nombre;
   // El controlador restaura el desplazamiento, los borradores y el foco tras cada cambio.
   flushSync(() => root.render(<Aplicacion m={m} formulario={titulo} contenido={contenido} />));
-  if (anterior !== 'carga' && anterior !== 'cargando') {
+  if (anterior === 'carga') mostrarAplicacion();
+  else if (anterior !== 'cargando') {
     alMostrar(document.body.dataset.view, anterior);
   }
 }
@@ -65,6 +89,8 @@ async function abrir() {
   await iniciar(presentar);
 }
 abrir().catch(() => {
+  document.getElementById('marca-inicial')?.remove();
+  contenedor.inert = false;
   document.body.dataset.view = 'error';
   root.render(
     <main>
