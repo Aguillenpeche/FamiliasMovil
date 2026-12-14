@@ -1,8 +1,8 @@
 'use strict';
 const base = self.registration.scope;
 const prefijo = 'familias-react:' + base + ':';
-const nombre = prefijo + 'cd68a7669ee5a396';
-const recursos = ["../badge-96.png","../icon-180.png","../icon-192.png","../icon-512.png","../icon-admin-180.png","../icon-admin-192.png","../icon-admin-512.png","../icon-admin-maskable-512.png","../icon-maskable-512.png","./","admin.html","assets/abrir-DsE7CXyr.js","assets/demostracion-CFJSAPIB.js","assets/main-CwkaHvd-.css","assets/main-Dy3DRwun.js","assets/manrope-B6Sd7_ZV.woff2","assets/pueblo-HNy8NyS8.svg","assets/react-BjOHkwmd.js","index.html","manifest-admin.webmanifest","manifest.webmanifest"];
+const nombre = prefijo + '23d95c91aac576b9';
+const recursos = ["../badge-96.png","../icon-180.png","../icon-192.png","../icon-512.png","../icon-admin-180.png","../icon-admin-192.png","../icon-admin-512.png","../icon-admin-maskable-512.png","../icon-maskable-512.png","./","admin.html","assets/abrir-BK-miO8R.js","assets/demostracion-BSCjwuR_.js","assets/main-CFO_U152.js","assets/main-CwkaHvd-.css","assets/manrope-B6Sd7_ZV.woff2","assets/pueblo-HNy8NyS8.svg","assets/react-BjOHkwmd.js","index.html","manifest-admin.webmanifest","manifest.webmanifest"];
 const estaticos = new Set(recursos.map((s) => new URL(s, base).href));
 self.addEventListener('install', (e) =>
   e.waitUntil(

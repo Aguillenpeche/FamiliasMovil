@@ -7,6 +7,8 @@ Ambas entradas se sirven desde GitHub Pages. Los enlaces anteriores siguen dispo
 
 ## Inicio y espaciado
 
+En las dos entradas, la portada se mantiene al menos 1,6 segundos desde que se muestra. La carga de los datos transcurre en paralelo. Después, la marca y el fondo se desvanecen durante 0,9 segundos. Si se ha activado **Reducir movimiento** o hay un error, se muestra la pantalla en cuanto está lista.
+
 Si la apertura tarda más de diez segundos, aparece **Reintentar**. La carga continúa hasta que la app está lista o decides reintentar. Si se detecta un fallo al descargar los estilos o la aplicación, el enlace aparece de inmediato.
 
 La portada azul se incluye en el HTML de ambas entradas y permanece visible hasta que hay contenido o un error. En iPhone, las imágenes de arranque en vertical se toman de `app/public/inicio/`. Cada nombre indica las dimensiones en puntos y la escala. Por ejemplo, `393x852@3x.png` mide 1179 × 2556 píxeles. Al compilar, Vite crea los enlaces según el tamaño de pantalla.
