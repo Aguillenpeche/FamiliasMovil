@@ -25,6 +25,15 @@
     <link rel="icon" href="./blanco-192.png" />
     <!-- imagenes-ios -->
     <style>
+      /* El difuminado puede ocupar media barra incluso con el iPad en horizontal.
+         --alto incorpora este margen tanto en la cabecera como en el formulario. */
+      @supports (-webkit-touch-callout: none) {
+        @media (display-mode: standalone) {
+          :root:has(#mi-clave:last-child) {
+            --top: calc(env(safe-area-inset-top, 0px) + 36px);
+          }
+        }
+      }
       body[data-view="carga"] {
         margin: 0;
         padding: 0;
