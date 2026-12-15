@@ -14,14 +14,12 @@ const files = [
     .map((f) => '../' + f),
 ].sort();
 const base = readFileSync('../sw.js', 'utf8');
-if (!base.includes('const estaticos = new Set(')) throw Error('Revisar el servicio sin conexión');
-const service = base
-  .slice(base.indexOf('const estaticos = new Set('))
+// Reutilizar la lógica de avisos de la aplicación original, con las rutas de React.
+const avisos = base.indexOf('function destino(ruta)');
+if (avisos < 0) throw Error('Revisar el servicio de avisos');
+const service = base.slice(avisos)
   .replaceAll("'icon-", "'../icon-")
-  .replace("'badge-96.png'", "'../badge-96.png'")
-  // Las páginas las atiende antes el servicio de inicio, primero desde la red.
-  .replace('if (!estaticos.has(u.href)) return;', 'if (!estaticos.has(u.href) || paginas.has(u.href)) return;');
-if (!service.includes('paginas.has(u.href)')) throw Error('Revisar el servicio sin conexión');
+  .replace("'badge-96.png'", "'../badge-96.png'");
 const pantallas = readdirSync('dist')
   .filter((f) => /^arranque-blanco-\d+x\d+\.png$/.test(f))
   .sort();

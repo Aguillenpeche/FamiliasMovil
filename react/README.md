@@ -13,6 +13,10 @@ Las imágenes de `app/public/arranque-blanco-*.png` llevan su tamaño en píxele
 
 En `app/espaciado.css` las separaciones crecen con el tamaño de letra. Con letra normal se reservan 8 px entre la etiqueta y su control, 12 px entre elementos relacionados, 16 px entre campos y 24 px entre secciones. Al añadir un formulario, deja que la cuadrícula gestione los huecos entre filas, incluidos los campos opcionales.
 
+## Actualizaciones
+
+Cuando hay una versión nueva lista, al abrir la app o volver a ella puedes elegir **Actualizar ahora** o **Más tarde**. Si lo dejas para más tarde, seguirás usando la misma versión aunque cierres la app. Se te volverá a preguntar al abrirla. La primera instalación no muestra este aviso. Familias y Administración comparten la versión cuando se abren en el mismo navegador y comparten el almacenamiento. Los datos del grupo se sincronizan por separado.
+
 ## Desplegables
 
 Toca el campo para abrir la lista. La opción actual lleva una marca. Si hay ocho opciones o más, puedes buscar sin escribir tildes. Las flechas mueven el foco, Intro confirma y Escape cierra la lista sin cambios.

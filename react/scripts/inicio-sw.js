@@ -28,29 +28,103 @@ self.addEventListener('fetch', (e) => {
   );
 });
 
-// Las páginas también se piden primero a la red (hasta 3,5 s): así quien añade
-// la app a la pantalla de inicio recibe siempre la versión publicada.
-const paginas = new Set(['./', 'index.html', 'admin.html'].map((ruta) => new URL(ruta, base).href));
+const estaticos = new Set(recursos.map((s) => new URL(s, base).href));
+self.addEventListener('install', (e) =>
+  e.waitUntil(
+    (async () => {
+      const c = await caches.open(nombre);
+      await c.addAll(
+        [...estaticos].map(
+          (u) => new Request(u, { cache: 'reload', credentials: 'omit' }),
+        ),
+      );
+      await self.skipWaiting();
+    })(),
+  ),
+);
+const versiones = gestionarVersiones(prefijo, nombre, [...estaticos]);
+self.addEventListener('activate', (e) => e.waitUntil(versiones.activar()));
+self.addEventListener('message', versiones.mensaje);
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
   u.search = '';
   u.hash = '';
-  if (!paginas.has(u.href)) return;
+  // Las dos entradas comparten la versión. Los datos del grupo no pasan por esta caché.
+  if (!estaticos.has(u.href) && !u.href.startsWith(base + 'assets/')) return;
   e.respondWith(
     (async () => {
-      const cache = await caches.open(nombre);
-      try {
-        const red = await Promise.race([
-          fetch(new Request(u.href, { cache: 'no-cache', credentials: 'omit' })),
-          new Promise((_, fallo) => setTimeout(() => fallo(Error('lenta')), 3500)),
-        ]);
-        if (red.ok) {
-          await cache.put(u.href, red.clone()).catch(() => {});
-          return red;
-        }
-      } catch {}
+      const cache = await caches.open((await versiones.elegida()).nombre);
       return (await cache.match(u.href)) || fetch(e.request);
     })(),
   );
 });
+
+// El navegador puede activar un servicio nuevo en cuanto se cierran las ventanas.
+// La versión que se abre se elige aparte, también tras cerrar la app o reiniciar iOS.
+function gestionarVersiones(prefijo, nombre, archivos, lector = '') {
+  const publicada = { nombre, archivos, lector };
+  const registro = prefijo + 'seleccion';
+  const clave = self.registration.scope + '__version-local__';
+  let seleccion;
+
+  async function guardar(version) {
+    const cache = await caches.open(registro);
+    await cache.put(clave, new Response(JSON.stringify(version)));
+    seleccion = Promise.resolve(version);
+    return version;
+  }
+
+  async function leer() {
+    const cache = await caches.open(registro);
+    const guardada = await cache.match(clave);
+    if (guardada) {
+      const datos = await guardada.json().catch(() => null);
+      if (datos?.nombre?.startsWith(prefijo) && Array.isArray(datos.archivos) &&
+          (await caches.keys()).includes(datos.nombre)) return datos;
+    }
+    // Primer uso o almacenamiento eliminado por el dispositivo.
+    return guardar(publicada);
+  }
+
+  function elegida() {
+    if (!seleccion) seleccion = leer().catch((error) => {
+      seleccion = null;
+      throw error;
+    });
+    return seleccion;
+  }
+
+  async function activar() {
+    const anterior = await elegida();
+    const conservar = [registro, nombre, lector, anterior.nombre, anterior.lector];
+    const obsoletas = (await caches.keys()).filter((k) => k.startsWith(prefijo) && !conservar.includes(k));
+    await Promise.all(obsoletas.map((k) => caches.delete(k)));
+    await self.clients.claim();
+  }
+
+  async function completa(version) {
+    const cache = await caches.open(version.nombre);
+    const disponibles = new Set((await cache.keys()).map((r) => r.url));
+    return version.archivos.every((url) => disponibles.has(url));
+  }
+
+  async function responder(datos) {
+    const actual = await elegida();
+    if (datos.tipo === 'instalar-version') {
+      // Una confirmación pendiente no autoriza otra publicación posterior.
+      if (datos.version !== nombre || !(await completa(publicada))) return { ok: false };
+      await guardar(publicada);
+      return { ok: true };
+    }
+    if (actual.nombre !== nombre && await completa(publicada)) return { version: nombre };
+    return {};
+  }
+
+  function mensaje(e) {
+    if (!['consultar-version', 'instalar-version'].includes(e.data?.tipo) || !e.ports[0]) return false;
+    e.waitUntil(responder(e.data).catch(() => ({ ok: false })).then((datos) => e.ports[0].postMessage(datos)));
+    return true;
+  }
+  return { activar, elegida, completa, mensaje };
+}
