@@ -151,7 +151,7 @@ var GH = {
         e.permiso = true;
         throw e;
       }
-      if (!r.ok) throw new Error('GitHub ' + r.status);
+      if (!r.ok) throw new Error('Servidor ' + r.status);
       var et = r.headers.get('ETag');
       return r.json().then(function (j) {
         return { sha: j.sha, txt: TD.decode(unb64(j.content)), etag: et };
@@ -177,7 +177,7 @@ var GH = {
         e.permiso = true;
         throw e;
       }
-      if (!r.ok) throw new Error('GitHub ' + r.status);
+      if (!r.ok) throw new Error('Servidor ' + r.status);
       return r.json().then(function (j) {
         return { sha: j.content.sha };
       });
