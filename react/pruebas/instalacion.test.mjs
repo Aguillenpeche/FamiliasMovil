@@ -64,6 +64,18 @@ test('Tras el arranque se abre la app directamente, sin otra pantalla con el log
   }
 });
 
+test('El color de la barra persiste al cambiar de página sin desplazar el menú', () => {
+  for (const pagina of ['index.html', 'admin.html']) {
+    const html = leer(pagina);
+    assert.match(html, /<div id="color-estado" aria-hidden="true"><\/div>\s*<div id="root">/);
+    const regla = html.match(/#color-estado\s*\{([^}]+)\}/)?.[1] ?? '';
+    assert.match(regla, /position:\s*fixed/);
+    assert.match(regla, /pointer-events:\s*none/);
+    assert.match(regla, /background-clip:\s*text/);
+    assert.doesNotMatch(html, /--(?:top|alto)\s*:/);
+  }
+});
+
 test('Cada tamaño de iPhone y iPad tiene una única imagen estática por orientación', () => {
   const archivos = readdirSync(archivo('')).filter((f) => f.startsWith('arranque-blanco-')).sort();
   for (const pagina of ['index.html', 'admin.html']) {
