@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src https://familias-gestion-accesos-v8g2.gracefulbookmark2.chatgpt.site; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Conexión · Familias</title>
+  <style>
+    @font-face{font-family:Manrope;src:url(../../manrope.woff2) format("woff2");font-display:swap}
+    body{margin:0;color:#14253f;font:16px/1.6 Manrope,system-ui,sans-serif}
+    main{max-width:28rem;margin:10vh auto;padding:24px}
+    strong{color:#8e5100;letter-spacing:.14em;font-size:.8rem;text-transform:uppercase}
+    h1{font-size:clamp(1.7rem,6vw,2.1rem);line-height:1.2;letter-spacing:-.04em;margin:.55em 0}
+    p{color:#475b73;margin:1.2em 0 1.7em}
+    button{display:block;width:100%;padding:14px;background:#f8bf64;color:inherit;border:0;border-radius:16px;font:inherit;font-weight:750}
+    button:disabled{opacity:.55}
+    nav{display:flex;gap:12px 24px;flex-wrap:wrap;margin-top:24px}
+    a{color:inherit;text-underline-offset:4px}
+  </style>
+</head>
+<body>
+  <main>
+    <strong>Familias</strong>
+    <h1>Conexión con el servidor</h1>
+    <p role="status" id="estado">Comprueba si este dispositivo puede comunicarse con el servidor. La prueba funciona sin claves y no modifica el grupo.</p>
+    <button type="button">Comprobar conexión</button>
+    <nav><a href="../">Familias</a><a href="../admin.html">Administración</a></nav>
+  </main>
+  <script>
+    // Comprueba la respuesta de la aplicación a una consulta sin sesión.
+    // Una redirección al proveedor de identidad o una página HTML no sirven.
+    const estado = document.querySelector('#estado');
+    const boton = document.querySelector('button');
+    boton.onclick = async () => {
+      boton.disabled = true;
+      estado.textContent = 'Comprobando la conexión…';
+      const control = new AbortController();
+      const limite = setTimeout(() => control.abort(), 15000);
+      try {
+        const r = await fetch('https://familias-gestion-accesos-v8g2.gracefulbookmark2.chatgpt.site/api/grupo', {
+          method: 'POST', credentials: 'omit', cache: 'no-store', redirect: 'error',
+          referrerPolicy: 'no-referrer', signal: control.signal,
+          headers: {'Content-Type':'application/json', 'X-Familias':'2', 'X-Sesion':''},
+          body: JSON.stringify({accion:'vigente', admin:false})
+        });
+        if (r.status !== 401 || !r.headers.get('content-type')?.includes('application/json') ||
+            (await r.json()).error !== 'Operación no permitida.') throw Error();
+        estado.textContent = 'Conexión correcta. El servidor responde y exige una sesión válida. Puedes abrir tu aplicación e introducir tu clave.';
+      } catch {
+        estado.textContent = 'No se ha podido confirmar la conexión. Comprueba que tienes internet y vuelve a intentarlo. Si continúa el problema, avisa al responsable del grupo.';
+      } finally {
+        clearTimeout(limite);
+        boton.textContent = 'Volver a comprobar';
+        boton.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>
