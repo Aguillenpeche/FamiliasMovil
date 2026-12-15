@@ -1,3 +1,4 @@
+import { version } from '../package.json';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Hoja } from './Hoja';
 import { ADMIN, DEMO, get, set } from '../../almacen.js';
@@ -111,6 +112,7 @@ export function usePreferencias() {
                 </div>
               </fieldset>
               {boton}
+              <small className="version-app">Versión {version}</small>
             </>
           ) : (
             <>

@@ -189,6 +189,14 @@ main {
 .instalar {
   padding: 7px;
 }
+#opciones .version-app {
+  display: block;
+  margin-top: 14px;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+}
 .eleccion,
 .portada {
   padding: 22px clamp(13px, 4.6vw, 22px) 19px;
