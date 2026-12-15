@@ -344,7 +344,7 @@ function CopiasDelGrupo() {
           <Hoja id="copias" titulo="Copias de seguridad" cerrar={() => abrir(false)}>
             <Copias servicio={copias} grupo contenido={DEMO
               ? 'Demostración con datos ficticios. Las copias y las restauraciones solo afectan a este dispositivo.'
-              : 'Cada domingo se hace una copia del grupo y se conservan las 12 últimas. Las copias locales y los archivos se cifran con el permiso de GitHub. Si lo sustituyes, dejarán de abrirse.'} />
+              : 'Cada domingo se hace una copia del grupo y se conservan las 12 últimas. Las copias locales y los archivos se cifran con el permiso del servidor. Si lo sustituyes, dejarán de abrirse.'} />
           </Hoja>
         )}
       </Presencia>

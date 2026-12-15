@@ -445,12 +445,12 @@ export function crearDirectorio({
       esc(S.data.grupo || '') +
       '"></label><button class="btn" type="submit">Guardar</button></form>' +
       '<h2 class="lh">Claves</h2>' +
-      '<form class="card fm" data-f="claves"><p class="hint">Para cambiar una clave o renovar el permiso de GitHub, escribe las dos claves que quieres que valgan a partir de ahora. Las familias tendrán que entrar con la nueva.</p>' +
+      '<form class="card fm" data-f="claves"><p class="hint">Para cambiar una clave o renovar el permiso del servidor, escribe las dos claves que quieres que valgan a partir de ahora. Las familias tendrán que entrar con la nueva.</p>' +
       '<label>Clave para las familias<input type="password" name="cf" required autocomplete="off" autocapitalize="characters"></label>' +
       '<label>Clave de administración<input type="password" name="ca" required autocomplete="off" autocapitalize="characters"></label>' +
       (DEMO
         ? ''
-        : '<label>Permiso de GitHub (déjalo vacío para mantener el actual)<input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>') +
+        : '<label>Permiso del servidor (déjalo vacío para mantener el actual)<input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="Pega aquí el permiso"></label>') +
       '<button class="btn" type="submit">Guardar claves</button></form>' +
       '<h2 class="lh">Datos</h2><div class="list">' +
       (copiasIntegradas ? '' : '<a class="row" href="#" data-a="exportar"><span class="t">Descargar una copia de los datos<small>Un archivo que puedes guardar</small></span><span class="ch"></span></a>') +

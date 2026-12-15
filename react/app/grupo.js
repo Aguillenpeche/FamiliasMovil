@@ -2759,7 +2759,7 @@ function cambiarClaves(cf, ca, token) {
   return ST.probar(tok)
     .then(function (ok) {
       if (!ok) {
-        alerta('Ese permiso de GitHub no sirve para guardar.');
+        alerta('Ese permiso del servidor no sirve para guardar.');
         return;
       }
       var nuevo = tok !== S.token,

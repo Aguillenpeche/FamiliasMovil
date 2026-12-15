@@ -452,7 +452,7 @@ function pinta() {
       const aviso = document.createElement('p');
       aviso.className = 'hint privacidad';
       aviso.textContent =
-        'Este texto se guarda en un repositorio público. Evita incluir datos privados.';
+        'Este texto se guarda en un servidor público. Evita incluir datos privados.';
       const submit = form.querySelector('button[type=submit]');
       if (submit) (submit.closest('.acts') || submit).before(aviso);
     });
@@ -3087,7 +3087,7 @@ function cambiarClaves(cf, ca, token) {
   return ST.probar(tok)
     .then(function (ok) {
       if (!ok) {
-        alerta('Ese permiso de GitHub no sirve para guardar.');
+        alerta('Ese permiso del servidor no sirve para guardar.');
         return;
       }
       var nuevo = tok !== S.token,
