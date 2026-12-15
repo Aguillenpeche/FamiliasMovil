@@ -1,6 +1,6 @@
 import { QR } from './qr.js';
 import { IC } from './iconos.js';
-import { ADMIN, DEMO, ST, gh } from './almacen.js';
+import { ADMIN, DEMO, INDIVIDUAL, ST, gh } from './almacen.js';
 import { esc, MES, hace, p2, cap, fmtDia } from './utilidades.js';
 
 export function crearDirectorio({
@@ -141,7 +141,7 @@ export function crearDirectorio({
       'Añadir hijo o hija</button><button type="button" data-a="miem-mas" data-v="p">' +
       IC.mas +
       'Añadir adulto</button></div>' +
-      '<p class="hint">Solo la ven las familias del grupo dentro de la app: se guarda cifrada. De los padres se muestra el día del cumpleaños; de los hijos, también la edad.</p>' +
+      (INDIVIDUAL ? '<p class="hint">Tu familia y Administración pueden abrir la ficha. El cuadrante escolar usa identificadores y los avisos de cumpleaños siguen activos.</p>' : '<p class="hint">La ficha se guarda cifrada en el grupo.</p>') +
       '<div class="acts"><button class="btn" type="submit">Guardar la ficha</button>' +
       (miembros(S.fam).length
         ? '<button type="button" data-a="ficha-cancelar">Cancelar</button>'
@@ -210,7 +210,7 @@ export function crearDirectorio({
         return (
           '<div class="row drow"><span class="t">' +
           esc(f.nombre) +
-          (lin || '<span class="dl"><i>Sin ficha todavía</i></span>') +
+          (lin || (INDIVIDUAL && !ADMIN && f.id !== S.fam ? '' : '<span class="dl"><i>Sin ficha todavía</i></span>')) +
           (f.boda
             ? '<span class="dl"><i>Boda: ' +
               +bd[1] +
@@ -284,7 +284,7 @@ export function crearDirectorio({
       '</h2><p class="meta">' +
       esc(S.data.grupo || '') +
       '</p>' +
-      '<div class="acts"><button data-a="cambiar-fam">Cambiar de familia</button></div></div>';
+      (INDIVIDUAL ? '</div>' : '<div class="acts"><button data-a="cambiar-fam">Cambiar de familia</button></div></div>');
     h += '<h2 class="lh">Aniversario de boda</h2>';
     if (f.boda && S.form !== 'boda')
       h +=
@@ -310,7 +310,7 @@ export function crearDirectorio({
       directorio() +
       bloqueAvisos() +
       '<h2 class="lh">Compartir</h2><div class="list"><a class="row" href="#" data-a="qr"><span class="t">Compartir la app<small>Código QR y enlace para otra familia</small></span><span class="ch"></span></a></div>' +
-      '<h2 class="lh">Este dispositivo</h2><div class="list"><a class="row" href="#" data-a="salir"><span class="t">Salir del grupo en este dispositivo<small>Para volver a entrar hará falta la clave del grupo</small></span><span class="ch"></span></a></div>' +
+      '<h2 class="lh">Este dispositivo</h2><div class="list"><a class="row" href="#" data-a="salir"><span class="t">Salir del grupo en este dispositivo<small>Para volver a entrar hará falta tu clave</small></span><span class="ch"></span></a></div>' +
       '<p class="inst" id="inst"></p>'
     );
   }
@@ -357,7 +357,7 @@ export function crearDirectorio({
     h += '<h2 class="lh">Fichas de las familias</h2>' + directorio();
     h += aniversarios(true);
     h +=
-      '<div class="card share"><p class="k2">Compartir la app</p><p>Enseña el código QR o envía el enlace. La clave del grupo dásela en persona.</p><div class="acts"><button data-a="qr">' +
+      '<div class="card share"><p class="k2">Compartir la app</p><p>Enseña el código QR o envía el enlace. Entrega las claves en privado.</p><div class="acts"><button data-a="qr">' +
       IC.qr +
       'Ver el código QR</button><button data-a="compartir">' +
       IC.share +
@@ -444,14 +444,14 @@ export function crearDirectorio({
       '<form class="card fm" data-f="grupo"><label>Nombre del grupo<input name="grupo" required maxlength="80" value="' +
       esc(S.data.grupo || '') +
       '"></label><button class="btn" type="submit">Guardar</button></form>' +
-      '<h2 class="lh">Claves</h2>' +
+      (INDIVIDUAL ? '' : '<h2 class="lh">Claves</h2>' +
       '<form class="card fm" data-f="claves"><p class="hint">Para cambiar una clave o renovar el permiso del servidor, escribe las dos claves que quieres que valgan a partir de ahora. Las familias tendrán que entrar con la nueva.</p>' +
       '<label>Clave para las familias<input type="password" name="cf" required autocomplete="off" autocapitalize="characters"></label>' +
       '<label>Clave de administración<input type="password" name="ca" required autocomplete="off" autocapitalize="characters"></label>' +
       (DEMO
         ? ''
         : '<label>Permiso del servidor (déjalo vacío para mantener el actual)<input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="Pega aquí el permiso"></label>') +
-      '<button class="btn" type="submit">Guardar claves</button></form>' +
+      '<button class="btn" type="submit">Guardar claves</button></form>') +
       '<h2 class="lh">Datos</h2><div class="list">' +
       (copiasIntegradas ? '' : '<a class="row" href="#" data-a="exportar"><span class="t">Descargar una copia de los datos<small>Un archivo que puedes guardar</small></span><span class="ch"></span></a>') +
       '<a class="row" href="#" data-a="salir"><span class="t">Salir de la administración en este dispositivo</span><span class="ch"></span></a></div>' +

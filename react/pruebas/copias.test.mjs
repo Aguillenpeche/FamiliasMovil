@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { copiasGrupo, validarGrupo } from '../app/copiasGrupo.js';
 
 function simular(cambiar = {}) {
-  const antes = JSON.stringify({ familias: [{ id: 'f1', nombre: 'Familia ficticia' }], grupo: 'Hoy' });
+  const antes = JSON.stringify({
+    familias: [{ id: 'f1', nombre: 'Familia ficticia' }],
+    grupo: 'Hoy',
+  });
   const ayer = JSON.stringify({ familias: [], grupo: 'Ayer' });
   const s = { token: 'permiso-de-prueba', data: JSON.parse(antes), sha: 'A' };
   const registro = [],
@@ -47,7 +50,13 @@ test('Restauración semanal con copia previa del estado real y control de revisi
   const copia = await elegir(servicio);
   assert.deepEqual(registro, []);
   await servicio.restaurar(copia);
-  assert.deepEqual(registro, [true, 'seguridad', ['guardar', 'datos.json', 'A', ayer], 'Ayer', false]);
+  assert.deepEqual(registro, [
+    true,
+    'seguridad',
+    ['guardar', 'datos.json', 'A', ayer],
+    'Ayer',
+    false,
+  ]);
   assert.equal(JSON.parse(JSON.parse(manuales[0]).contenido.contenido).txt, antes);
 });
 test('La confirmación caduca si cambia el grupo mientras se elige o mientras se guarda', async () => {
@@ -98,6 +107,41 @@ test('La copia manual no publica ningún fichero y no incorpora el permiso', asy
   assert.ok(!manuales[0].includes('permiso-de-prueba'));
   const copia = await servicio.preparar({ tipo: 'manual', id: 0 });
   assert.equal(copia.txt, antes);
-  for (const mal of [{}, { familias: [{}] }, { familias: [], token: 'x' }, { familias: [], charlas: 1 }])
+  for (const mal of [
+    {},
+    { familias: [{}] },
+    { familias: [], token: 'x' },
+    { familias: [], charlas: 1 },
+  ])
     assert.throws(() => validarGrupo(JSON.stringify(mal)));
+});
+
+test('Las copias nuevas sobreviven a la renovación de sesión y las de la versión uno siguen disponibles', async () => {
+  let anterior = false;
+  const { servicio, manuales, s, antes } = simular({
+    clavePropia: async () => 'material-ficticio',
+    cifra: async (t, k) => {
+      assert.equal(k, 'copiasgrupo2:material-ficticio');
+      return { t };
+    },
+    descifra: async (c, k) => {
+      assert.equal(k, 'copiasgrupo2:material-ficticio');
+      return c.t;
+    },
+    abrirAnterior: async (c) => {
+      anterior = true;
+      return c.t;
+    },
+  });
+  await servicio.crear();
+  s.token = 'otra-sesion';
+  assert.equal(JSON.parse(manuales[0]).version, 2);
+  assert.equal((await servicio.preparar({ id: 0 })).txt, antes);
+  assert.ok(!anterior);
+  const vieja = JSON.stringify({ ...JSON.parse(manuales[0]), version: 1 });
+  assert.equal(
+    (await servicio.archivo({ size: vieja.length, text: async () => vieja })).txt,
+    antes,
+  );
+  assert.ok(anterior);
 });

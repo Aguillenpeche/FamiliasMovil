@@ -37,6 +37,8 @@ export function copiasGrupo({
   cifra,
   descifra,
   comprobarFicha,
+  clavePropia = null,
+  abrirAnterior = null,
   ocupado,
   aplicar,
   bloquear,
@@ -47,21 +49,29 @@ export function copiasGrupo({
     if (!admin || !s.token || !s.data) aviso('Entra en Administración para gestionar las copias.');
     return s.token;
   }
-  const clave = () => 'copiasgrupo1:' + (demo ? 'demo' : 'real') + ':' + permiso();
+  const clave = async () =>
+    clavePropia
+      ? 'copiasgrupo2:' + (await clavePropia())
+      : 'copiasgrupo1:' + (demo ? 'demo' : 'real') + ':' + permiso();
   async function sellar(txt) {
     validarGrupo(txt);
     const fecha = Date.now();
-    const contenido = await cifra(JSON.stringify({ fecha, txt }), clave());
-    return { app: 'familias-grupo', version: 1, fecha, contenido };
+    const contenido = await cifra(JSON.stringify({ fecha, txt }), await clave());
+    return { app: 'familias-grupo', version: clavePropia ? 2 : 1, fecha, contenido };
   }
   async function abrir(copia) {
-    if (copia.app !== 'familias-grupo' || copia.version !== 1) throw Error();
+    if (copia.app !== 'familias-grupo' || ![1, ...(clavePropia ? [2] : [])].includes(copia.version))
+      throw Error();
     try {
-      const datos = JSON.parse(await descifra(copia.contenido, clave()));
+      const datos = JSON.parse(
+        abrirAnterior && copia.version === 1
+          ? await abrirAnterior(copia.contenido)
+          : await descifra(copia.contenido, await clave()),
+      );
       if (copia.fecha !== datos.fecha) throw Error();
       return preparar(datos.txt, datos.fecha);
     } catch {
-      aviso('No se pudo abrir la copia protegida. Comprueba el archivo y el permiso del grupo.');
+      aviso('No se pudo abrir la copia protegida. Comprueba el archivo y la clave utilizada.');
     }
   }
   async function guardar(tipo, txt) {
@@ -98,7 +108,8 @@ export function copiasGrupo({
         (a, b) => b.fecha - a.fecha,
       );
       const errores = [];
-      if (locales.status === 'rejected') errores.push('No se pudo leer el historial del dispositivo.');
+      if (locales.status === 'rejected')
+        errores.push('No se pudo leer el historial del dispositivo.');
       if (remotas.status === 'rejected')
         errores.push('No se pudieron consultar las copias semanales. Comprueba la conexión.');
       return { filas, aviso: errores.join(' ') };
@@ -147,7 +158,8 @@ export function copiasGrupo({
           token,
           'Restaurar una copia del grupo',
         );
-        if (r.choque || !r.sha) aviso('Otra persona ha hecho cambios. No se ha sustituido el grupo.');
+        if (r.choque || !r.sha)
+          aviso('Otra persona ha hecho cambios. No se ha sustituido el grupo.');
         aplicar(d, r.sha);
       } finally {
         bloquear(false);

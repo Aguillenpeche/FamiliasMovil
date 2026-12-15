@@ -1,12 +1,13 @@
 import { TE, TD, b64, unb64 } from './almacen.js';
 
-export function crearFichas({ S, editando, pinta }) {
+export function crearFichas({ S, editando, pinta, personal = false, obtenerLlave = null }) {
   /* fichas de familia: cifradas con una clave sacada del permiso de GitHub, que solo tienen quienes entran con su clave */
   var FK = { tok: null, k: null },
     FICHAS = {},
     FCACHE = {},
     fichasEnCurso = false;
   function claveFichas(tok) {
+    if (obtenerLlave) return obtenerLlave();
     tok = tok || S.token;
     if (FK.tok === tok && FK.k) return FK.k;
     FK.tok = tok;
@@ -31,6 +32,7 @@ export function crearFichas({ S, editando, pinta }) {
     return FK.k;
   }
   function cifraFicha(obj, tok) {
+    if (personal) return Promise.resolve({m:obj.m,c:crypto.randomUUID()});
     var iv = crypto.getRandomValues(new Uint8Array(12));
     return claveFichas(tok)
       .then(function (k) {
@@ -45,6 +47,7 @@ export function crearFichas({ S, editando, pinta }) {
       });
   }
   function descifraFicha(o, tok) {
+    if (personal) return Promise.resolve({m:o.m});
     return claveFichas(tok)
       .then(function (k) {
         return crypto.subtle.decrypt(

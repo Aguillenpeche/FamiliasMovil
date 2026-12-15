@@ -1,6 +1,7 @@
 import { normalizar } from './opciones.js';
 import { useState, useRef, type FormEvent, type ReactNode } from 'react';
-import { ADMIN, DEMO } from '../../almacen.js';
+import { Claves } from './Claves';
+import { ADMIN, DEMO, INDIVIDUAL } from '../../almacen.js';
 import { IC } from '../../iconos.js';
 import { entrar, copias } from './grupo.js';
 import { Copias } from './Copias.jsx';
@@ -139,7 +140,7 @@ function Acceso({ instalar }: { instalar: ReactNode }) {
           <p className="rotulo">{ADMIN ? 'Administración' : 'Acceso al grupo'}</p>
           <h1 id="saludo">{ADMIN ? 'Panel del grupo' : 'Bienvenidos'}</h1>
           <form data-f="entrar" autoComplete="off" onSubmit={enviar} aria-busy={ocupado}>
-            <label htmlFor="clave">{ADMIN ? 'Clave de administración' : 'Clave del grupo'}</label>
+            <label htmlFor="clave">{ADMIN ? 'Clave de administración' : INDIVIDUAL ? 'Clave de tu familia' : 'Clave del grupo'}</label>
             <div className="campo-clave">
               <svg viewBox="0 0 24 24" aria-hidden="true" className="trazo">
                 <rect x="4" y="10" width="16" height="11" rx="3" />
@@ -150,7 +151,7 @@ function Acceso({ instalar }: { instalar: ReactNode }) {
                 type={visible ? 'text' : 'password'}
                 id="clave"
                 name="code"
-                placeholder="XXXX-XXXX"
+                placeholder={INDIVIDUAL ? 'Pega o escribe tu clave' : 'XXXX-XXXX'}
                 required
                 readOnly={ocupado}
                 autoComplete="off"
@@ -186,7 +187,7 @@ function Acceso({ instalar }: { instalar: ReactNode }) {
             </button>
             <p id="ayuda">
               {ADMIN
-                ? 'Utiliza la clave de administración habitual.'
+                ? INDIVIDUAL ? 'Utiliza la clave que has creado para Administración.' : 'Utiliza la clave de administración habitual.'
                 : 'Si no tienes la clave, pídela a quien organiza el grupo.'}
             </p>
           </form>
@@ -344,7 +345,7 @@ function CopiasDelGrupo() {
           <Hoja id="copias" titulo="Copias de seguridad" cerrar={() => abrir(false)}>
             <Copias servicio={copias} grupo contenido={DEMO
               ? 'Demostración con datos ficticios. Las copias y las restauraciones solo afectan a este dispositivo.'
-              : 'Cada domingo se hace una copia del grupo y se conservan las 12 últimas. Las copias locales y los archivos se cifran con el permiso del servidor. Si lo sustituyes, dejarán de abrirse.'} />
+              : 'Cada domingo se hace una copia del grupo y se conservan las 12 últimas. Las copias del dispositivo y los archivos se guardan cifrados. Las copias anteriores pueden pedir la antigua clave de Administración.'} />
           </Hoja>
         )}
       </Presencia>
@@ -392,6 +393,7 @@ export function Aplicacion({
         {m.view === 'cargando' && <Cargando error={m.error} />}
         {m.view === 'elegir' && <Elegir m={m} />}
         {m.view === 'tablon' && !formulario && <Portada m={m} />}
+        {INDIVIDUAL && ['familias','ajustes'].includes(m.view) && ADMIN && m.inside && !formulario && <Claves />}
         {m.view === 'ajustes' && ADMIN && m.inside && !formulario && <CopiasDelGrupo />}
         {contenido}
         {m.view === 'familia' && !ADMIN && !DEMO && !formulario && (

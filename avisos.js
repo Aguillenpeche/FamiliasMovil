@@ -1,5 +1,5 @@
 import { IC } from './iconos.js';
-import { ADMIN, DEMO, AVP, get, set, TE, b64, unb64, ST } from './almacen.js';
+import { ADMIN, DEMO, INDIVIDUAL, AVP, get, set, TE, b64, unb64, ST } from './almacen.js';
 
 export function crearAvisos({
   S,
@@ -26,7 +26,7 @@ export function crearAvisos({
     );
   }
   function estadoPush() {
-    if (DEMO || !AVP) return 'nodisp';
+    if ((INDIVIDUAL && !ADMIN) || DEMO || !AVP) return 'nodisp';
     if (esIOS() && !standalone()) return 'instalar';
     if (
       !('serviceWorker' in navigator) ||
@@ -203,6 +203,7 @@ export function crearAvisos({
         });
       })
       .then(function (sub) {
+        if (INDIVIDUAL) return sub.toJSON();
         return cifraSuscripcion({
           dev: DEV,
           fam: ADMIN ? null : S.fam,
@@ -213,6 +214,7 @@ export function crearAvisos({
       })
       .then(function (enc) {
         estado('guardando');
+        if (INDIVIDUAL) return ST.avisar(enc);
         return guardaSusc(function (o) {
           o[claveSusc()] = enc;
         });
@@ -240,6 +242,7 @@ export function crearAvisos({
         return s ? s.unsubscribe() : null;
       })
       .then(function () {
+        if (INDIVIDUAL) return ST.avisar(null);
         return guardaSusc(function (o) {
           delete o[claveSusc()];
         });

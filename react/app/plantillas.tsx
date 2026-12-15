@@ -149,7 +149,7 @@ export function prepararContenido(html: string, form: string | null, version: nu
       const aviso = document.createElement('p');
       aviso.className = 'hint privacidad';
       aviso.textContent =
-        'Este texto se guarda en un servidor público. Evita incluir datos privados.';
+        'El grupo podrá leer este texto. Evita incluir datos privados.';
       const submit = f.querySelector('button[type=submit]');
       (submit?.closest('.acts') || submit)?.before(aviso);
     }

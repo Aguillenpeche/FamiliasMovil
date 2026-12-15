@@ -31,11 +31,11 @@ Al editar una charla separada antigua, ambos campos muestran el tema que ya ten�
 
 ## Grupo y acceso
 
-Se mantienen las claves habituales y el mismo grupo de `Aguillenpeche/familias-datos`. Cada entrada tiene su propia sesión. La primera vez hace falta conexión para entrar y elegir familia cuando corresponda. Si el dispositivo conserva la sesión, se puede consultar la última lectura sin conexión. Para guardar cambios se necesita internet.
+Esta versión requiere la activación del servidor. Las direcciones de Familias y Administración se mantienen, incluidas las entradas de la raíz, que llevan a la aplicación React. El grupo sigue en `Aguillenpeche/familias-datos`. El servidor consulta el grupo, comprueba los permisos y conserva las fichas cifradas. La aplicación necesita conexión para abrir el grupo y guardar cambios. El dispositivo guarda una sesión cifrada con caducidad y los ajustes de pantalla.
 
-La versión anterior y esta comparten los cambios del grupo. Si se activan los avisos en las dos versiones, pueden llegar por duplicado.
+Cada familia entra con la clave que le entrega el responsable. En **Administración → Familias → Claves de las familias** se puede crear, cambiar o anular la clave de una sola familia. Guarda cada clave cuando aparezca y entrégala en privado. Una renovación invalida también las sesiones anteriores. La clave de Administración se crea y renueva desde el panel del responsable. Una clave, una ficha o un voto ajenos quedan fuera de los permisos de escritura de la familia.
 
-El repositorio de datos original es público. Las fichas familiares están cifradas. En el tablón, planes, intenciones y otros campos hay información que puede leerse fuera de la aplicación. Evita introducir datos personales o de salud en esos campos. Los permisos de escritura del grupo se rigen por la configuración original. Las claves de cada pantalla y la separación de sesiones en el dispositivo no garantizan permisos distintos en el servidor.
+El tablón, las intenciones, los planes y las actividades son compartidos dentro del grupo. Cada familia ve su ficha completa. Administración puede revisar todas las fichas. Para organizar los viajes al colegio, las demás familias reciben identificadores y etiquetas de los alumnos del cuadrante. Evita escribir información sensible en los textos compartidos.
 
 ## Probar con datos ficticios
 
@@ -54,6 +54,6 @@ Se necesita Node.js 22.12 o posterior y npm. Desde esta carpeta, ejecuta `npm ci
 
 En **Administración → Ajustes → Copias de seguridad** se consultan las fechas de las 12 últimas copias semanales disponibles. La tarea del repositorio del grupo está programada para los domingos. Las familias reciben una indicación en **Mi familia**. Las copias contienen los datos del grupo y las fichas cifradas. Las claves de acceso y las suscripciones a avisos quedan fuera.
 
-**Crear copia ahora** guarda una copia cifrada en el dispositivo. **Descargar copia** y **Abrir archivo** permiten llevarla a otro dispositivo con acceso al mismo grupo. Las copias locales y los archivos nuevos dependen del permiso de GitHub vigente al crearlas. Si sustituyes ese permiso, crea otra copia tras el cambio. Se guardan 12 manuales y 3 previas a restaurar. Al borrar los datos del navegador puedes perder el historial local.
+**Crear copia ahora** guarda una copia cifrada en el dispositivo. **Descargar copia** y **Abrir archivo** permiten llevarla a otro dispositivo con acceso al mismo grupo. Las copias nuevas usan una clave estable del servidor, independiente de la sesión. Para recuperar un archivo anterior se pide la antigua clave de Administración en el dispositivo. Conserva el acceso histórico cifrado y una copia verificada durante la transición. Se guardan 12 manuales y 3 previas a restaurar. Al borrar los datos del navegador puedes perder el historial local.
 
 La restauración afecta a todo el grupo y requiere conexión y confirmación. Si hay cambios simultáneos, no se puede descifrar una ficha o falla la copia previa, la restauración se cancela. Para deshacerla, restaura la entrada **Antes de restaurar**. En la demostración todas las operaciones se hacen en local con datos ficticios.

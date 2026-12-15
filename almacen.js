@@ -2,6 +2,7 @@
 export const REPO = 'Aguillenpeche/familias-datos';
 export const ADMIN = document.documentElement.dataset.mode === 'admin';
 export const DEMO = new URLSearchParams(location.search).has('demo');
+export const INDIVIDUAL = !DEMO && document.documentElement.dataset.individual === '1';
 const NS = 'familias-movil:1:' + new URL('./', location.href).pathname + ':';
 export const P =
   NS + (DEMO ? 'demo:' : 'grupo:') + (ADMIN ? 'admin:' : 'familias:');
@@ -107,7 +108,7 @@ var API = 'https://api.github.com/repos/';
 
 function gh(path, opt = {}, token) {
   const method = opt.method || 'GET';
-  if (DEMO)
+  if (DEMO || INDIVIDUAL)
     return Promise.reject(new Error('La demostración solo usa datos locales.'));
   const recurso = /^\/contents\/(acceso|datos|suscripciones)\.json$/.test(path);
   const consulta =
@@ -229,7 +230,7 @@ var DM = {
     return Promise.resolve(true);
   },
 };
-var ST = DEMO ? DM : GH;
+var ST = DEMO ? DM : INDIVIDUAL ? {} : GH;
 
 export {
   get,

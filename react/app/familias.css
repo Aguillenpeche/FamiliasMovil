@@ -506,3 +506,9 @@ html:has(dialog[open]) {
 .ver-copias > span:last-child { color:var(--soft); font-size:1.55em; }
 #copias .historial { margin-top:14px; }
 .info-copias .hint { margin:8px 0 0; }
+
+.gestion-claves { margin-top: 15px; }
+.gestion-claves section { display:grid; gap:9px; padding: 14px 0 6px; border-top: 1px solid var(--line); }
+.gestion-claves code { border-radius:14px; padding:15px; background:var(--card); overflow-wrap:anywhere; text-align:center; font-size:1.13em; letter-spacing:.03em; -webkit-user-select:all; user-select:all; }
+.acceso-historico form {display:grid;gap:14px;padding:12px}
+.acceso-historico input {display:block;width:100%;margin-top:.7rem;min-height:44px;font-size:1rem}

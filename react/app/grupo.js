@@ -3,7 +3,33 @@ import { prepararFechas } from './fechas';
 import { actualizar } from '../../sincronizacion.js';
 import { IC } from '../../iconos.js';
 import { copiasGrupo } from './copiasGrupo.js';
-import { ADMIN, DEMO, P, gh, get, set, del, normCode, cifra, descifra, ST, DM } from '../../almacen.js';
+import {
+  autenticar,
+  servidor,
+  recordar,
+  resumenSesion,
+  cerrarAcceso,
+  llaveFicha,
+  claveCopia,
+  abrirAnterior,
+  prepararAcceso,
+  pedir,
+} from './acceso.js';
+import {
+  ADMIN,
+  DEMO,
+  INDIVIDUAL,
+  P,
+  gh,
+  get,
+  set,
+  del,
+  normCode,
+  cifra,
+  descifra,
+  ST,
+  DM,
+} from '../../almacen.js';
 import { leerSesion, guardarSesion, borrarSesion } from '../../sesion.js';
 import {
   esc,
@@ -29,6 +55,18 @@ import { crearDirectorio } from '../../directorio.js';
 
 var DEV = get('dev') || nid();
 set('dev', DEV);
+if (INDIVIDUAL) {
+  Object.assign(ST, servidor);
+  prepararAcceso(DEV, () => {
+    revision++;
+    S.data = null;
+    S.fam = null;
+    S.token = null;
+    document.getElementById('root')?.replaceChildren();
+    ['fam', 'cache', 'borr', 'vista', 'visto', 'push'].forEach(del);
+    borrarSesion().finally(() => location.replace(location.pathname));
+  });
+}
 
 /* ---------- estado ---------- */
 var S = {
@@ -36,7 +74,7 @@ var S = {
   sha: null,
   etag: null,
   token: null,
-  fam: get('fam'),
+  fam: INDIVIDUAL ? null : get('fam'),
   vista: 'tablon',
   cargando: false,
   error: '',
@@ -49,9 +87,14 @@ if (DEMO && !S.token) {
 }
 
 function guardarDatos() {
-  if (!DEMO && S.token) guardarSesion(S.token, S.data);
+  if (!DEMO && S.token)
+    guardarSesion(
+      INDIVIDUAL ? 'individual:' + S.token : S.token,
+      INDIVIDUAL ? resumenSesion() : S.data,
+    );
 }
 function limpia(d) {
+  if (INDIVIDUAL && !ADMIN) return d;
   // quita lo antiguo para que el archivo no crezca
   var ahora = Date.now();
   d.intenciones = (d.intenciones || []).filter(function (i) {
@@ -128,6 +171,11 @@ async function cargar(forzar = false) {
     }
     const datos = JSON.parse(r.txt);
     if (!Array.isArray(datos?.familias)) throw new Error('formato');
+    if (INDIVIDUAL && !ADMIN) {
+      if (!r.familia || !datos.familias.some((f) => f.id === r.familia))
+        throw Error('Identidad no válida');
+      S.fam = r.familia;
+    }
     S.data = datos;
     S.sha = r.sha;
     S.etag = r.etag || null;
@@ -221,10 +269,11 @@ function cambia(fn, msg, soloRemoto) {
         estado('err');
         if (!pendientes) cargar(true);
         alerta(
-          e.permiso
-            ? 'El permiso para guardar ha caducado o no es válido. ' +
+          e.aviso ||
+            (e.permiso
+              ? 'El permiso para guardar ha caducado o no es válido. ' +
                 (ADMIN ? 'Renuévalo en Ajustes.' : 'Avisa a quien organiza el grupo.')
-            : 'No se ha podido guardar. Inténtalo de nuevo.',
+              : 'No se ha podido guardar. Inténtalo de nuevo.'),
         );
         return false;
       },
@@ -282,7 +331,8 @@ function conDeshacer(texto, fn) {
   }
   clearTimeout(avisoT);
   el.classList.add('conundo');
-  el.innerHTML = '<span>' + esc(texto) + '</span><button type="button" class="undo">Deshacer</button>';
+  el.innerHTML =
+    '<span>' + esc(texto) + '</span><button type="button" class="undo">Deshacer</button>';
   el.querySelector('.undo').onclick = function () {
     u.undo();
   };
@@ -416,7 +466,8 @@ function pinta() {
     sub: ADMIN ? 'Administración' : famNombre(S.fam),
     group: data?.grupo || 'Familias',
     day: fechaLarga(),
-    families: view === 'elegir' ? (data.familias || []).map(({ id, nombre }) => ({ id, nombre })) : [],
+    families:
+      view === 'elegir' ? (data.familias || []).map(({ id, nombre }) => ({ id, nombre })) : [],
     school: inside && !ADMIN && coleOn(),
     tabs: TABS.map(([id, label, svg]) => ({
       id,
@@ -473,7 +524,8 @@ function compartirTexto(txt) {
   var u = enlaceFamilias(),
     full = txt + '\n' + u;
   if (navigator.share) navigator.share({ text: full }).catch(function () {});
-  else window.open('https://wa.me/?text=' + encodeURIComponent(full), '_blank', 'noopener,noreferrer');
+  else
+    window.open('https://wa.me/?text=' + encodeURIComponent(full), '_blank', 'noopener,noreferrer');
 }
 function botonesEv(tipo, id) {
   return (
@@ -628,8 +680,17 @@ function pendientesFam() {
       if (!x.casa && !x.lugar)
         P.push({
           ic: IC.casa,
-          t: 'Falta casa para la charla' + (c.ses.length > 1 ? ' de ' + GRUPO[x.g].toLowerCase() : ''),
-          s: esc(temaSesion(c, x)) + ' · ' + cap(DIA[t.getDay()]) + ' ' + t.getDate() + ' · ' + esc(x.hora),
+          t:
+            'Falta casa para la charla' +
+            (c.ses.length > 1 ? ' de ' + GRUPO[x.g].toLowerCase() : ''),
+          s:
+            esc(temaSesion(c, x)) +
+            ' · ' +
+            cap(DIA[t.getDay()]) +
+            ' ' +
+            t.getDate() +
+            ' · ' +
+            esc(x.hora),
           det: ['charla', c.id],
         });
     });
@@ -744,7 +805,10 @@ function tarjetaCorta(t) {
         '</span>'
       : '') +
     (!t.cuando && t.texto
-      ? '<span class="cx">' + esc(t.texto.slice(0, 120)) + (t.texto.length > 120 ? '…' : '') + '</span>'
+      ? '<span class="cx">' +
+        esc(t.texto.slice(0, 120)) +
+        (t.texto.length > 120 ? '…' : '') +
+        '</span>'
       : '') +
     chipsAviso(t) +
     '</button>'
@@ -788,7 +852,9 @@ function vTablon() {
     '</h2>' +
     (P.length
       ? '<div class="list">' + P.map(filaDet).join('') + '</div>'
-      : '<div class="card todo"><span class="pic">' + IC.ok + '</span>Nada pendiente por ahora</div>');
+      : '<div class="card todo"><span class="pic">' +
+        IC.ok +
+        '</span>Nada pendiente por ahora</div>');
   var Fj = L.filter(function (t) {
       return t.fijado;
     }),
@@ -1344,7 +1410,9 @@ function bloqueAsistencia(t) {
 function formTablon() {
   var ed = S.form && S.form.indexOf('aviso:') === 0 ? porId(S.data.tablon, S.form.slice(6)) : null;
   if (S.form !== 'aviso' && !ed)
-    return '<button class="btn add" data-a="form" data-v="aviso">' + IC.mas + 'Nuevo aviso</button>';
+    return (
+      '<button class="btn add" data-a="form" data-v="aviso">' + IC.mas + 'Nuevo aviso</button>'
+    );
   var x = ed || { fijado: true },
     c = x.cuando || '';
   return (
@@ -1509,7 +1577,11 @@ function abrirDet(t, id, foco) {
     if (el)
       requestAnimationFrame(function () {
         var bar = document.querySelector('.bar'),
-          y = el.getBoundingClientRect().top + window.scrollY - ((bar && bar.offsetHeight) || 60) - 10;
+          y =
+            el.getBoundingClientRect().top +
+            window.scrollY -
+            ((bar && bar.offsetHeight) || 60) -
+            10;
         window.scrollTo(0, Math.max(0, y));
       });
   }
@@ -1530,17 +1602,19 @@ function porId(lista, id) {
 }
 var BORR = {};
 try {
-  BORR = JSON.parse(get('borr') || '{}') || {};
+  BORR = INDIVIDUAL ? {} : JSON.parse(get('borr') || '{}') || {};
 } catch (e) {
   BORR = {};
 }
 function guardaBorr() {
-  set('borr', JSON.stringify(BORR));
+  if (!INDIVIDUAL) set('borr', JSON.stringify(BORR));
 }
 function claveBorr(f) {
   if (!f) return null;
   var F = f.dataset.f;
-  if (/^(entrar|config|claves|ficha|grupo|coche|pedir|colhijos|colecfg|libre|charla|turnoor)$/.test(F))
+  if (
+    /^(entrar|config|claves|ficha|grupo|coche|pedir|colhijos|colecfg|libre|charla|turnoor)$/.test(F)
+  )
     return null;
   return F + ':' + ((f.elements.id && f.elements.id.value) || '');
 }
@@ -1571,7 +1645,8 @@ function teclados() {
         );
         if (!/^(code|token|cf|ca)$/.test(el.name)) el.setAttribute('autocorrect', 'on');
       }
-      if (el.tagName === 'INPUT') el.setAttribute('enterkeyhint', i < L.length - 1 ? 'next' : 'done');
+      if (el.tagName === 'INPUT')
+        el.setAttribute('enterkeyhint', i < L.length - 1 ? 'next' : 'done');
     });
   });
 }
@@ -2126,6 +2201,7 @@ function actuar(a) {
     )
       return;
     revision++;
+    const salida = INDIVIDUAL ? cerrarAcceso() : Promise.resolve();
     S.token = null;
     S.data = null;
     S.fam = null;
@@ -2135,11 +2211,13 @@ function actuar(a) {
         localStorage.removeItem(DM.k);
       } catch {}
     }
-    borrarSesion()
+    if (INDIVIDUAL) document.getElementById('root')?.replaceChildren();
+    Promise.all([borrarSesion(), Promise.race([salida, new Promise((r) => setTimeout(r, 2000))])])
       .then(() => location.replace(location.pathname))
       .catch(() => alerta('No se pudo borrar la sesión. Inténtalo otra vez.'));
     return;
   }
+  if (INDIVIDUAL && (A === 'mifam' || A === 'cambiar-fam')) return;
   if (A === 'mifam') {
     S.fam = id;
     set('fam', id);
@@ -2259,7 +2337,6 @@ function actuar(a) {
     hojaQR();
     return;
   }
-
 }
 document.addEventListener('input', function (e) {
   if (e.target.closest && e.target.closest('form[data-f=ficha]')) S.fichaSucia = true;
@@ -2722,12 +2799,24 @@ function enviar(e, f) {
     }).then(function (ok) {
       if (ok) alerta('Guardado.');
     });
-  if (F === 'claves' && ADMIN) return cambiarClaves(v('cf'), v('ca'), v('token'));
+  if (F === 'claves' && ADMIN && !INDIVIDUAL) return cambiarClaves(v('cf'), v('ca'), v('token'));
 }
 
 export async function entrar(code) {
   if (!normCode(code)) return 'Introduce tu clave.';
   try {
+    if (INDIVIDUAL) {
+      const r = await autenticar(code);
+      S.fam = r.familia;
+      S.token = r.sesion;
+      S.error = '';
+      S.etag = null;
+      S.sha = null;
+      S.aviso = '';
+      pinta();
+      await cargar(true);
+      return '';
+    }
     const r = await ST.leer('acceso.json');
     if (r.no) return 'El acceso al grupo no está disponible.';
     const acc = JSON.parse(r.txt);
@@ -2746,7 +2835,8 @@ export async function entrar(code) {
     pinta();
     await cargar(true);
     return '';
-  } catch {
+  } catch (e) {
+    if (e?.aviso) return e.aviso;
     return 'No se ha podido conectar. Comprueba tu conexión e inténtalo otra vez.';
   }
 }
@@ -2817,11 +2907,15 @@ document.addEventListener('touchstart', function () {}, { passive: true }); // p
 
 /* ---------- arranque ---------- */
 
-const { FICHAS, sincronizaFichas, miembros, edad, cifraFicha, FCACHE, descifraFicha } = crearFichas({
-  S,
-  editando,
-  pinta,
-});
+const { FICHAS, sincronizaFichas, miembros, edad, cifraFicha, FCACHE, descifraFicha } = crearFichas(
+  {
+    personal: INDIVIDUAL && !ADMIN,
+    obtenerLlave: INDIVIDUAL && ADMIN ? llaveFicha : null,
+    S,
+    editando,
+    pinta,
+  },
+);
 const {
   standalone,
   bannerAvisos,
@@ -2863,7 +2957,7 @@ const {
   marcaU,
 } = crearColegio({
   S,
-  miembros,
+  miembros: (id) => S.data?.cuadrante?.[id] || miembros(id),
   famNombre,
   DEV,
   FICHAS,
@@ -2898,24 +2992,25 @@ const {
   tarjetaAviso,
   diaDe,
 });
-const { vPlanes, vAgenda, proximos, eventosAgenda, filaAgenda, tarjetaPlan, totalPlan } = crearAgenda({
-  S,
-  famNombre,
-  esNuevo,
-  botonesEv,
-  coleOn,
-  segPlanes,
-  vColegio,
-  porId,
-  fechasTurno,
-  miembros,
-  GRUPO,
-  etiquetaAviso,
-  tarjetaAviso,
-  tarjetaCharla,
-  tarjetaTurnoOr,
-  aniversarios,
-});
+const { vPlanes, vAgenda, proximos, eventosAgenda, filaAgenda, tarjetaPlan, totalPlan } =
+  crearAgenda({
+    S,
+    famNombre,
+    esNuevo,
+    botonesEv,
+    coleOn,
+    segPlanes,
+    vColegio,
+    porId,
+    fechasTurno,
+    miembros,
+    GRUPO,
+    etiquetaAviso,
+    tarjetaAviso,
+    tarjetaCharla,
+    tarjetaTurnoOr,
+    aniversarios,
+  });
 const {
   leeFicha,
   vFamilia,
@@ -2960,7 +3055,10 @@ export const copias = copiasGrupo({
   sesion: () => S,
   leer: (...args) => ST.leer(...args),
   escribir: (...args) => ST.escribir(...args),
+  clavePropia: INDIVIDUAL ? claveCopia : null,
+  abrirAnterior: INDIVIDUAL ? abrirAnterior : null,
   async listar(token) {
+    if (INDIVIDUAL) return pedir('copias');
     const r = await gh('/contents/copias', {}, token);
     if (r.status === 404) return [];
     if (!r.ok) throw Error();
@@ -2993,7 +3091,14 @@ export async function iniciar(render) {
     await semillaDemo(cifraFicha, ymd, parseLocal);
   } else {
     const sesion = await leerSesion();
-    if (sesion?.token) {
+    if (INDIVIDUAL) {
+      const tok = sesion?.token?.startsWith('individual:') ? sesion.token.slice(11) : '';
+      if (sesion?.data?.version === 2 && recordar(tok, sesion.data.fin)) S.token = tok;
+      else {
+        if (sesion) await borrarSesion().catch(() => {});
+        ['fam', 'cache', 'borr', 'vista', 'visto', 'push'].forEach(del);
+      }
+    } else if (sesion?.token) {
       S.token = sesion.token;
       S.data = sesion.data;
     } else S.fam = null;
@@ -3034,7 +3139,7 @@ export async function iniciar(render) {
     });
   }
   window.addEventListener('sinmemoria', () =>
-    alerta('Este dispositivo no ha podido guardar la sesión para usarla sin conexión.'),
+    alerta('Este dispositivo no ha podido guardar la sesión en este navegador.'),
   );
   S.colModo = get('colmodo') || 'todos';
   function sinGlobo() {
@@ -3044,14 +3149,25 @@ export async function iniciar(render) {
   }
   sinGlobo();
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') sinGlobo();
+    if (document.visibilityState === 'visible') {
+      sinGlobo();
+      if (INDIVIDUAL && S.token) {
+        if (editando()) pedir('vigente').catch(() => {});
+        else cargar();
+      }
+    }
   });
   pinta();
   estado('');
   cargar();
 
   setInterval(function () {
-    if (document.visibilityState === 'visible') cargar();
+    if (document.visibilityState !== 'visible') return;
+    if (INDIVIDUAL && S.token && editando()) {
+      pedir('vigente').catch(() => {});
+      return;
+    }
+    cargar();
   }, 45000);
   (function () {
     var y0 = null,
