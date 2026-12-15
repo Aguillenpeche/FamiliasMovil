@@ -2803,7 +2803,7 @@ function enviar(e, f) {
 }
 
 export async function entrar(code) {
-  if (!normCode(code)) return 'Introduce tu clave.';
+  if (INDIVIDUAL ? !code.trim() : !normCode(code)) return 'Introduce tu contraseña.';
   try {
     if (INDIVIDUAL) {
       const r = await autenticar(code);

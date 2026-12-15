@@ -15,6 +15,8 @@ for (const file of [
   ...readdirSync('dist/inicio').map((file) => 'inicio/' + file),
 ])
   copyFileSync('dist/' + file, file);
+// La primera visita del invitado debe poder abrirse aunque aún tenga en caché la versión 2.0.
+copyFileSync('dist/index.html', 'invitacion.html');
 for (const file of readdirSync('assets')) {
   if (
     !next.includes(file) &&

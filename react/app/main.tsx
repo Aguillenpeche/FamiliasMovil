@@ -4,7 +4,8 @@ import '../../movil.css';
 import './familias.css';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { ADMIN, DEMO } from '../../almacen.js';
+import { ActivarFamilia } from './Claves';
+import { ADMIN, DEMO, INDIVIDUAL } from '../../almacen.js';
 import { configurarGestos } from '../../gestos.js';
 import { iniciar } from './grupo.js';
 import { apple } from './fechas';
@@ -13,6 +14,9 @@ import { prepararContenido } from './plantillas';
 import { Aplicacion, type Pantalla } from './pantallas';
 import './espaciado.css';
 
+const invitacion = INDIVIDUAL && !ADMIN && location.hash.startsWith('#invitacion=')
+  ? location.hash.slice('#invitacion='.length) : '';
+if (invitacion) history.replaceState(null, '', location.pathname);
 const contenedor = document.getElementById('root')!;
 const root = createRoot(contenedor);
 configurarGestos(document);
@@ -65,6 +69,14 @@ async function abrir() {
   // En algunos navegadores, un CSS fallido también tiene una hoja vacía.
   if (import.meta.env.PROD && !getComputedStyle(document.documentElement).getPropertyValue('--fu')) {
     document.getElementById('reintentar')?.classList.add('fallo');
+    return;
+  }
+  if (invitacion) {
+    document.title = 'Crea tu contraseña · Familias';
+    document.body.dataset.view = 'invitacion';
+    document.body.classList.add('sin-tabs');
+    flushSync(() => root.render(<ActivarFamilia invitacion={invitacion} />));
+    mostrarAplicacion();
     return;
   }
   await iniciar(presentar);

@@ -1,6 +1,6 @@
 import { normalizar } from './opciones.js';
 import { useState, useRef, type FormEvent, type ReactNode } from 'react';
-import { Claves } from './Claves';
+import { Claves, MiContrasena } from './Claves';
 import { ADMIN, DEMO, INDIVIDUAL } from '../../almacen.js';
 import { IC } from '../../iconos.js';
 import { entrar, copias } from './grupo.js';
@@ -140,7 +140,7 @@ function Acceso({ instalar }: { instalar: ReactNode }) {
           <p className="rotulo">{ADMIN ? 'Administración' : 'Acceso al grupo'}</p>
           <h1 id="saludo">{ADMIN ? 'Panel del grupo' : 'Bienvenidos'}</h1>
           <form data-f="entrar" autoComplete="off" onSubmit={enviar} aria-busy={ocupado}>
-            <label htmlFor="clave">{ADMIN ? 'Clave de administración' : INDIVIDUAL ? 'Clave de tu familia' : 'Clave del grupo'}</label>
+            <label htmlFor="clave">{ADMIN ? 'Contraseña de Administración' : INDIVIDUAL ? 'Contraseña de tu familia' : 'Clave del grupo'}</label>
             <div className="campo-clave">
               <svg viewBox="0 0 24 24" aria-hidden="true" className="trazo">
                 <rect x="4" y="10" width="16" height="11" rx="3" />
@@ -151,12 +151,12 @@ function Acceso({ instalar }: { instalar: ReactNode }) {
                 type={visible ? 'text' : 'password'}
                 id="clave"
                 name="code"
-                placeholder={INDIVIDUAL ? 'Pega o escribe tu clave' : 'XXXX-XXXX'}
+                placeholder={INDIVIDUAL ? 'Escribe tu contraseña' : 'XXXX-XXXX'}
                 required
                 readOnly={ocupado}
-                autoComplete="off"
+                autoComplete={INDIVIDUAL ? "current-password" : "off"}
                 spellCheck={false}
-                autoCapitalize="characters"
+                autoCapitalize={INDIVIDUAL ? "none" : "characters"}
                 autoCorrect="off"
                 enterKeyHint="go"
                 aria-describedby="ayuda error-clave"
@@ -186,9 +186,12 @@ function Acceso({ instalar }: { instalar: ReactNode }) {
               </svg>
             </button>
             <p id="ayuda">
-              {ADMIN
-                ? INDIVIDUAL ? 'Utiliza la clave que has creado para Administración.' : 'Utiliza la clave de administración habitual.'
-                : 'Si no tienes la clave, pídela a quien organiza el grupo.'}
+              {INDIVIDUAL && ADMIN ? (
+                <a className="recuperacion" href="https://familias-gestion-accesos-v8g2.gracefulbookmark2.chatgpt.site/" target="_blank" rel="noopener noreferrer">
+                  Recuperar acceso de Administración
+                </a>
+              ) : INDIVIDUAL ? 'Puedes usar tu clave actual. Si aún no tienes acceso, pide una invitación.' :
+                ADMIN ? 'Utiliza la clave de administración habitual.' : 'Si no tienes la clave, pídela a quien organiza el grupo.'}
             </p>
           </form>
         </div>
@@ -393,6 +396,7 @@ export function Aplicacion({
         {m.view === 'cargando' && <Cargando error={m.error} />}
         {m.view === 'elegir' && <Elegir m={m} />}
         {m.view === 'tablon' && !formulario && <Portada m={m} />}
+        {INDIVIDUAL && m.inside && !formulario && m.view === (ADMIN ? 'ajustes' : 'familia') && <MiContrasena />}
         {INDIVIDUAL && ['familias','ajustes'].includes(m.view) && ADMIN && m.inside && !formulario && <Claves />}
         {m.view === 'ajustes' && ADMIN && m.inside && !formulario && <CopiasDelGrupo />}
         {contenido}

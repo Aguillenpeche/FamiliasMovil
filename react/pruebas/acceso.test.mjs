@@ -41,3 +41,25 @@ test('El móvil guarda la caducidad y reacciona al cierre de acceso', async (t) 
   assert.ok(invalidada);
   await assert.rejects(acceso.pedir('vigente'));
 });
+test('La invitación permite solo el alta. No guarda la contraseña ni abre una sesión', async (t) => {
+  const invitacion = randomBytes(32).toString('hex');
+  const nueva = 'Frase temporal de muestra';
+  t.mock.method(globalThis, 'fetch', async (url, op) => {
+    const p = JSON.parse(op.body);
+    assert.ok(!op.headers['X-Sesion']);
+    assert.ok(!String(url).includes(nueva) && !String(url).includes(invitacion));
+    assert.equal(p.invitacion, invitacion);
+    assert.ok(['ver-invitacion', 'disponible', 'aceptar'].includes(p.accion));
+    assert.equal(op.referrerPolicy, 'no-referrer');
+    assert.equal(op.cache, 'no-store');
+    return Response.json({ ok: true, disponible: true });
+  });
+  await assert.rejects(acceso.pedir('disponible', { nueva }, null));
+  await assert.rejects(acceso.pedir('leer', { invitacion }, null));
+  await assert.rejects(acceso.pedir('contrasena', { invitacion, nueva }, null));
+  await acceso.pedir('ver-invitacion', { invitacion }, null);
+  await acceso.pedir('disponible', { invitacion, nueva }, null);
+  await acceso.pedir('aceptar', { invitacion, nueva }, null);
+  await assert.rejects(acceso.pedir('vigente'));
+  assert.deepEqual(acceso.resumenSesion(), { version: 2, fin: 0 });
+});

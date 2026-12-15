@@ -22,7 +22,9 @@ function expirar() {
   invalidar();
 }
 export async function pedir(accion, datos = {}, token = permiso) {
-  if (DEMO || (!token && accion !== 'entrar')) throw Error();
+  const alta = !ADMIN && !token && !!datos.invitacion &&
+    ['ver-invitacion', 'disponible', 'aceptar'].includes(accion);
+  if (DEMO || (!token && accion !== 'entrar' && !alta)) throw Error();
   const r = await fetch(url, {
     method: 'POST',
     headers: {

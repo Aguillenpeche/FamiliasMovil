@@ -9,19 +9,25 @@ Dos aplicaciones instalables para el mismo grupo, con una única fuente de datos
 
 Abre en el teléfono la entrada que te corresponda. En Safari, pulsa **Compartir** y **Añadir a pantalla de inicio**. En Chrome para Android, abre el menú y elige **Instalar aplicación** o **Añadir a pantalla de inicio**. Si usas ambos perfiles, instala cada uno desde su enlace.
 
-## Acceso desde la versión 2.0.0
+## Acceso desde la versión 2.1.0
 
 Abre [Familias](https://aguillenpeche.github.io/FamiliasMovil/react/) o [Administración](https://aguillenpeche.github.io/FamiliasMovil/react/admin.html) con conexión. Si ya tienes los iconos de FamiliasMovil, pulsa **Actualizar ahora**. En **Aa** puedes comprobar la versión instalada. Si tu icono sigue apuntando a la antigua web de datos, añade a la pantalla de inicio el enlace que corresponda.
 
-- En **Familias**, introduce la clave que te ha entregado el responsable. Se abrirá directamente tu familia. Para activar las notificaciones, entra en **Mi familia → Avisos en este móvil → Activar avisos**.
+- En **Familias**, introduce tu contraseña o tu clave actual. Se abrirá directamente tu familia. Para activar las notificaciones, entra en **Mi familia → Avisos en este móvil → Activar avisos**.
 - En **Administración**, usa la clave de administración. Para activar las notificaciones, ve a **Ajustes → Avisos en este móvil → Activar avisos**.
 - En el iPhone, activa los avisos desde el icono instalado. Repite el proceso en cada dispositivo en el que quieras recibirlos.
 
-## Gestión de claves y copias
+## Contraseñas y copias
 
-En **Administración → Familias → Claves de las familias** puedes crear, cambiar o anular la clave de una familia. Guarda la nueva clave al generarla y entrégala en privado. Al cambiarla o anularla, las sesiones anteriores de esa familia dejan de ser válidas. Las demás familias conservan sus accesos.
+- **Mi familia → Mi contraseña** permite cambiar la contraseña de la propia familia.
+- **Administración → Ajustes → Contraseña de Administración** permite cambiar la del administrador.
+- **Administración → Familias → Contraseñas de las familias** permite crear, cambiar o anular el acceso de cada familia. También está en **Ajustes**. Para una familia nueva, añade primero la familia y pulsa **Invitar** si prefieres que elijan su contraseña. Copia el enlace y entrégalo en privado. Caduca en 24 horas y solo sirve una vez.
 
-La sesión dura hasta siete días en Familias y una hora en Administración. Si utilizas un dispositivo compartido, cierra la sesión al terminar. El responsable puede renovar su clave de administración en el panel de gestión.
+Se entra con una única contraseña, sin nombre de usuario. Las claves actuales funcionan hasta que se sustituyen. Para crear una nueva, usa una frase de entre 15 y 128 caracteres, sin espacios en los extremos. Se distinguen mayúsculas y minúsculas. Al salir del campo se comprueba la disponibilidad. Repite la contraseña y pulsa **Guardar contraseña**.
+
+Al cambiar tu propia contraseña debes indicar la actual. Se mantiene la sesión de este dispositivo y se cierran las demás de la misma cuenta. Si Administración sustituye la contraseña de una familia, se cierran todas las sesiones de esa familia. Las demás conservan sus accesos. Las contraseñas guardadas no se pueden consultar. Si olvidas la de Administración, pulsa **Recuperar acceso de Administración** y entra en el panel privado con la cuenta del responsable.
+
+La sesión dura hasta siete días en Familias y una hora en Administración. Si utilizas un dispositivo compartido, cierra la sesión al terminar.
 
 Las copias del grupo se consultan en **Administración → Ajustes → Copias de seguridad**. Guarda la clave anterior de administración para abrir los archivos protegidos de la versión 1. Antes de borrar datos locales o retirar un icono, descarga las copias manuales que quieras conservar.
 

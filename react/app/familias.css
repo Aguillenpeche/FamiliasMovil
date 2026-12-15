@@ -183,6 +183,7 @@ main {
   letter-spacing: -0.043em;
 }
 #clave {
+  letter-spacing: normal;
   box-shadow: none;
   margin: 0;
 }
@@ -509,6 +510,23 @@ html:has(dialog[open]) {
 
 .gestion-claves { margin-top: 15px; }
 .gestion-claves section { display:grid; gap:9px; padding: 14px 0 6px; border-top: 1px solid var(--line); }
-.gestion-claves code { border-radius:14px; padding:15px; background:var(--card); overflow-wrap:anywhere; text-align:center; font-size:1.13em; letter-spacing:.03em; -webkit-user-select:all; user-select:all; }
 .acceso-historico form {display:grid;gap:14px;padding:12px}
 .acceso-historico input {display:block;width:100%;margin-top:.7rem;min-height:44px;font-size:1rem}
+
+#ayuda .recuperacion { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.gestion-claves .enlace-privado {
+  width: 100%; min-width: 0; font-size: 16px; height: 46px; border-radius: 12px;
+  padding: 8px 12px; color: var(--ink); background: var(--card); border: 1px solid var(--line);
+}
+.gestion-claves .hist-archivos button:first-child { flex-basis: 11em; }
+.gestion-claves .hist-archivos button + button { flex-basis: 5em; }
+.gestion-claves h3 { overflow-wrap: anywhere; }
+body[data-view="invitacion"] { padding: 0; }
+body[data-view="invitacion"] .alta-familia {
+  margin: 0 auto; padding: calc(var(--top) + 32px) var(--gut) calc(var(--bottom) + 32px);
+  display: grid; align-content: center; min-height: 100dvh; max-width: 460px;
+}
+.alta-familia > section { margin: 0; padding: clamp(18px, 5vw, 26px); }
+.alta-familia h1 { margin: 0; color: var(--gold); font-size: 1rem; }
+.alta-familia h2 { margin: 0; color: var(--ink); font-size: 1.5rem; text-transform: none; letter-spacing: -.025em; }
+.alta-familia .btn { display: grid; place-items: center; text-decoration: none; }

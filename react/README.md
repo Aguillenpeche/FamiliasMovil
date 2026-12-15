@@ -33,7 +33,13 @@ Al editar una charla separada antigua, ambos campos muestran el tema que ya ten�
 
 Esta versión requiere la activación del servidor. Las direcciones de Familias y Administración se mantienen, incluidas las entradas de la raíz, que llevan a la aplicación React. El grupo sigue en `Aguillenpeche/familias-datos`. El servidor consulta el grupo, comprueba los permisos y conserva las fichas cifradas. La aplicación necesita conexión para abrir el grupo y guardar cambios. El dispositivo guarda una sesión cifrada con caducidad y los ajustes de pantalla.
 
-Cada familia entra con la clave que le entrega el responsable. En **Administración → Familias → Claves de las familias** se puede crear, cambiar o anular la clave de una sola familia. Guarda cada clave cuando aparezca y entrégala en privado. Una renovación invalida también las sesiones anteriores. La clave de Administración se crea y renueva desde el panel del responsable. Una clave, una ficha o un voto ajenos quedan fuera de los permisos de escritura de la familia.
+- **Mi familia → Mi contraseña** permite cambiar la contraseña de la propia familia.
+- **Administración → Ajustes → Contraseña de Administración** permite cambiar la del administrador.
+- **Administración → Familias → Contraseñas de las familias** permite crear, cambiar o anular el acceso de cada familia. También está en **Ajustes**. Para una familia nueva, añade primero la familia y pulsa **Invitar** si prefieres que elijan su contraseña. Copia el enlace y entrégalo en privado. Caduca en 24 horas y solo sirve una vez.
+
+Se entra con una única contraseña, sin nombre de usuario. Las claves actuales funcionan hasta que se sustituyen. Para crear una nueva, usa una frase de entre 15 y 128 caracteres, sin espacios en los extremos. Se distinguen mayúsculas y minúsculas. Al salir del campo se comprueba la disponibilidad. Repite la contraseña y pulsa **Guardar contraseña**.
+
+Al cambiar tu propia contraseña debes indicar la actual. Se mantiene la sesión de este dispositivo y se cierran las demás de la misma cuenta. Si Administración sustituye la contraseña de una familia, se cierran todas las sesiones de esa familia. Las demás conservan sus accesos. Las contraseñas guardadas no se pueden consultar. Si olvidas la de Administración, pulsa **Recuperar acceso de Administración** y entra en el panel privado con la cuenta del responsable.
 
 El tablón, las intenciones, los planes y las actividades son compartidos dentro del grupo. Cada familia ve su ficha completa. Administración puede revisar todas las fichas. Para organizar los viajes al colegio, las demás familias reciben identificadores y etiquetas de los alumnos del cuadrante. Evita escribir información sensible en los textos compartidos.
 
