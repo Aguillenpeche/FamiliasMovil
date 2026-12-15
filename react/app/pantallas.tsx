@@ -2,8 +2,11 @@ import { normalizar } from './opciones.js';
 import { useState, useRef, type FormEvent, type ReactNode } from 'react';
 import { ADMIN, DEMO } from '../../almacen.js';
 import { IC } from '../../iconos.js';
-import { entrar } from './grupo.js';
-import { Indicador } from './transiciones';
+import { entrar, copias } from './grupo.js';
+import { Copias } from './Copias.jsx';
+import { Hoja } from './Hoja';
+import './copias.css';
+import { Indicador, Presencia } from './transiciones';
 import { Icono } from './plantillas';
 import { usePreferencias } from './preferencias';
 
@@ -326,6 +329,29 @@ function Cargando({ error }: { error: string }) {
     </section>
   );
 }
+function CopiasDelGrupo() {
+  const [abierto, abrir] = useState(false);
+  return (
+    <>
+      <button type="button" className="card ver ver-copias" onClick={() => abrir(true)}>
+        <span>Copias de seguridad
+          <small>{DEMO ? 'Demostración en este dispositivo' : 'Cada domingo · Crear o restaurar por fecha'}</small>
+        </span>
+        <span aria-hidden="true">›</span>
+      </button>
+      <Presencia>
+        {abierto && (
+          <Hoja id="copias" titulo="Copias de seguridad" cerrar={() => abrir(false)}>
+            <Copias servicio={copias} grupo contenido={DEMO
+              ? 'Demostración con datos ficticios. Las copias y las restauraciones solo afectan a este dispositivo.'
+              : 'Cada domingo se hace una copia del grupo y se conservan las 12 últimas. Las copias locales y los archivos se cifran con el permiso de GitHub. Si lo sustituyes, dejarán de abrirse.'} />
+          </Hoja>
+        )}
+      </Presencia>
+    </>
+  );
+}
+
 export function Aplicacion({
   m,
   formulario,
@@ -366,7 +392,14 @@ export function Aplicacion({
         {m.view === 'cargando' && <Cargando error={m.error} />}
         {m.view === 'elegir' && <Elegir m={m} />}
         {m.view === 'tablon' && !formulario && <Portada m={m} />}
+        {m.view === 'ajustes' && ADMIN && m.inside && !formulario && <CopiasDelGrupo />}
         {contenido}
+        {m.view === 'familia' && !ADMIN && !DEMO && !formulario && (
+          <section className="card info-copias">
+            <h2>Copias de seguridad</h2>
+            <p className="hint">Cada domingo se programa una copia de los datos del grupo. Si necesitas recuperar algo, avisa a quien lleva la administración.</p>
+          </section>
+        )}
         {!formulario && ['familia', 'ajustes'].includes(m.view) && boton}
       </main>
       {m.inside && <BarraInferior m={m} oculta={!!formulario} />}

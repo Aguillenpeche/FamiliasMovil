@@ -2,7 +2,8 @@ import { cambiar } from './transiciones';
 import { prepararFechas } from './fechas';
 import { actualizar } from '../../sincronizacion.js';
 import { IC } from '../../iconos.js';
-import { ADMIN, DEMO, get, set, del, normCode, cifra, descifra, ST, DM } from '../../almacen.js';
+import { copiasGrupo } from './copiasGrupo.js';
+import { ADMIN, DEMO, P, gh, get, set, del, normCode, cifra, descifra, ST, DM } from '../../almacen.js';
 import { leerSesion, guardarSesion, borrarSesion } from '../../sesion.js';
 import {
   esc,
@@ -179,6 +180,7 @@ window.addEventListener('offline', function () {
   estado('');
 });
 function cambia(fn, msg, soloRemoto) {
+  if (restaurando) return Promise.resolve(false);
   if (!DEMO && !navigator.onLine) {
     estado('off');
     alerta('Sin conexión: no se ha guardado. Vuelve a intentarlo cuando tengas internet.');
@@ -1626,6 +1628,7 @@ document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-a]');
   if (!a) return;
   e.preventDefault();
+  if (restaurando) return;
   const { a: action, v } = a.dataset;
   if (action === 'form') return cambiar(v ? 'forward' : 'back', () => actuar(a));
   if (['det', 'mifam', 'nueva-familia', 'ir-ficha', 'colhijos-ir'].includes(action))
@@ -1877,15 +1880,6 @@ function actuar(a) {
     return;
   }
   if (A === 'push-on') return activarAvisos();
-  if (A === 'copias-ver') return verCopias();
-  if (A === 'copia-rest') {
-    if (S.copiaConf !== a.dataset.v) {
-      S.copiaConf = a.dataset.v;
-      pinta();
-      return;
-    }
-    return restaurarCopia(a.dataset.v);
-  }
   if (A === 'push-off') return desactivarAvisos();
   if (A === 'avb-no') {
     set('avbanner', 'no');
@@ -2265,22 +2259,7 @@ function actuar(a) {
     hojaQR();
     return;
   }
-  if (A === 'exportar') {
-    var blob = new Blob([JSON.stringify(S.data, null, 2)], {
-        type: 'application/json',
-      }),
-      u2 = URL.createObjectURL(blob),
-      l = document.createElement('a');
-    l.href = u2;
-    l.download = 'familias-' + hoyStr() + '.json';
-    document.body.appendChild(l);
-    l.click();
-    setTimeout(function () {
-      URL.revokeObjectURL(u2);
-      l.remove();
-    }, 500);
-    return;
-  }
+
 }
 document.addEventListener('input', function (e) {
   if (e.target.closest && e.target.closest('form[data-f=ficha]')) S.fichaSucia = true;
@@ -2333,6 +2312,7 @@ document.addEventListener('submit', function (e) {
   var f = e.target.closest('form[data-f]');
   if (!f || f.dataset.f === 'entrar') return;
   e.preventDefault();
+  if (restaurando) return;
   var k = claveBorr(f),
     r = enviar(e, f);
   Promise.resolve(r).then(function (ok) {
@@ -2943,12 +2923,11 @@ const {
   vModerar,
   vAjustes,
   enlaceFamilias,
-  verCopias,
-  restaurarCopia,
   compartirEnlace,
   hojaQR,
   guardaFicha,
 } = crearDirectorio({
+  copiasIntegradas: true,
   miembros,
   S,
   FICHAS,
@@ -2971,6 +2950,40 @@ const {
   bloqueColeCfg,
   estado,
   cargar,
+});
+
+let restaurando = false;
+export const copias = copiasGrupo({
+  admin: ADMIN,
+  demo: DEMO,
+  prefijo: P,
+  sesion: () => S,
+  leer: (...args) => ST.leer(...args),
+  escribir: (...args) => ST.escribir(...args),
+  async listar(token) {
+    const r = await gh('/contents/copias', {}, token);
+    if (r.status === 404) return [];
+    if (!r.ok) throw Error();
+    return r.json();
+  },
+  cifra,
+  descifra,
+  comprobarFicha: descifraFicha,
+  ocupado: () => pendientes || S.cargando || document.querySelector('main form[data-pendiente]'),
+  bloquear(activo) {
+    restaurando = activo;
+    revision++;
+    pendientes += activo ? 1 : -1;
+    estado(activo ? 'guardando' : '');
+  },
+  aplicar(datos, sha) {
+    S.data = datos;
+    S.sha = sha;
+    S.etag = null;
+    S.error = '';
+    guardarDatos();
+    pinta();
+  },
 });
 
 export async function iniciar(render) {

@@ -486,3 +486,23 @@ html:has(dialog[open]) {
   font-size: 0.88rem;
   color: var(--red);
 }
+
+.ver-copias {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  text-align:left;
+  min-height:72px;
+  font-weight:750;
+  gap:12px;
+}
+.ver-copias small {
+  display:block;
+  font-size:.86em;
+  font-weight:500;
+  color:var(--soft);
+  margin-top:4px;
+}
+.ver-copias > span:last-child { color:var(--soft); font-size:1.55em; }
+#copias .historial { margin-top:14px; }
+.info-copias .hint { margin:8px 0 0; }

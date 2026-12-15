@@ -49,3 +49,11 @@ Se necesita Node.js 22.12 o posterior y npm. Desde esta carpeta, ejecuta `npm ci
 - `npm run publicar` también actualiza los archivos estáticos de esta carpeta y limpia los paquetes obsoletos. La publicación efectiva se realiza al actualizar la rama `gh-pages`.
 - El código React y TypeScript está en `app/`. Las dos entradas usan la misma navegación y los mismos componentes. `grupo.js` comunica las acciones y el estado de cada pantalla con React. `plantillas.tsx` transforma las plantillas de los módulos compartidos en elementos de React.
 - Se reutilizan los módulos de la raíz para el almacén, la sincronización, las sesiones, las fichas, el colegio, el calendario y los avisos. Si cambian esos módulos o la fuente Manrope, vuelve a compilar. El servicio sin conexión solo almacena archivos de interfaz y usa una caché identificada por la ruta y el contenido de la compilación.
+
+## Copias de seguridad
+
+En **Administración → Ajustes → Copias de seguridad** se consultan las fechas de las 12 últimas copias semanales disponibles. La tarea del repositorio del grupo está programada para los domingos. Las familias reciben una indicación en **Mi familia**. Las copias contienen los datos del grupo y las fichas cifradas. Las claves de acceso y las suscripciones a avisos quedan fuera.
+
+**Crear copia ahora** guarda una copia cifrada en el dispositivo. **Descargar copia** y **Abrir archivo** permiten llevarla a otro dispositivo con acceso al mismo grupo. Las copias locales y los archivos nuevos dependen del permiso de GitHub vigente al crearlas. Si sustituyes ese permiso, crea otra copia tras el cambio. Se guardan 12 manuales y 3 previas a restaurar. Al borrar los datos del navegador puedes perder el historial local.
+
+La restauración afecta a todo el grupo y requiere conexión y confirmación. Si hay cambios simultáneos, no se puede descifrar una ficha o falla la copia previa, la restauración se cancela. Para deshacerla, restaura la entrada **Antes de restaurar**. En la demostración todas las operaciones se hacen en local con datos ficticios.
