@@ -21,7 +21,7 @@ function expirar() {
   limpiar();
   invalidar();
 }
-export async function pedir(accion, datos = {}, token = permiso) {
+export async function pedir(accion, datos = {}, token = permiso, signal) {
   const alta = !ADMIN && !token && !!datos.invitacion &&
     ['ver-invitacion', 'disponible', 'aceptar'].includes(accion);
   if (DEMO || (!token && accion !== 'entrar' && !alta)) throw Error();
@@ -37,19 +37,61 @@ export async function pedir(accion, datos = {}, token = permiso) {
     cache: 'no-store',
     redirect: 'error',
     referrerPolicy: 'no-referrer',
-    signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(35000) : undefined,
+    signal: signal ?? AbortSignal.timeout?.(35000),
   });
-  const j = await r.json();
   if (!r.ok) {
+    // El código de estado también importa si la respuesta no trae JSON.
     if (r.status === 401 && token && token === permiso) expirar();
-    throw Object.assign(Error(j.error || 'Comprueba la conexión.'), {
-      aviso: j.error,
+    const j = await r.json().catch(() => null);
+    throw Object.assign(Error(j?.error || 'Comprueba la conexión.'), {
+      aviso: j?.error,
+      status: r.status,
       permiso: r.status === 401,
     });
   }
+  const j = await r.json();
   if (token && accion !== 'salir' && token !== permiso) throw Error('Sesión cerrada');
   return j;
 }
+
+function comprobarSesion(token) {
+  if (!permiso || token !== permiso) throw Error('Sesión cerrada');
+  // En segundo plano el móvil puede aplazar el aviso de caducidad.
+  if (fin * 1000 <= Date.now()) {
+    expirar();
+    throw Error('Sesión caducada');
+  }
+}
+
+// Solo se repite la primera lectura. Las altas, las contraseñas y las escrituras
+// nunca pasan por este bucle, aunque se pierda la respuesta del servidor.
+export async function abrirGrupo(token, alReintentar) {
+  const pausas = [600, 1500];
+  for (let intento = 0; ; intento++) {
+    comprobarSesion(token);
+    const control = new AbortController();
+    const limite = setTimeout(() => control.abort(), 5000 + intento * 2000);
+    try {
+      const r = await pedir('leer', { etag: null }, token, control.signal);
+      comprobarSesion(token);
+      // Al arrancar aún no hay datos con los que resolver una respuesta «igual».
+      const datos = JSON.parse(r?.txt ?? 'null');
+      if (!Array.isArray(datos?.familias)) throw new SyntaxError('Grupo incompleto');
+      return { ...r, datos };
+    } catch (e) {
+      const transitorio = e.status
+        ? e.status === 408 || e.status >= 500
+        : control.signal.aborted || ['TypeError', 'SyntaxError', 'TimeoutError', 'AbortError'].includes(e.name);
+      if (!transitorio || intento >= pausas.length || navigator.onLine === false) throw e;
+      comprobarSesion(token);
+    } finally {
+      clearTimeout(limite);
+    }
+    alReintentar();
+    await new Promise((resolver) => setTimeout(resolver, pausas[intento]));
+  }
+}
+
 export function recordar(token, hasta) {
   if (!/^[a-f0-9]{64}$/.test(token) || !Number.isSafeInteger(hasta) || hasta <= Date.now() / 1000)
     return false;

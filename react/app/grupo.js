@@ -5,6 +5,7 @@ import { IC } from '../../iconos.js';
 import { copiasGrupo } from './copiasGrupo.js';
 import {
   autenticar,
+  abrirGrupo,
   servidor,
   recordar,
   resumenSesion,
@@ -154,14 +155,32 @@ document.addEventListener('input', (e) => {
   if (e.target.form && e.target.form.dataset.f !== 'entrar') e.target.form.dataset.pendiente = '1';
 });
 async function cargar(forzar = false) {
-  if (!S.token || S.cargando || pendientes || (!forzar && editando())) return;
+  // Al abrir no hay formularios del grupo que proteger. El aviso de actualización
+  // o el panel Aa pueden estar abiertos al empezar o al terminar la petición.
+  const inicial = INDIVIDUAL && !S.data;
+  const protegerEdicion = !inicial && !forzar;
+  if (!S.token || S.cargando || pendientes || (protegerEdicion && editando())) return;
+  if (inicial && !forzar && S.error === 'sinconexion' && navigator.onLine === false) return;
   const inicio = revision;
   S.cargando = true;
   try {
-    const r = await ST.leer('datos.json', DEMO ? null : S.token, forzar ? null : S.etag);
-    if (inicio !== revision || pendientes || (!forzar && editando())) return;
+    let r;
+    if (inicial) {
+      if (S.error) {
+        S.error = '';
+        pinta();
+      }
+      r = await abrirGrupo(S.token, () => {
+        if (inicio !== revision || S.error === 'reconectando') return;
+        S.error = 'reconectando';
+        pinta();
+      });
+    } else {
+      r = await ST.leer('datos.json', DEMO ? null : S.token, forzar ? null : S.etag);
+    }
+    if (inicio !== revision || pendientes || (protegerEdicion && editando())) return;
     if (r.no) throw new Error('ausente');
-    if (r.igual || (!forzar && S.data && S.sha === r.sha)) {
+    if (S.data && (r.igual || (!forzar && S.sha === r.sha))) {
       if (S.error) {
         S.error = '';
         pinta();
@@ -169,7 +188,7 @@ async function cargar(forzar = false) {
       estado('');
       return;
     }
-    const datos = JSON.parse(r.txt);
+    const datos = inicial ? r.datos : JSON.parse(r.txt);
     if (!Array.isArray(datos?.familias)) throw new Error('formato');
     if (INDIVIDUAL && !ADMIN) {
       if (!r.familia || !datos.familias.some((f) => f.id === r.familia))
@@ -191,7 +210,14 @@ async function cargar(forzar = false) {
   } catch (e) {
     if (inicio !== revision) return;
     S.error = e.permiso ? 'permiso' : 'red';
+    if (inicial && !e.permiso) {
+      if (navigator.onLine === false) S.error = 'sinconexion';
+      else if (e.status === 403) S.error = 'permiso';
+      else if (e.name === 'SyntaxError') S.error = 'incompleto';
+      else if (e.status) S.error = 'servidor';
+    }
     if (!S.data || (!editando() && e.permiso)) pinta();
+    if (inicial) estado('');
     if (S.data && !e.permiso) estado('off');
   } finally {
     S.cargando = false;
@@ -205,7 +231,8 @@ function estado(q) {
   var el = document.querySelector('.est');
   if (!el) return;
   clearTimeout(estT);
-  if (!q) q = !navigator.onLine && !DEMO ? 'off' : pendientes ? 'guardando' : '';
+  const sinRed = !navigator.onLine && !DEMO && S.error !== 'sinconexion';
+  if (!q) q = sinRed ? 'off' : pendientes ? 'guardando' : '';
   var tx =
     {
       guardando: 'Guardando…',
@@ -1722,9 +1749,8 @@ function actuar(a) {
 
   if (!a.matches('input,textarea,select')) window.getSelection()?.removeAllRanges();
   if (A === 'actualizar') {
+    if (S.cargando) return;
     S.etag = null;
-    S.error = '';
-    pinta();
     return cargar(true);
   }
   if (A === 'nueva-familia' && ADMIN) {
@@ -3150,27 +3176,23 @@ export async function iniciar(render) {
     } catch (e) {}
   }
   sinGlobo();
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') {
-      sinGlobo();
-      if (INDIVIDUAL && S.token) {
-        if (editando()) pedir('vigente').catch(() => {});
-        else cargar();
-      }
-    }
-  });
-  pinta();
-  estado('');
-  cargar();
-
-  setInterval(function () {
+  function refrescar() {
     if (document.visibilityState !== 'visible') return;
-    if (INDIVIDUAL && S.token && editando()) {
+    if (INDIVIDUAL && S.token && S.data && editando()) {
       pedir('vigente').catch(() => {});
       return;
     }
     cargar();
-  }, 45000);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') sinGlobo();
+    refrescar();
+  });
+  // Iniciar la petición antes de montar la primera vista en React.
+  cargar();
+  pinta();
+  estado('');
+  setInterval(refrescar, 45000);
   (function () {
     var y0 = null,
       dy = 0,
@@ -3250,8 +3272,5 @@ export async function iniciar(render) {
       e.preventDefault();
       L[i + 1].focus();
     }
-  });
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') cargar();
   });
 }

@@ -7,6 +7,10 @@ Ambas entradas se sirven desde GitHub Pages. Los enlaces anteriores siguen dispo
 
 ## Inicio y espaciado
 
+Desde la versión 2.1.3, si hay una sesión guardada, Familias y Administración empiezan a consultar el grupo antes de pintar la pantalla. Puedes abrir **Aa** o dejar el aviso de actualización en pantalla mientras se completa la carga.
+
+Si se interrumpe la lectura, se agota el tiempo de espera o los datos llegan incompletos, la app vuelve a intentarlo hasta dos veces. Si el móvil está sin conexión, la carga se reanuda al recuperarla. Si el problema continúa, pulsa **Reintentar**. La aplicación conserva la comprobación de permisos y nunca reenvía contraseñas ni cambios por este motivo.
+
 Al abrir desde el icono, iOS elige una imagen estática de Familias sobre fondo blanco. La página lleva el mismo logotipo integrado para que aparezca incluso sin red y en tamaños de pantalla no previstos. La aplicación carga detrás y se muestra con un fundido que respeta la opción de reducir movimiento. Si el primer módulo tarda más de diez segundos, el enlace **Reintentar** permite volver a cargar la página.
 
 Las imágenes de `app/public/arranque-blanco-*.png` llevan su tamaño en píxeles. Vite crea los enlaces de cada orientación a partir del ancho, alto y escala de `scripts/pantallas.json`. Por ejemplo, a 393 × 852 puntos y escala 3 le corresponden `arranque-blanco-1179x2556.png` y `arranque-blanco-2556x1179.png`. En los dispositivos de Apple, la app guarda estas dos imágenes para las siguientes aperturas. Si una imagen falla, la instalación de la aplicación puede continuar.

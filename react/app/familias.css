@@ -172,6 +172,42 @@ main {
 .entrada {
   max-width: 429px;
 }
+.apertura,
+.fallo-apertura {
+  max-width: 26rem;
+  margin: clamp(32px, 12svh, 110px) auto 0;
+  line-height: 1.5;
+}
+.apertura::before {
+  content: '';
+  display: block;
+  margin: 0 auto var(--campo);
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--line);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .apertura::before {
+    animation: girar-apertura .85s linear infinite;
+  }
+  .apertura .espera-breve {
+    animation: mostrar-apertura .15s .75s backwards;
+  }
+  @keyframes girar-apertura {
+    to { transform: rotate(1turn); }
+  }
+  @keyframes mostrar-apertura {
+    from { opacity: 0; }
+  }
+}
+.fallo-apertura .btn {
+  margin-top: var(--seccion);
+}
+.fallo-apertura .instalar {
+  margin-top: var(--relacionados);
+}
 .interior {
   text-align: center;
 }

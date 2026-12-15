@@ -309,21 +309,28 @@ function Portada({ m }: { m: Pantalla }) {
   );
 }
 function Cargando({ error }: { error: string }) {
-  if (!error)
+  if (!error || error === 'reconectando')
     return (
-      <p className="espera" role="status">
-        Abriendo el grupo…
+      <p className="espera apertura" role="status">
+        <span className={error ? undefined : 'espera-breve'}>
+          {error ? 'Volviendo a conectar…' : 'Conectando…'}
+        </span>
       </p>
     );
-  const permiso = error === 'permiso';
+  const mensajes: Record<string, string> = {
+    permiso: 'El servidor no ha autorizado el acceso al grupo.',
+    sinconexion: 'La aplicación volverá a intentarlo cuando recuperes la conexión.',
+    incompleto: 'Los datos del grupo han llegado incompletos. Inténtalo de nuevo.',
+    servidor: 'El servidor no ha podido atender la solicitud. Inténtalo en unos instantes.',
+  };
   return (
-    <section className="empty">
-      <h1>{permiso ? 'Revisa el acceso' : 'No se ha podido abrir el grupo'}</h1>
-      <p>
-        {permiso
-          ? 'El permiso de acceso ha caducado o ya no es válido.'
-          : 'Comprueba que tienes conexión a internet e inténtalo de nuevo.'}
-      </p>
+    <section className="empty fallo-apertura" role="alert">
+      <h1>
+        {error === 'permiso'
+          ? 'Revisa el acceso'
+          : error === 'sinconexion' ? 'Sin conexión' : 'No se ha podido abrir el grupo'}
+      </h1>
+      <p>{mensajes[error] || 'No hemos podido conectar con el servidor. Inténtalo de nuevo.'}</p>
       <button className="btn" data-a="actualizar">
         Reintentar
       </button>
