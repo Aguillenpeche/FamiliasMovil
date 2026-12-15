@@ -38,18 +38,28 @@
       estado.textContent = 'Comprobando la conexión…';
       const control = new AbortController();
       const limite = setTimeout(() => control.abort(), 15000);
+      const url = 'https://familias-gestion-accesos-v8g2.gracefulbookmark2.chatgpt.site/api/grupo';
+      async function comprobar(tipo) {
+        try {
+          const r = await fetch(url, {
+            method: 'POST', credentials: 'omit', cache: 'no-store', redirect: 'error',
+            referrerPolicy: 'no-referrer', signal: control.signal,
+            headers: tipo === 'simple' ? {'Content-Type':'text/plain;charset=UTF-8'} :
+              {'Content-Type':'application/json','X-Familias':'2',...(tipo==='sesion'?{'X-Sesion':''}:{})},
+            body: JSON.stringify({accion:'vigente', admin:false, version:2})
+          });
+          const respuesta = r.headers.get('content-type')?.includes('application/json') ? await r.json() : null;
+          return r.status === 401 && respuesta?.error === 'Operación no permitida.' ? 'ok' :
+            String(r.status) + (respuesta ? ' JSON' : '');
+        } catch (e) {
+          return e.name === 'AbortError' ? 'tiempo agotado' : 'sin respuesta';
+        }
+      }
       try {
-        const r = await fetch('https://familias-gestion-accesos-v8g2.gracefulbookmark2.chatgpt.site/api/grupo', {
-          method: 'POST', credentials: 'omit', cache: 'no-store', redirect: 'error',
-          referrerPolicy: 'no-referrer', signal: control.signal,
-          headers: {'Content-Type':'application/json', 'X-Familias':'2', 'X-Sesion':''},
-          body: JSON.stringify({accion:'vigente', admin:false})
-        });
-        if (r.status !== 401 || !r.headers.get('content-type')?.includes('application/json') ||
-            (await r.json()).error !== 'Operación no permitida.') throw Error();
-        estado.textContent = 'Conexión correcta. El servidor responde y exige una sesión válida. Puedes abrir tu aplicación e introducir tu clave.';
-      } catch {
-        estado.textContent = 'No se ha podido confirmar la conexión. Comprueba que tienes internet y vuelve a intentarlo. Si continúa el problema, avisa al responsable del grupo.';
+        const [entrada, sesion, simple] = await Promise.all(['entrada','sesion','simple'].map(comprobar));
+        estado.textContent = entrada === 'ok' && sesion === 'ok'
+          ? 'Conexión correcta. El servidor responde y exige una sesión válida. Puedes abrir tu aplicación e introducir tu clave.'
+          : 'Resultado de la comprobación. Entrada (' + entrada + '), sesión (' + sesion + '), conexión directa (' + simple + ').';
       } finally {
         clearTimeout(limite);
         boton.textContent = 'Volver a comprobar';
