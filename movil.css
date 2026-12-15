@@ -166,7 +166,6 @@ header.bar {
 }
 .barra.atras {
   grid-template-columns: min(24vw, 92px) minmax(0, 1fr) min(24vw, 92px);
-  padding-inline: 7px;
 }
 .barra .back:not(:empty) {
   visibility: visible;
