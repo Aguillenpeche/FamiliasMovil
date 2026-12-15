@@ -3677,6 +3677,7 @@ main.desr {
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .chf legend {
+  background-color: var(--card);
   padding: 0 4px;
   font: 600 11.5px/1 var(--fu);
   letter-spacing: 0.12em;
@@ -3736,6 +3737,23 @@ main.desr {
 .ses .sg {
   grid-column: 1/-1;
   margin-bottom: -2px;
+}
+.ses .tema-sesion {
+  grid-column: 1/-1;
+  font: 730 1.06rem/1.35 var(--fu);
+  color: var(--ink);
+}
+.charla h2,
+.charla .ses,
+.row[data-t='charla'] .t,
+.row.ag .t {
+  overflow-wrap: anywhere;
+}
+.tema-agenda {
+  display: block;
+}
+.tema-agenda + .tema-agenda {
+  margin-top: 12px;
 }
 .chf .g2,
 .tof .g2 {

@@ -168,7 +168,11 @@ test('El servicio de la versión React no toca otras apps ni intercepta los dato
   };
   const previa = 'familias-react:' + base + ':anterior';
   const caches = {
-    open: async () => ({ addAll: async (lista) => precarga.push(...lista.map((q) => q.url)) }),
+    open: async () => ({
+      addAll: async (lista) => precarga.push(...lista.map((q) => q.url)),
+      match: () => undefined,
+      put: (url) => assert.equal(url, base + '__version-local__'),
+    }),
     keys: async () => [
       previa,
       'familias-movil:' + base + ':1',
@@ -178,7 +182,7 @@ test('El servicio de la versión React no toca otras apps ni intercepta los dato
     ],
     delete: async (k) => eliminados.push(k),
   };
-  const destino = runInNewContext(leer('sw.js') + '\ndestino', { self, URL, Request, caches });
+  const destino = runInNewContext(leer('sw.js') + '\ndestino', { self, URL, Request, Response, caches });
   for (const tipo of ['install', 'activate']) {
     let tarea;
     eventos[tipo]({ waitUntil: (p) => (tarea = p) });

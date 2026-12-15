@@ -2,7 +2,8 @@ import { cambiar } from './transiciones';
 import { prepararFechas } from './fechas';
 import { actualizar } from '../../sincronizacion.js';
 import { IC } from '../../iconos.js';
-import { ADMIN, DEMO, get, set, del, normCode, cifra, descifra, ST, DM } from '../../almacen.js';
+import { copiasGrupo } from './copiasGrupo.js';
+import { ADMIN, DEMO, P, gh, get, set, del, normCode, cifra, descifra, ST, DM } from '../../almacen.js';
 import { leerSesion, guardarSesion, borrarSesion } from '../../sesion.js';
 import {
   esc,
@@ -179,6 +180,7 @@ window.addEventListener('offline', function () {
   estado('');
 });
 function cambia(fn, msg, soloRemoto) {
+  if (restaurando) return Promise.resolve(false);
   if (!DEMO && !navigator.onLine) {
     estado('off');
     alerta('Sin conexión: no se ha guardado. Vuelve a intentarlo cuando tengas internet.');
@@ -619,7 +621,7 @@ function pendientesFam() {
       P.push({
         ic: IC.charla,
         t: '¿Vais a la charla?',
-        s: esc(c.titulo) + ' · ' + cap(DIA[t.getDay()]) + ' ' + t.getDate(),
+        s: resumenTemas(c) + ' · ' + cap(DIA[t.getDay()]) + ' ' + t.getDate(),
         det: ['charla', c.id],
       });
     c.ses.forEach(function (x) {
@@ -627,7 +629,7 @@ function pendientesFam() {
         P.push({
           ic: IC.casa,
           t: 'Falta casa para la charla' + (c.ses.length > 1 ? ' de ' + GRUPO[x.g].toLowerCase() : ''),
-          s: esc(c.titulo) + ' · ' + cap(DIA[t.getDay()]) + ' ' + t.getDate() + ' · ' + esc(x.hora),
+          s: esc(temaSesion(c, x)) + ' · ' + cap(DIA[t.getDay()]) + ' ' + t.getDate() + ' · ' + esc(x.hora),
           det: ['charla', c.id],
         });
     });
@@ -1626,6 +1628,7 @@ document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-a]');
   if (!a) return;
   e.preventDefault();
+  if (restaurando) return;
   const { a: action, v } = a.dataset;
   if (action === 'form') return cambiar(v ? 'forward' : 'back', () => actuar(a));
   if (['det', 'mifam', 'nueva-familia', 'ir-ficha', 'colhijos-ir'].includes(action))
@@ -1877,15 +1880,6 @@ function actuar(a) {
     return;
   }
   if (A === 'push-on') return activarAvisos();
-  if (A === 'copias-ver') return verCopias();
-  if (A === 'copia-rest') {
-    if (S.copiaConf !== a.dataset.v) {
-      S.copiaConf = a.dataset.v;
-      pinta();
-      return;
-    }
-    return restaurarCopia(a.dataset.v);
-  }
   if (A === 'push-off') return desactivarAvisos();
   if (A === 'avb-no') {
     set('avbanner', 'no');
@@ -1935,24 +1929,7 @@ function actuar(a) {
           (av.texto ? '\n' + av.texto : '');
     } else if (a.dataset.t === 'charla') {
       var ch = porId(S.data.charlas, id);
-      if (ch)
-        tx =
-          'Charla: ' +
-          ch.titulo +
-          '\n' +
-          cap(fmtDia(diaDe(ch.dia))) +
-          '\n' +
-          ch.ses
-            .map(function (x) {
-              return (
-                GRUPO[x.g] +
-                ': ' +
-                x.hora +
-                (x.casa ? ', en casa de ' + famNombre(x.casa) : x.lugar ? ', ' + x.lugar : '') +
-                (x.da ? ' · la da ' + x.da : '')
-              );
-            })
-            .join('\n');
+      if (ch) tx = textoCharla(ch);
     } else if (a.dataset.t === 'tor') {
       var to = porId(S.data.turnosOr, id);
       if (to)
@@ -2282,22 +2259,7 @@ function actuar(a) {
     hojaQR();
     return;
   }
-  if (A === 'exportar') {
-    var blob = new Blob([JSON.stringify(S.data, null, 2)], {
-        type: 'application/json',
-      }),
-      u2 = URL.createObjectURL(blob),
-      l = document.createElement('a');
-    l.href = u2;
-    l.download = 'familias-' + hoyStr() + '.json';
-    document.body.appendChild(l);
-    l.click();
-    setTimeout(function () {
-      URL.revokeObjectURL(u2);
-      l.remove();
-    }, 500);
-    return;
-  }
+
 }
 document.addEventListener('input', function (e) {
   if (e.target.closest && e.target.closest('form[data-f=ficha]')) S.fichaSucia = true;
@@ -2350,6 +2312,7 @@ document.addEventListener('submit', function (e) {
   var f = e.target.closest('form[data-f]');
   if (!f || f.dataset.f === 'entrar') return;
   e.preventDefault();
+  if (restaurando) return;
   var k = claveBorr(f),
     r = enviar(e, f);
   Promise.resolve(r).then(function (ok) {
@@ -2575,12 +2538,11 @@ function enviar(e, f) {
       cid = v('id'),
       cn = nid(),
       cf = Date.now();
-    if (!cc.titulo || !cc.dia) {
-      alerta('Pon el tema y el día.');
-      return;
-    }
-    if (cc.modo === 'jov' && !cc.ses[0].da) {
-      alerta('Una charla para jóvenes la tiene que llevar un adulto: escribe quién la da.');
+    const error = errorCharla(cc);
+    if (error) {
+      if (btn) btn.disabled = false;
+      f.elements[error[0]].focus();
+      alerta(error[1]);
       return;
     }
     return cambia(function (d) {
@@ -2916,6 +2878,10 @@ const {
   vCharlas,
   charlasProx,
   GRUPO,
+  temaSesion,
+  resumenTemas,
+  textoCharla,
+  errorCharla,
   formCharla,
   formTurnoOr,
   tarjetaCharla,
@@ -2957,12 +2923,11 @@ const {
   vModerar,
   vAjustes,
   enlaceFamilias,
-  verCopias,
-  restaurarCopia,
   compartirEnlace,
   hojaQR,
   guardaFicha,
 } = crearDirectorio({
+  copiasIntegradas: true,
   miembros,
   S,
   FICHAS,
@@ -2985,6 +2950,40 @@ const {
   bloqueColeCfg,
   estado,
   cargar,
+});
+
+let restaurando = false;
+export const copias = copiasGrupo({
+  admin: ADMIN,
+  demo: DEMO,
+  prefijo: P,
+  sesion: () => S,
+  leer: (...args) => ST.leer(...args),
+  escribir: (...args) => ST.escribir(...args),
+  async listar(token) {
+    const r = await gh('/contents/copias', {}, token);
+    if (r.status === 404) return [];
+    if (!r.ok) throw Error();
+    return r.json();
+  },
+  cifra,
+  descifra,
+  comprobarFicha: descifraFicha,
+  ocupado: () => pendientes || S.cargando || document.querySelector('main form[data-pendiente]'),
+  bloquear(activo) {
+    restaurando = activo;
+    revision++;
+    pendientes += activo ? 1 : -1;
+    estado(activo ? 'guardando' : '');
+  },
+  aplicar(datos, sha) {
+    S.data = datos;
+    S.sha = sha;
+    S.etag = null;
+    S.error = '';
+    guardarDatos();
+    pinta();
+  },
 });
 
 export async function iniciar(render) {

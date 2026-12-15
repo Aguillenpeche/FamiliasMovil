@@ -1,3 +1,4 @@
+import { vigilarActualizaciones } from './actualizaciones.js';
 import '../../base.css';
 import '../../movil.css';
 import './familias.css';
@@ -57,11 +58,7 @@ if (import.meta.env.PROD && !DEMO && navigator.serviceWorker && window.isSecureC
   }
   navigator.serviceWorker
     .register('./sw.js', { scope: './', updateViaCache: 'none' })
-    .then((reg) => {
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') reg.update().catch(() => {});
-      });
-    })
+    .then((reg) => vigilarActualizaciones(reg, ADMIN ? 'Administración' : 'Familias'))
     .catch(() => {});
 }
 async function abrir() {

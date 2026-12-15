@@ -1,8 +1,8 @@
 'use strict';
 const base = self.registration.scope;
 const prefijo = 'familias-react:' + base + ':';
-const nombre = prefijo + 'be3c8f2a923ffacc';
-const recursos = ["../badge-96.png","../icon-180.png","../icon-192.png","../icon-512.png","../icon-admin-180.png","../icon-admin-192.png","../icon-admin-512.png","../icon-admin-maskable-512.png","../icon-maskable-512.png","./","admin.html","assets/demostracion-rW7zw7S-.js","assets/main-5xSu54M4.css","assets/main-BpgJlZEW.js","assets/manrope-B6Sd7_ZV.woff2","assets/pueblo-HNy8NyS8.svg","assets/react-BjOHkwmd.js","index.html","manifest-admin.webmanifest","manifest.webmanifest"];
+const nombre = prefijo + 'a3fbc21206d5d61c';
+const recursos = ["../badge-96.png","../icon-180.png","../icon-192.png","../icon-512.png","../icon-admin-180.png","../icon-admin-192.png","../icon-admin-512.png","../icon-admin-maskable-512.png","../icon-maskable-512.png","./","admin.html","assets/demostracion-B9YDEsZ7.js","assets/main-BGa0jdE2.css","assets/main-D-531YX7.js","assets/manrope-B6Sd7_ZV.woff2","assets/pueblo-HNy8NyS8.svg","assets/react-hjbK2sxR.js","index.html","manifest-admin.webmanifest","manifest.webmanifest"];
 const pantallas = ["arranque-blanco-1125x2001.png","arranque-blanco-1125x2436.png","arranque-blanco-1136x640.png","arranque-blanco-1170x2532.png","arranque-blanco-1179x2556.png","arranque-blanco-1206x2622.png","arranque-blanco-1242x2208.png","arranque-blanco-1242x2688.png","arranque-blanco-1260x2736.png","arranque-blanco-1284x2778.png","arranque-blanco-1290x2796.png","arranque-blanco-1320x2868.png","arranque-blanco-1334x750.png","arranque-blanco-1488x2266.png","arranque-blanco-1536x2048.png","arranque-blanco-1620x2160.png","arranque-blanco-1624x750.png","arranque-blanco-1640x2360.png","arranque-blanco-1668x2388.png","arranque-blanco-1792x828.png","arranque-blanco-2001x1125.png","arranque-blanco-2048x1536.png","arranque-blanco-2048x2732.png","arranque-blanco-2079x960.png","arranque-blanco-2082x960.png","arranque-blanco-2160x1620.png","arranque-blanco-2208x1242.png","arranque-blanco-2266x1488.png","arranque-blanco-2360x1640.png","arranque-blanco-2388x1668.png","arranque-blanco-2436x1125.png","arranque-blanco-2532x1170.png","arranque-blanco-2556x1179.png","arranque-blanco-2622x1206.png","arranque-blanco-2688x1242.png","arranque-blanco-2732x2048.png","arranque-blanco-2736x1260.png","arranque-blanco-2778x1284.png","arranque-blanco-2796x1290.png","arranque-blanco-2868x1320.png","arranque-blanco-640x1136.png","arranque-blanco-750x1334.png","arranque-blanco-750x1624.png","arranque-blanco-828x1792.png","arranque-blanco-960x2079.png","arranque-blanco-960x2082.png"];
 // Las imágenes de arranque son opcionales. Un fallo en una de ellas no debe
 // impedir la instalación del resto de la aplicación.
@@ -34,33 +34,6 @@ self.addEventListener('fetch', (e) => {
   );
 });
 
-// Las páginas también se piden primero a la red (hasta 3,5 s): así quien añade
-// la app a la pantalla de inicio recibe siempre la versión publicada.
-const paginas = new Set(['./', 'index.html', 'admin.html'].map((ruta) => new URL(ruta, base).href));
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  const u = new URL(e.request.url);
-  u.search = '';
-  u.hash = '';
-  if (!paginas.has(u.href)) return;
-  e.respondWith(
-    (async () => {
-      const cache = await caches.open(nombre);
-      try {
-        const red = await Promise.race([
-          fetch(new Request(u.href, { cache: 'no-cache', credentials: 'omit' })),
-          new Promise((_, fallo) => setTimeout(() => fallo(Error('lenta')), 3500)),
-        ]);
-        if (red.ok) {
-          await cache.put(u.href, red.clone()).catch(() => {});
-          return red;
-        }
-      } catch {}
-      return (await cache.match(u.href)) || fetch(e.request);
-    })(),
-  );
-});
-
 const estaticos = new Set(recursos.map((s) => new URL(s, base).href));
 self.addEventListener('install', (e) =>
   e.waitUntil(
@@ -75,36 +48,93 @@ self.addEventListener('install', (e) =>
     })(),
   ),
 );
-self.addEventListener('activate', (e) =>
-  e.waitUntil(
-    (async () => {
-      const ks = await caches.keys();
-      await Promise.all(
-        ks
-          .filter((k) => k.startsWith(prefijo) && k !== nombre)
-          .map((k) => caches.delete(k)),
-      );
-      await self.clients.claim();
-    })(),
-  ),
-);
+const versiones = gestionarVersiones(prefijo, nombre, [...estaticos]);
+self.addEventListener('activate', (e) => e.waitUntil(versiones.activar()));
+self.addEventListener('message', versiones.mensaje);
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
-  if (u.origin !== self.location.origin) return;
   u.search = '';
   u.hash = '';
-  if (!estaticos.has(u.href) || paginas.has(u.href)) return;
+  // Las dos entradas comparten la versión. Los datos del grupo no pasan por esta caché.
+  if (!estaticos.has(u.href) && !u.href.startsWith(base + 'assets/')) return;
   e.respondWith(
-    caches
-      .open(nombre)
-      .then((c) => c.match(u.href))
-      .then((res) => res || fetch(e.request)),
+    (async () => {
+      const cache = await caches.open((await versiones.elegida()).nombre);
+      return (await cache.match(u.href)) || fetch(e.request);
+    })(),
   );
 });
 
-// El emisor original puede incluir la ruta antigua en el aviso.
-// Se abre exclusivamente la pantalla equivalente de esta instalación.
+// El navegador puede activar un servicio nuevo en cuanto se cierran las ventanas.
+// La versión que se abre se elige aparte, también tras cerrar la app o reiniciar iOS.
+function gestionarVersiones(prefijo, nombre, archivos, lector = '') {
+  const publicada = { nombre, archivos, lector };
+  const registro = prefijo + 'seleccion';
+  const clave = self.registration.scope + '__version-local__';
+  let seleccion;
+
+  async function guardar(version) {
+    const cache = await caches.open(registro);
+    await cache.put(clave, new Response(JSON.stringify(version)));
+    seleccion = Promise.resolve(version);
+    return version;
+  }
+
+  async function leer() {
+    const cache = await caches.open(registro);
+    const guardada = await cache.match(clave);
+    if (guardada) {
+      const datos = await guardada.json().catch(() => null);
+      if (datos?.nombre?.startsWith(prefijo) && Array.isArray(datos.archivos) &&
+          (await caches.keys()).includes(datos.nombre)) return datos;
+    }
+    // Primer uso o almacenamiento eliminado por el dispositivo.
+    return guardar(publicada);
+  }
+
+  function elegida() {
+    if (!seleccion) seleccion = leer().catch((error) => {
+      seleccion = null;
+      throw error;
+    });
+    return seleccion;
+  }
+
+  async function activar() {
+    const anterior = await elegida();
+    const conservar = [registro, nombre, lector, anterior.nombre, anterior.lector];
+    const obsoletas = (await caches.keys()).filter((k) => k.startsWith(prefijo) && !conservar.includes(k));
+    await Promise.all(obsoletas.map((k) => caches.delete(k)));
+    await self.clients.claim();
+  }
+
+  async function completa(version) {
+    const cache = await caches.open(version.nombre);
+    const disponibles = new Set((await cache.keys()).map((r) => r.url));
+    return version.archivos.every((url) => disponibles.has(url));
+  }
+
+  async function responder(datos) {
+    const actual = await elegida();
+    if (datos.tipo === 'instalar-version') {
+      // Una confirmación pendiente no autoriza otra publicación posterior.
+      if (datos.version !== nombre || !(await completa(publicada))) return { ok: false };
+      await guardar(publicada);
+      return { ok: true };
+    }
+    if (actual.nombre !== nombre && await completa(publicada)) return { version: nombre };
+    return {};
+  }
+
+  function mensaje(e) {
+    if (!['consultar-version', 'instalar-version'].includes(e.data?.tipo) || !e.ports[0]) return false;
+    e.waitUntil(responder(e.data).catch(() => ({ ok: false })).then((datos) => e.ports[0].postMessage(datos)));
+    return true;
+  }
+  return { activar, elegida, completa, mensaje };
+}
+
 function destino(ruta) {
   let url;
   try {

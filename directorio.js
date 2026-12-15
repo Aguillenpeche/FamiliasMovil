@@ -4,6 +4,7 @@ import { ADMIN, DEMO, ST, gh } from './almacen.js';
 import { esc, MES, hace, p2, cap, fmtDia } from './utilidades.js';
 
 export function crearDirectorio({
+  copiasIntegradas = false,
   miembros,
   S,
   FICHAS,
@@ -451,9 +452,10 @@ export function crearDirectorio({
         ? ''
         : '<label>Permiso del servidor (déjalo vacío para mantener el actual)<input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="Pega aquí el permiso"></label>') +
       '<button class="btn" type="submit">Guardar claves</button></form>' +
-      '<h2 class="lh">Datos</h2><div class="list"><a class="row" href="#" data-a="exportar"><span class="t">Descargar una copia de los datos<small>Un archivo que puedes guardar</small></span><span class="ch"></span></a>' +
+      '<h2 class="lh">Datos</h2><div class="list">' +
+      (copiasIntegradas ? '' : '<a class="row" href="#" data-a="exportar"><span class="t">Descargar una copia de los datos<small>Un archivo que puedes guardar</small></span><span class="ch"></span></a>') +
       '<a class="row" href="#" data-a="salir"><span class="t">Salir de la administración en este dispositivo</span><span class="ch"></span></a></div>' +
-      (DEMO ? '' : bloqueCopias())
+      (DEMO || copiasIntegradas ? '' : bloqueCopias())
     );
   }
   function bloqueCopias() {
