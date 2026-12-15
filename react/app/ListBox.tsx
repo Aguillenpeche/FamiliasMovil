@@ -1,7 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { createPortal } from 'react-dom';
-import { Hoja } from './Hoja';
-import { Presencia } from './transiciones';
+import { Pagina } from './Pagina';
 import { normalizar, filtrarOpciones, type Opcion } from './opciones.js';
 import './ListBox.css';
 
@@ -19,24 +17,12 @@ function Opciones({ id, titulo, opciones, valor, alElegir, cerrar }: Panel) {
   const idLista = id + '-lista';
   const idActivo = activa ? id + '-opcion-' + visibles.indexOf(activa) : undefined;
 
-  // Desplazar únicamente las opciones para que la ficha de fondo no salte.
   useLayoutEffect(() => {
-    const contenedor = lista.current!;
-    const item = contenedor.querySelector<HTMLElement>('[data-activa=true]');
-    if (!item) {
-      contenedor.scrollTop = 0;
-      return;
-    }
-    const ver = () => {
-      const top = item.offsetTop;
-      const fin = top + item.offsetHeight;
-      if (top < contenedor.scrollTop || fin > contenedor.scrollTop + contenedor.clientHeight)
-        contenedor.scrollTop = top - (contenedor.clientHeight - item.offsetHeight) / 2;
-    };
-    ver();
-    const resize = new ResizeObserver(ver);
-    resize.observe(contenedor);
-    return () => resize.disconnect();
+    lista.current?.focus({preventScroll:true});
+  }, []);
+  useLayoutEffect(() => {
+    const item = lista.current?.querySelector<HTMLElement>('[data-activa=true]');
+    if (item) item.scrollIntoView({block:'nearest'});
   }, [idActivo, consulta]);
 
   function elegir(o: Opcion) {
@@ -79,7 +65,7 @@ function Opciones({ id, titulo, opciones, valor, alElegir, cerrar }: Panel) {
     mover(s.trim() ? null : valor);
   }
   return (
-    <Hoja id={id} clase={'lista-panel' + (conBusqueda ? ' larga' : '')} titulo={titulo} cerrar={cerrar}>
+    <Pagina id={id} clase={'lista-panel' + (conBusqueda ? ' larga' : '')} titulo={titulo} volver={cerrar}>
       {conBusqueda && (
         <div className="lista-buscar">
           <svg viewBox="0 0 24 24" className="trazo" aria-hidden="true">
@@ -155,7 +141,7 @@ function Opciones({ id, titulo, opciones, valor, alElegir, cerrar }: Panel) {
           No hay coincidencias
         </p>
       )}
-    </Hoja>
+    </Pagina>
   );
 }
 
@@ -168,7 +154,6 @@ export function ListBox({ titulo, valor, opciones, alElegir, etiqueta, clase, de
       type="button"
       className="lista-campo"
       aria-label={titulo + ', ' + actual}
-      aria-haspopup="dialog"
       aria-expanded={abierto}
       aria-controls={abierto ? id : undefined}
       disabled={desactivado}
@@ -193,20 +178,9 @@ export function ListBox({ titulo, valor, opciones, alElegir, etiqueta, clase, de
       ) : (
         boton
       )}
-      {createPortal(
-        <Presencia>
-          {abierto && (
-            <Opciones
-              id={id}
-              titulo={titulo}
-              valor={valor}
-              opciones={opciones}
-              alElegir={alElegir}
-              cerrar={() => abrir(false)}
-            />
-          )}
-        </Presencia>,
-        document.body,
+      {abierto && (
+        <Opciones id={id} titulo={titulo} valor={valor} opciones={opciones}
+          alElegir={alElegir} cerrar={() => abrir(false)} />
       )}
     </>
   );

@@ -505,7 +505,7 @@ html:has(dialog[open]) {
   margin-top:4px;
 }
 .ver-copias > span:last-child { color:var(--soft); font-size:1.55em; }
-#copias .historial { margin-top:14px; }
+#copias .historial { margin: 0; }
 .info-copias .hint { margin:8px 0 0; }
 
 .gestion-claves { margin-top: 15px; }

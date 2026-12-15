@@ -57,31 +57,21 @@
   }
 }
 
-dialog.lista-panel[open] {
-  --altura: var(--alto-visible, 100dvh);
-  display: flex;
-  flex-direction: column;
-  bottom: var(--teclado, 0px);
-  max-height: min(80svh, calc(var(--altura) - var(--top) - 16px));
-  padding: 14px max(var(--gut), var(--side)) max(15px, var(--bottom));
-  overflow: hidden;
+.lista-panel .lista-buscar {
+  position: sticky;
+  top: calc(var(--alto) + 10px);
+  z-index: 2;
+  outline: 10px solid var(--paper);
 }
-dialog.lista-panel.larga {
-  height: min(68svh, 576px);
+.lista-panel .lista-opciones {
+  overflow: visible;
+  background: var(--card);
+  border-radius: 17px;
+  padding: 5px;
+  box-shadow: var(--aro);
 }
-.lista-panel .titulo-panel {
-  flex: none;
-  margin: 0 1px 12px 5px;
-}
-.lista-panel .titulo-panel h2 {
-  line-height: 1.24;
-  font-size: clamp(19px, 1.3rem, 25px);
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-.lista-panel .titulo-panel button {
-  flex: none;
-}
+.lista-panel .lista-opciones [role="option"] { scroll-margin-block: 10px; }
+.lista-panel.larga .lista-opciones [role="option"] { scroll-margin-top: 70px; }
 .lista-buscar {
   flex: none;
   display: grid;

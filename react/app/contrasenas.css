@@ -8,9 +8,36 @@
 .form-clave .campo-nueva {
   position: relative;
 }
+.form-clave .fila-clave {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  margin-bottom: 7px;
+}
+.form-clave .fila-clave .comprobar-clave {
+  position: relative;
+  margin: 0;
+  width: auto;
+  min-height: 24px;
+  padding: 2px 0;
+  font-size: 0.89rem;
+  font-weight: 750;
+  border: 0;
+  background: transparent;
+  color: var(--gold, #135e52);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  border-radius: 4px;
+}
+.form-clave .comprobar-clave::after {
+  content: '';
+  position: absolute;
+  inset: -10px -5px -5px;
+}
 .form-clave .campo-nueva label {
-  display: grid;
-  gap: 7px;
+  display: block;
   margin: 0;
   font-size: 0.94rem;
   font-weight: 720;
@@ -30,7 +57,7 @@
   color: var(--ink, #193831);
   background: var(--card, #fff);
   margin: 0;
-  font: inherit;
+  font-family: inherit;
   font-size: max(16px, 1rem);
   font-weight: 550;
   text-transform: none;
@@ -42,7 +69,7 @@
   outline: 2px solid var(--dorado, #24665a);
   outline-offset: 1px;
 }
-.form-clave .campo-nueva button {
+.form-clave .campo-nueva .mostrar-clave {
   position: absolute;
   bottom: 1px;
   right: 1px;
@@ -67,6 +94,7 @@
 }
 .form-clave p.pista {
   margin: 7px 0 0;
+  min-height: 2.9em;
   font-size: 0.85rem;
   line-height: 1.45;
   color: var(--soft, #52655f);
@@ -85,14 +113,14 @@
   margin: 0;
   min-height: 46px;
 }
-.form-clave > button.guardar-clave {
+.form-clave button.guardar-clave {
   background: var(--action, var(--dorado, #165c50));
   color: var(--on-action, var(--frente, white));
   font-size: 1rem;
   border-color: transparent;
   min-height: 50px;
 }
-.form-clave > button.cancelar-clave {
+.form-clave button.cancelar-clave {
   background: none;
   color: inherit;
   margin-top: -9px;
@@ -101,4 +129,12 @@
 .form-clave > button[disabled] {
   opacity: 0.53;
   cursor: default;
+}
+
+.form-clave .salida-clave {
+  display: grid;
+  gap: 14px;
+}
+.form-clave .salida-clave p {
+  margin: 0;
 }

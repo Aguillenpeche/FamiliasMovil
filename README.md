@@ -9,7 +9,7 @@ Dos aplicaciones instalables para el mismo grupo, con una única fuente de datos
 
 Abre en el teléfono la entrada que te corresponda. En Safari, pulsa **Compartir** y **Añadir a pantalla de inicio**. En Chrome para Android, abre el menú y elige **Instalar aplicación** o **Añadir a pantalla de inicio**. Si usas ambos perfiles, instala cada uno desde su enlace.
 
-## Acceso desde la versión 2.1.0
+## Acceso desde la versión 2.1.1
 
 Abre [Familias](https://aguillenpeche.github.io/FamiliasMovil/react/) o [Administración](https://aguillenpeche.github.io/FamiliasMovil/react/admin.html) con conexión. Si ya tienes los iconos de FamiliasMovil, pulsa **Actualizar ahora**. En **Aa** puedes comprobar la versión instalada. Si tu icono sigue apuntando a la antigua web de datos, añade a la pantalla de inicio el enlace que corresponda.
 
@@ -23,7 +23,7 @@ Abre [Familias](https://aguillenpeche.github.io/FamiliasMovil/react/) o [Adminis
 - **Administración → Ajustes → Contraseña de Administración** permite cambiar la del administrador.
 - **Administración → Familias → Contraseñas de las familias** permite crear, cambiar o anular el acceso de cada familia. También está en **Ajustes**. Para una familia nueva, añade primero la familia y pulsa **Invitar** si prefieres que elijan su contraseña. Copia el enlace y entrégalo en privado. Caduca en 24 horas y solo sirve una vez.
 
-Se entra con una única contraseña, sin nombre de usuario. Las claves actuales funcionan hasta que se sustituyen. Para crear una nueva, usa una frase de entre 15 y 128 caracteres, sin espacios en los extremos. Se distinguen mayúsculas y minúsculas. Al salir del campo se comprueba la disponibilidad. Repite la contraseña y pulsa **Guardar contraseña**.
+Se entra con una única contraseña, sin nombre de usuario. Las claves actuales funcionan hasta que se sustituyen. Para crear una nueva, usa una frase de entre 15 y 128 caracteres, sin espacios en los extremos. Se distinguen mayúsculas y minúsculas. Pulsa **Comprobar** junto a **Nueva contraseña** para saber si está disponible sin cerrar el teclado. Repite la contraseña y pulsa **Guardar contraseña**. El cambio se confirma cuando la app muestra **Contraseña guardada**. Guardar la clave en el llavero del teléfono es opcional.
 
 Al cambiar tu propia contraseña debes indicar la actual. Se mantiene la sesión de este dispositivo y se cierran las demás de la misma cuenta. Si Administración sustituye la contraseña de una familia, se cierran todas las sesiones de esa familia. Las demás conservan sus accesos. Las contraseñas guardadas no se pueden consultar. Si olvidas la de Administración, pulsa **Recuperar acceso de Administración** y entra en el panel privado con la cuenta del responsable.
 

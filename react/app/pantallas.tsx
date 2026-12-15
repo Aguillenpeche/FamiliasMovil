@@ -5,9 +5,9 @@ import { ADMIN, DEMO, INDIVIDUAL } from '../../almacen.js';
 import { IC } from '../../iconos.js';
 import { entrar, copias } from './grupo.js';
 import { Copias } from './Copias.jsx';
-import { Hoja } from './Hoja';
+import { Pagina, AspectoPagina } from './Pagina';
 import './copias.css';
-import { Indicador, Presencia } from './transiciones';
+import { Indicador } from './transiciones';
 import { Icono } from './plantillas';
 import { usePreferencias } from './preferencias';
 
@@ -343,15 +343,13 @@ function CopiasDelGrupo() {
         </span>
         <span aria-hidden="true">›</span>
       </button>
-      <Presencia>
         {abierto && (
-          <Hoja id="copias" titulo="Copias de seguridad" cerrar={() => abrir(false)}>
+          <Pagina id="copias" titulo="Copias de seguridad" subtitulo="Administración" volver={() => abrir(false)}>
             <Copias servicio={copias} grupo contenido={DEMO
               ? 'Demostración con datos ficticios. Las copias y las restauraciones solo afectan a este dispositivo.'
               : 'Cada domingo se hace una copia del grupo y se conservan las 12 últimas. Las copias del dispositivo y los archivos se guardan cifrados. Las copias anteriores pueden pedir la antigua clave de Administración.'} />
-          </Hoja>
+          </Pagina>
         )}
-      </Presencia>
     </>
   );
 }
@@ -368,6 +366,9 @@ export function Aplicacion({
   const { mostrar, boton, modal } = usePreferencias();
   return (
     <>
+      <AspectoPagina.Provider value={mostrar}>
+      <div id="paginas" />
+      <div className="zona-principal">
       <Cabecera m={m} formulario={formulario} aspecto={mostrar} />
       <div className="est" role="status" aria-live="polite" />
       <div className="ptr" aria-hidden="true" />
@@ -397,7 +398,7 @@ export function Aplicacion({
         {m.view === 'elegir' && <Elegir m={m} />}
         {m.view === 'tablon' && !formulario && <Portada m={m} />}
         {INDIVIDUAL && m.inside && !formulario && m.view === (ADMIN ? 'ajustes' : 'familia') && <MiContrasena />}
-        {INDIVIDUAL && ['familias','ajustes'].includes(m.view) && ADMIN && m.inside && !formulario && <Claves />}
+        {INDIVIDUAL && ['familias','ajustes'].includes(m.view) && ADMIN && m.inside && !formulario && <Claves familias={m.families} />}
         {m.view === 'ajustes' && ADMIN && m.inside && !formulario && <CopiasDelGrupo />}
         {contenido}
         {m.view === 'familia' && !ADMIN && !DEMO && !formulario && (
@@ -409,6 +410,8 @@ export function Aplicacion({
         {!formulario && ['familia', 'ajustes'].includes(m.view) && boton}
       </main>
       {m.inside && <BarraInferior m={m} oculta={!!formulario} />}
+      </div>
+      </AspectoPagina.Provider>
       {modal}
     </>
   );

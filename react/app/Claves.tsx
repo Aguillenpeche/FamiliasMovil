@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ADMIN } from '../../almacen.js';
-import { Presencia } from './transiciones';
-import { Hoja } from './Hoja';
-import { FormularioClave } from './FormularioClave';
+import { Pagina } from './Pagina';
+import { FormularioClave, type Cierre } from './FormularioClave';
 import { pedir } from './acceso.js';
 import './contrasenas.css';
 
@@ -28,6 +27,7 @@ export function MiContrasena() {
     [mensaje, confirmar] = useState('');
   const titulo = ADMIN ? 'Contraseña de Administración' : 'Mi contraseña';
   const cerrar = () => abrir(false);
+  const salida = useRef<Cierre>(null);
   return (
     <>
       <button
@@ -44,47 +44,55 @@ export function MiContrasena() {
         </span>
         <span aria-hidden="true">›</span>
       </button>
-      <Presencia>
-        {abierto && (
-          <Hoja id="mi-clave" titulo={titulo} cerrar={cerrar}>
-            <div className="historial gestion-claves">
-              {mensaje ? (
-                <>
-                  <p role="status">{mensaje}</p>
-                  <button className="hist-principal" onClick={cerrar}>
-                    Aceptar
-                  </button>
-                </>
-              ) : (
-                <>
-                  <p>
-                    Este dispositivo seguirá conectado. En los demás tendrás que entrar con la nueva
-                    contraseña.
-                  </p>
-                  <FormularioClave
-                    propia
-                    comprobar={comprobar}
-                    guardar={async (nueva, actual) => {
-                      const r = await pedir('contrasena', { nueva, actual });
-                      if (!r.ok) throw Error();
-                      confirmar(r.aviso || 'Contraseña guardada.');
-                    }}
-                    cancelar={cerrar}
-                  />
-                </>
-              )}
-            </div>
-          </Hoja>
-        )}
-      </Presencia>
+      {abierto && (
+        <Pagina
+          id="mi-clave"
+          titulo="Mi contraseña"
+          subtitulo={ADMIN ? 'Administración' : 'Mi familia'}
+          salida={salida}
+          volver={cerrar}
+        >
+          <div className="card historial editor-clave">
+            {mensaje ? (
+              <>
+                <p role="status">{mensaje}</p>
+                <button className="hist-principal" onClick={cerrar}>
+                  Aceptar
+                </button>
+              </>
+            ) : (
+              <>
+                <p>
+                  Este dispositivo seguirá conectado. En los demás tendrás que entrar con la nueva
+                  contraseña.
+                </p>
+                <FormularioClave
+                  salida={salida}
+                  propia
+                  comprobar={comprobar}
+                  guardar={async (nueva, actual) => {
+                    const r = await pedir('contrasena', { nueva, actual });
+                    if (!r.ok) throw Error();
+                    confirmar(r.aviso || 'Contraseña guardada.');
+                  }}
+                  cancelar={cerrar}
+                />
+              </>
+            )}
+          </div>
+        </Pagina>
+      )}
     </>
   );
 }
 
-function Gestion() {
+type Familias = { familias: Pick<Fila, 'id' | 'nombre'>[] };
+function Gestion({ familias }: Familias) {
+  const salida = useRef<Cierre>(null);
   const [lista, filas] = useState<Fila[]>([]),
     [ocupado, trabajo] = useState(true),
     [mensaje, informar] = useState(''),
+    [confirmacion, confirmar] = useState(''),
     [editar, elegir] = useState<Fila | null>(null),
     [dato, mostrar] = useState<{ nombre: string; enlace: string } | null>(null),
     [copiado, copia] = useState(false);
@@ -110,12 +118,8 @@ function Gestion() {
     }, 300000);
     return () => clearTimeout(id);
   }, [dato]);
-  // Los usuarios pueden elegir una familia al final de una lista larga.
-  useEffect(() => {
-    const hoja = document.getElementById('claves');
-    if (hoja) hoja.scrollTop = 0;
-  }, [editar, dato, mensaje]);
   const volver = () => {
+    confirmar('');
     elegir(null);
     mostrar(null);
     informar('');
@@ -162,121 +166,155 @@ function Gestion() {
       trabajo(false);
     }
   }
-  if (editar)
-    return (
-      <div className="historial gestion-claves">
-        <h3>{editar.nombre}</h3>
-        <p>
-          {editar.activa
-            ? 'Al guardar se cerrarán las sesiones de esta familia. Entrará con la nueva contraseña.'
-            : editar.invitada
-              ? 'Al guardar se anulará la invitación anterior.'
-              : 'La familia podrá cambiarla después en Mi familia.'}
-        </p>
-        <FormularioClave
-          comprobar={comprobar}
-          cancelar={volver}
-          guardar={async (nueva) => {
-            const r = await pedir('contrasena', { nueva, id: editar.id, rev: editar.rev });
-            if (!r.ok) throw Error();
-            actualizar(editar, { activa: 1, fecha: r.fecha, rev: r.rev, invitada: 0 });
-            elegir(null);
-            informar(r.aviso || 'Contraseña guardada para ' + editar.nombre + '.');
-          }}
-        />
-      </div>
-    );
   return (
-    <div className="historial gestion-claves">
-      {dato ? (
-        <>
-          <h3>{dato.nombre}</h3>
-          <p>
-            Entrega este enlace en privado a la familia para que elija su contraseña. Sirve una sola
-            vez y caduca en 24 horas.
-          </p>
-          <input
-            className="enlace-privado"
-            type="text"
-            readOnly
-            aria-label="Enlace de invitación"
-            value={dato.enlace}
-            onFocus={(e) => e.currentTarget.select()}
-          />
-          <button
-            className="hist-principal"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(dato.enlace);
-                copia(true);
-                informar('');
-              } catch {
-                informar('Mantén pulsado el enlace para copiarlo.');
-              }
-            }}
-          >
-            {copiado ? 'Enlace copiado' : 'Copiar enlace'}
-          </button>
-          <button onClick={volver}>Volver a las familias</button>
-          {mensaje && <p role="status">{mensaje}</p>}
-        </>
-      ) : (
-        <>
-          <p>Elige una contraseña o invita a una familia sin acceso para que cree la suya.</p>
-          {ocupado && <p role="status">Comprobando accesos…</p>}
-          {mensaje && <p role="status">{mensaje}</p>}
-          {!ocupado && !mensaje && !lista.length && (
-            <p>Añade una familia en la pestaña Familias para darle acceso.</p>
-          )}
-          {lista.map((f) => (
-            <section key={f.id}>
-              <h3>{f.nombre}</h3>
-              <p>
-                {f.activa
-                  ? 'Activa'
-                  : f.invitada
-                    ? f.invitada > Date.now() / 1000
-                      ? 'Invitación pendiente'
-                      : 'Invitación caducada'
-                    : f.rev
-                      ? 'Anulada'
-                      : 'Sin contraseña'}
-                {f.fecha ? ' · ' + new Date(f.fecha * 1000).toLocaleDateString('es-ES') : ''}
-              </p>
-              <div className="hist-archivos">
-                <button
-                  disabled={ocupado}
-                  onClick={() => {
-                    elegir(f);
-                    informar('');
-                  }}
-                >
-                  {f.activa ? 'Cambiar contraseña' : 'Crear contraseña'}
+    <>
+      <div className="historial gestion-claves cuentas" aria-busy={ocupado}>
+        <p>Elige una contraseña o invita a una familia sin acceso para que cree la suya.</p>
+        {mensaje && !dato && <p role="status">{mensaje}</p>}
+        {ocupado && lista.length === 0 && (
+          <div className="precarga-cuentas" aria-live="polite">
+            {familias.length ? (
+              familias.map((f) => (
+                <section key={f.id}>
+                  <h3>{f.nombre}</h3>
+                  <p>Comprobando acceso…</p>
+                  <div className="reserva-botones" aria-hidden="true" />
+                </section>
+              ))
+            ) : (
+              <p>Comprobando accesos…</p>
+            )}
+          </div>
+        )}
+        {!ocupado && !mensaje && !lista.length && (
+          <p>Añade una familia en la pestaña Familias para darle acceso.</p>
+        )}
+        {lista.map((f) => (
+          <section key={f.id}>
+            <h3>{f.nombre}</h3>
+            <p>
+              {f.activa
+                ? 'Activa'
+                : f.invitada
+                  ? f.invitada > Date.now() / 1000
+                    ? 'Invitación pendiente'
+                    : 'Invitación caducada'
+                  : f.rev
+                    ? 'Anulada'
+                    : 'Sin contraseña'}
+              {f.fecha ? ' · ' + new Date(f.fecha * 1000).toLocaleDateString('es-ES') : ''}
+            </p>
+            <div className="hist-archivos">
+              <button
+                disabled={ocupado}
+                onClick={() => {
+                  elegir(f);
+                  informar('');
+                }}
+              >
+                {f.activa ? 'Cambiar contraseña' : 'Crear contraseña'}
+              </button>
+              {!f.activa && (
+                <button disabled={ocupado} onClick={() => operacion(f, 'invitar')}>
+                  {f.invitada ? 'Renovar enlace' : 'Invitar'}
                 </button>
-                {!f.activa && (
-                  <button disabled={ocupado} onClick={() => operacion(f, 'invitar')}>
-                    {f.invitada ? 'Renovar enlace' : 'Invitar'}
-                  </button>
-                )}
-                {!!(f.activa || f.invitada) && (
-                  <button disabled={ocupado} onClick={() => operacion(f, 'revocar')}>
-                    Anular
-                  </button>
-                )}
-              </div>
-            </section>
-          ))}
-          <button disabled={ocupado} onClick={cargar}>
-            Actualizar lista
-          </button>
-        </>
+              )}
+              {!!(f.activa || f.invitada) && (
+                <button disabled={ocupado} onClick={() => operacion(f, 'revocar')}>
+                  Anular
+                </button>
+              )}
+            </div>
+          </section>
+        ))}
+        <button disabled={ocupado} onClick={cargar}>
+          Actualizar lista
+        </button>
+      </div>
+      {editar && (
+        <Pagina
+          id="editar-acceso"
+          titulo={editar.activa ? 'Cambiar contraseña' : 'Crear contraseña'}
+          subtitulo="Familias"
+          volver={volver}
+          salida={salida}
+        >
+          <div className="card historial editor-clave">
+            <h3>{editar.nombre}</h3>
+            {confirmacion ? (
+              <>
+                <p role="status">{confirmacion}</p>
+                <button className="hist-principal" onClick={volver}>
+                  Aceptar
+                </button>
+              </>
+            ) : (
+              <>
+                <p>
+                  {editar.activa
+                    ? 'Al guardar se cerrarán las sesiones de esta familia. Entrará con la nueva contraseña.'
+                    : editar.invitada
+                      ? 'Al guardar se anulará la invitación anterior.'
+                      : 'La familia podrá cambiarla después en Mi familia.'}
+                </p>
+                <FormularioClave
+                  salida={salida}
+                  comprobar={comprobar}
+                  cancelar={volver}
+                  guardar={async (nueva) => {
+                    const r = await pedir('contrasena', { nueva, id: editar.id, rev: editar.rev });
+                    if (!r.ok) throw Error();
+                    actualizar(editar, { activa: 1, fecha: r.fecha, rev: r.rev, invitada: 0 });
+                    confirmar(r.aviso || 'Contraseña guardada para ' + editar.nombre + '.');
+                  }}
+                />
+              </>
+            )}
+          </div>
+        </Pagina>
       )}
-    </div>
+      {dato && (
+        <Pagina id="invitar-familia" titulo="Invitación" subtitulo="Familias" volver={volver}>
+          <div className="card historial editor-clave">
+            <h3>{dato.nombre}</h3>
+            <p>
+              Entrega este enlace en privado a la familia para que elija su contraseña. Sirve una
+              sola vez y caduca en 24 horas.
+            </p>
+            <input
+              className="enlace-privado"
+              type="text"
+              readOnly
+              aria-label="Enlace de invitación"
+              value={dato.enlace}
+              onFocus={(e) => e.currentTarget.select()}
+            />
+            <button
+              className="hist-principal"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(dato.enlace);
+                  copia(true);
+                  informar('');
+                } catch {
+                  informar('Mantén pulsado el enlace para copiarlo.');
+                }
+              }}
+            >
+              {copiado ? 'Enlace copiado' : 'Copiar enlace'}
+            </button>
+            <button onClick={volver}>Volver a las familias</button>
+            {mensaje && <p role="status">{mensaje}</p>}
+          </div>
+        </Pagina>
+      )}
+    </>
   );
 }
 
-export function Claves() {
+export function Claves({ familias }: Familias) {
   const [abierto, abrir] = useState(false);
+  const cerrar = () => abrir(false);
   return (
     <>
       <button type="button" className="card ver ver-copias" onClick={() => abrir(true)}>
@@ -285,13 +323,16 @@ export function Claves() {
         </span>
         <span aria-hidden="true">›</span>
       </button>
-      <Presencia>
-        {abierto && (
-          <Hoja id="claves" titulo="Contraseñas de las familias" cerrar={() => abrir(false)}>
-            <Gestion />
-          </Hoja>
-        )}
-      </Presencia>
+      {abierto && (
+        <Pagina
+          id="claves"
+          titulo="Contraseñas de las familias"
+          subtitulo="Administración"
+          volver={cerrar}
+        >
+          <Gestion familias={familias} />
+        </Pagina>
+      )}
     </>
   );
 }

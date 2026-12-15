@@ -147,7 +147,7 @@ function editando() {
   return !!(
     S.form ||
     S.fichaSucia ||
-    document.querySelector('.hoja,dialog[open],form[data-pendiente],main form:focus-within')
+    document.querySelector('.pagina-grupo,.hoja,dialog[open],form[data-pendiente],main form:focus-within')
   );
 }
 document.addEventListener('input', (e) => {
@@ -467,7 +467,9 @@ function pinta() {
     group: data?.grupo || 'Familias',
     day: fechaLarga(),
     families:
-      view === 'elegir' ? (data.familias || []).map(({ id, nombre }) => ({ id, nombre })) : [],
+      view === 'elegir' || (ADMIN && inside && ['familias', 'ajustes'].includes(view))
+        ? (data.familias || []).map(({ id, nombre }) => ({ id, nombre }))
+        : [],
     school: inside && !ADMIN && coleOn(),
     tabs: TABS.map(([id, label, svg]) => ({
       id,
