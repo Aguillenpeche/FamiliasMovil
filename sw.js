@@ -1,7 +1,7 @@
 'use strict';
 const base = self.registration.scope;
 const prefijo = 'familias-movil:' + base + ':';
-const nombre = prefijo + '2cf46826fbecf2af';
+const nombre = prefijo + '76dafd990bb93780';
 const recursos = [
   './',
   'gestos.js',

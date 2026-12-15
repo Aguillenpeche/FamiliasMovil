@@ -766,7 +766,7 @@ function pendientesFam() {
       P.push({
         ic: IC.charla,
         t: '¿Vais a la charla?',
-        s: esc(c.titulo) + ' · ' + cap(DIA[t.getDay()]) + ' ' + t.getDate(),
+        s: resumenTemas(c) + ' · ' + cap(DIA[t.getDay()]) + ' ' + t.getDate(),
         det: ['charla', c.id],
       });
     c.ses.forEach(function (x) {
@@ -777,7 +777,7 @@ function pendientesFam() {
             'Falta casa para la charla' +
             (c.ses.length > 1 ? ' de ' + GRUPO[x.g].toLowerCase() : ''),
           s:
-            esc(c.titulo) +
+            esc(temaSesion(c, x)) +
             ' · ' +
             cap(DIA[t.getDay()]) +
             ' ' +
@@ -2186,28 +2186,7 @@ document.addEventListener('click', function (e) {
           (av.texto ? '\n' + av.texto : '');
     } else if (a.dataset.t === 'charla') {
       var ch = porId(S.data.charlas, id);
-      if (ch)
-        tx =
-          'Charla: ' +
-          ch.titulo +
-          '\n' +
-          cap(fmtDia(diaDe(ch.dia))) +
-          '\n' +
-          ch.ses
-            .map(function (x) {
-              return (
-                GRUPO[x.g] +
-                ': ' +
-                x.hora +
-                (x.casa
-                  ? ', en casa de ' + famNombre(x.casa)
-                  : x.lugar
-                    ? ', ' + x.lugar
-                    : '') +
-                (x.da ? ' · la da ' + x.da : '')
-              );
-            })
-            .join('\n');
+      if (ch) tx = textoCharla(ch);
     } else if (a.dataset.t === 'tor') {
       var to = porId(S.data.turnosOr, id);
       if (to)
@@ -2848,14 +2827,11 @@ function enviar(e, f) {
       cid = v('id'),
       cn = nid(),
       cf = Date.now();
-    if (!cc.titulo || !cc.dia) {
-      alerta('Pon el tema y el día.');
-      return;
-    }
-    if (cc.modo === 'jov' && !cc.ses[0].da) {
-      alerta(
-        'Una charla para jóvenes la tiene que llevar un adulto: escribe quién la da.',
-      );
+    const error = errorCharla(cc);
+    if (error) {
+      if (btn) btn.disabled = false;
+      f.elements[error[0]].focus();
+      alerta(error[1]);
       return;
     }
     return cambia(function (d) {
@@ -3262,6 +3238,10 @@ const {
   vCharlas,
   charlasProx,
   GRUPO,
+  temaSesion,
+  resumenTemas,
+  textoCharla,
+  errorCharla,
   formCharla,
   formTurnoOr,
   tarjetaCharla,

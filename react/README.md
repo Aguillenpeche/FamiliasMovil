@@ -19,6 +19,12 @@ Toca el campo para abrir la lista. La opción actual lleva una marca. Si hay och
 
 El componente controlado `ListBox` de `app/ListBox.tsx` recibe las opciones, el valor actual y la función `alElegir`. `ListaFormulario` mantiene la compatibilidad con los borradores y los campos condicionales de las plantillas. El diálogo `Hoja` se comparte con los ajustes de aspecto.
 
+## Charlas
+
+En **Familias → Charlas** o en **Administración → Inicio**, pulsa **Nueva charla**. Con **Hombres y mujeres por separado**, elige el día y escribe un tema en cada grupo. Cada uno conserva su hora, ponente y lugar. Con **Todos juntos** se indica un único tema. **Para jóvenes** mantiene el requisito de indicar el adulto que da la charla.
+
+Al editar una charla separada antigua, ambos campos muestran el tema que ya tenía. Puedes modificar uno y conservar el otro. La confirmación de asistencia sigue siendo por familia para el encuentro completo.
+
 ## Grupo y acceso
 
 Se mantienen las claves habituales y el mismo grupo de `Aguillenpeche/familias-datos`. Cada entrada tiene su propia sesión. La primera vez hace falta conexión para entrar y elegir familia cuando corresponda. Si el dispositivo conserva la sesión, se puede consultar la última lectura sin conexión. Para guardar cambios se necesita internet.

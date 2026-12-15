@@ -194,12 +194,26 @@ export function semillaDemo(cifraFicha, ymd, parseLocal) {
   datos.charlas = [
     {
       id: 'ch1',
-      titulo: 'La oración en familia',
+      titulo: 'Hombres · La oración en familia / Mujeres · El arte de escuchar',
       dia: dd(5),
       modo: 'sep',
       ses: [
-        { g: 'h', hora: '21:30', casa: 'fa', lugar: '', da: 'Pablo' },
-        { g: 'm', hora: '21:30', casa: '', lugar: '', da: 'Elena' },
+        {
+          g: 'h',
+          tema: 'La oración en familia',
+          hora: '21:30',
+          casa: 'fa',
+          lugar: '',
+          da: 'Pablo',
+        },
+        {
+          g: 'm',
+          tema: 'El arte de escuchar',
+          hora: '21:30',
+          casa: '',
+          lugar: '',
+          da: 'Elena',
+        },
       ],
       asis: { fb: 'si' },
       familia: null,

@@ -72,7 +72,8 @@ form.fm .sx {
 form.fm .sx legend {
   line-height: 1.4;
 }
-form.card.fm .sx > label,
+form.card.fm .sx > label + .g2,
+form.card.fm .sx > .g2 ~ label,
 form.card.fm .tx-horas > .g2 + *,
 form.card.fm .charopt > label + label,
 form.card.fm .miema {

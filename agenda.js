@@ -1,5 +1,6 @@
 import { IC } from './iconos.js';
 import { ADMIN } from './almacen.js';
+import { primeraHora, temaSesion } from './actividades.js';
 import {
   esc,
   MES,
@@ -225,7 +226,7 @@ export function crearAgenda({
         add(a.cuando.slice(0, 10), { t: 'a', x: a, h: a.cuando.slice(11, 16) });
     });
     (S.data.charlas || []).forEach(function (c) {
-      add(c.dia, { t: 'h', x: c, h: (c.ses[0] || {}).hora || '' });
+      add(c.dia, { t: 'h', x: c, h: primeraHora(c) });
     });
     (S.data.turnosOr || []).forEach(function (t) {
       fechasTurno(t).forEach(function (k) {
@@ -264,8 +265,25 @@ export function crearAgenda({
     });
     return ev;
   }
-  function filaAgenda(k, e) {
-    var t = parseLocal(k + 'T00:00');
+  function detalleAgenda(e) {
+    // Un solo encuentro en el calendario, con la hora y la casa de cada grupo.
+    if (e.t === 'h') {
+      return e.x.ses
+        .map((s) => {
+          const sitio = s.casa ? 'En casa de ' + famNombre(s.casa) : s.lugar;
+          const grupo =
+            s.g === 't' ? 'Charla conjunta' : 'Charla · ' + GRUPO[s.g];
+          const datos = [grupo, s.hora, sitio].filter(Boolean).join(' · ');
+          return (
+            '<span class="tema-agenda">' +
+            esc(temaSesion(e.x, s)) +
+            '<small>' +
+            esc(datos) +
+            '</small></span>'
+          );
+        })
+        .join('');
+    }
     var tit =
         e.t === 'c'
           ? 'Cumpleaños de ' + esc(e.x.nombre)
@@ -275,24 +293,18 @@ export function crearAgenda({
       sub =
         e.t === 'c'
           ? esc(e.x.fam) + (e.x.hijo ? ' · cumple ' + e.x.cumple : '')
-          : e.t === 'h'
-            ? 'Charla · ' +
-              e.x.ses
-                .map(function (x) {
-                  return (
-                    GRUPO[x.g] +
-                    (x.casa ? ' en casa de ' + esc(famNombre(x.casa)) : '')
-                  );
-                })
-                .join(' · ')
-            : e.t === 'o'
-              ? 'Turnos de oración' + (e.x.lugar ? ' · ' + esc(e.x.lugar) : '')
-              : e.t === 'p'
-                ? 'Plan' + (e.x.donde ? ' · ' + esc(e.x.donde) : '')
-                : e.t === 'a'
-                  ? (etiquetaAviso(e.x) || 'Aviso') +
-                    (e.x.lugar ? ' · ' + esc(e.x.lugar) : '')
-                  : 'Felicitadles y rezad por ellos';
+          : e.t === 'o'
+            ? 'Turnos de oración' + (e.x.lugar ? ' · ' + esc(e.x.lugar) : '')
+            : e.t === 'p'
+              ? 'Plan' + (e.x.donde ? ' · ' + esc(e.x.donde) : '')
+              : e.t === 'a'
+                ? (etiquetaAviso(e.x) || 'Aviso') +
+                  (e.x.lugar ? ' · ' + esc(e.x.lugar) : '')
+                : 'Felicitadles y rezad por ellos';
+    return tit + '<small>' + (e.h ? esc(e.h) + ' · ' : '') + sub + '</small>';
+  }
+  function filaAgenda(k, e) {
+    var t = parseLocal(k + 'T00:00');
     return (
       '<a class="row ag" href="#" data-a="dia" data-v="' +
       k +
@@ -303,11 +315,8 @@ export function crearAgenda({
       '</span><span class="agi ' +
       e.t +
       '"></span><span class="t">' +
-      tit +
-      '<small>' +
-      (e.h ? e.h + ' · ' : '') +
-      sub +
-      '</small></span></a>'
+      detalleAgenda(e) +
+      '</span></a>'
     );
   }
   function vAgenda() {
