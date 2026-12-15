@@ -12,7 +12,9 @@ export function crearAvisos({
   pinta,
 }) {
   /* ---------- avisos en el móvil (notificaciones) ---------- */
-  var PUSHST = get('push') || '';
+  function perfilAvisos() {
+    return INDIVIDUAL ? (ADMIN ? 'v2:admin' : 'v2:familia:' + S.fam) : '1';
+  }
   function standalone() {
     return (
       (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ||
@@ -26,7 +28,7 @@ export function crearAvisos({
     );
   }
   function estadoPush() {
-    if ((INDIVIDUAL && !ADMIN) || DEMO || !AVP) return 'nodisp';
+    if (DEMO || !AVP) return 'nodisp';
     if (esIOS() && !standalone()) return 'instalar';
     if (
       !('serviceWorker' in navigator) ||
@@ -35,7 +37,7 @@ export function crearAvisos({
     )
       return 'nosoporta';
     if (Notification.permission === 'denied') return 'denegado';
-    return PUSHST === '1' && Notification.permission === 'granted'
+    return get('push') === perfilAvisos() && Notification.permission === 'granted'
       ? 'activo'
       : 'inactivo';
   }
@@ -93,7 +95,8 @@ export function crearAvisos({
   var cumplesHecho = {};
   function asegurarCumples() {
     /* copia de los cumpleaños para las felicitaciones automáticas, cifrada para el programa de GitHub */
-    if (DEMO || !AVP || !S.data || guardando()) return;
+    // El servidor ya actualiza la copia de cumpleaños al guardar la ficha de una familia.
+    if ((INDIVIDUAL && !ADMIN) || DEMO || !AVP || !S.data || guardando()) return;
     var C = S.data.cumplesA || {},
       faltan = [];
     Object.keys(FICHAS).forEach(function (id) {
@@ -220,8 +223,7 @@ export function crearAvisos({
         });
       })
       .then(function () {
-        PUSHST = '1';
-        set('push', '1');
+        set('push', perfilAvisos());
         estado('ok');
         pinta();
         alerta('Avisos activados en este móvil.');
@@ -248,7 +250,6 @@ export function crearAvisos({
         });
       })
       .then(function () {
-        PUSHST = '';
         set('push', '');
         pinta();
         alerta('Avisos desactivados en este móvil.');
