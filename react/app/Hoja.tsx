@@ -103,6 +103,7 @@ export function Hoja({ id, titulo, cerrar, clase, children }: Propiedades) {
           cerrar();
       }}
     >
+      <span className="color-estado-dialogo" aria-hidden="true" />
       <div className="titulo-panel">
         <h2 id={id + '-titulo'}>{titulo}</h2>
         <button aria-label="Cerrar" type="button" onClick={cerrar}>

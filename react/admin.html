@@ -73,9 +73,12 @@
       /* iOS toma el color del borde de un elemento fijo. Debe permanecer
          al cambiar de cabecera. Al estar vacío, el recorte al texto evita
          pintar sobre los botones, incluso si el área segura mide cero. */
+      .color-estado-dialogo { display: none; }
       @supports (-webkit-touch-callout: none) and (-webkit-background-clip: text) {
         @media (display-mode: standalone) {
+          .color-estado-dialogo,
           #color-estado {
+            display: block;
             position: fixed;
             inset: 0 0 auto;
             height: 12px;
@@ -120,7 +123,7 @@
       }
     </style>
     <script type="module" crossorigin src="./assets/react-hjbK2sxR.js"></script>
-    <script type="module" crossorigin src="./assets/main-lnRMsPjr.js"></script>
+    <script type="module" crossorigin src="./assets/main-BXZA9bHk.js"></script>
     <link rel="preload" as="style" crossorigin href="./assets/main-C4XlJTGE.css">
   </head>
   <body class="sin-tabs" data-view="carga">
