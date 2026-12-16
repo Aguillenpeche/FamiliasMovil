@@ -29,12 +29,15 @@ export function usePreferencias() {
   useLayoutEffect(() => {
     const root = document.documentElement;
     for (const t of temas) root.classList.toggle(t.id, t === tema);
-    root.dataset.tamano = String(tam);
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', tema.color);
+    const color = document.querySelector<HTMLMetaElement>('meta[name=theme-color]');
+    if (color && color.content !== tema.color) color.content = tema.color;
     document.querySelector('meta[name=color-scheme]')?.setAttribute('content', tema.id === 'noche' ? 'dark' : 'light');
     set('tema', tema.id);
+  }, [tema]);
+  useLayoutEffect(() => {
+    document.documentElement.dataset.tamano = String(tam);
     set('letra', String(tam));
-  }, [tam, tema]);
+  }, [tam]);
   useEffect(() => {
     function instaladaAhora() {
       instalar(true);

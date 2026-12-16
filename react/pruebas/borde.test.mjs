@@ -51,3 +51,29 @@ test('El primer toque tras la descarga cubre la vuelta sin evento de foco', () =
     assert.equal(cuadros.length, 0);
   }
 });
+
+test('Cerrar una ventana interna no redimensiona la franja de estado', () => {
+  const { document, cuadros, principal, dialogo } = entorno(true);
+  for (let i = 0; i < 4; i++) document.dispatchEvent(new Event('close'));
+  assert.equal(cuadros.length, 0);
+  assert.equal(principal.style.height, undefined);
+  assert.equal(dialogo.style.height, undefined);
+  document.matches = (selector) => selector === 'input[type="file"]';
+  document.dispatchEvent(new Event('cancel'));
+  assert.equal(cuadros.length, 1);
+});
+
+test('El panel de aspecto anima solo la ventana y mantiene el color del tema', () => {
+  const leer = (nombre) => readFileSync(new URL('../app/' + nombre, import.meta.url), 'utf8');
+  const panel = leer('Hoja.tsx');
+  assert.match(panel, /d\.showModal\(\)/);
+  assert.match(panel, /d\.close\(\)/);
+  assert.doesNotMatch(panel, /theme-color|backgroundColor|barraDeEstado|requestAnimationFrame/);
+  const css = leer('familias.css');
+  assert.match(css, /dialog::backdrop,\s*\.hoja\s*\{\s*top:\s*env\(safe-area-inset-top, 0px\)/);
+  assert.match(css, /#color-estado,\s*dialog > \.color-estado-dialogo\s*\{\s*background-color: var\(--paper/);
+  const preferencias = leer('preferencias.tsx');
+  assert.match(preferencias, /color\.content !== tema\.color/);
+  assert.match(preferencias, /\}, \[tema\]\);/);
+  assert.match(preferencias, /\}, \[tam\]\);/);
+});

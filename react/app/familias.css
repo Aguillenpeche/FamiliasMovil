@@ -371,6 +371,16 @@ main {
 .fecha-movil input {
   margin: 0;
 }
+/* El fondo de la ventana se atenúa debajo del área de la hora y la batería.
+   Las dos capas fijas usan el mismo fondo, incluso con el tema Noche. */
+#color-estado,
+dialog > .color-estado-dialogo {
+  background-color: var(--paper, #fff);
+}
+dialog::backdrop,
+.hoja {
+  top: env(safe-area-inset-top, 0px);
+}
 html:has(dialog[open]) {
   overflow: hidden;
 }

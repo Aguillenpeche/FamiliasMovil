@@ -23,7 +23,8 @@ function protegerBorde() {
   window.addEventListener('pageshow', renovar);
   window.visualViewport?.addEventListener('resize', renovar);
   document.addEventListener('visibilitychange', renovar);
-  document.addEventListener('close', renovar, true);
+  // Cerrar un diálogo de la app no implica volver de Archivos. No cambiar
+  // la altura del borde al desaparecer la capa de la ventana.
   function volverDeArchivo(evento) {
     if (evento.target.matches?.('input[type="file"]')) renovar();
   }
