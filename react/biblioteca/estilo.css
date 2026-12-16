@@ -7,10 +7,10 @@ button{border:0;background:none;padding:0;min-height:44px}
 a{text-decoration:none}button:disabled{opacity:.62;cursor:default}
 button,a{transition:background .16s,color .16s}
 :focus-visible{outline:3px solid #ae6228;outline-offset:4px}
-.web{max-width:1280px;width:89%;min-height:100svh;margin:auto;padding-bottom:max(env(safe-area-inset-bottom),2rem)}
+.web{max-width:1280px;width:min(89%,100% - 2 * max(env(safe-area-inset-left),env(safe-area-inset-right)));min-height:100svh;margin:auto;padding-top:env(safe-area-inset-top);padding-bottom:max(env(safe-area-inset-bottom),2rem)}
 header,.titulo,nav,.acciones,.colaborar{display:flex;align-items:center}
-header{height:clamp(78px,11vh,106px);justify-content:space-between;border-bottom:1px solid var(--linea)}
-.marca{width:33px;max-height:48px}
+header{min-height:clamp(96px,12vh,116px);gap:.65rem;justify-content:space-between;border-bottom:1px solid var(--linea)}
+.marca{width:clamp(49px,5.25vw,59px);height:auto;flex:none}
 header span,.salir{font-size:.96rem;font-weight:700;color:var(--texto)}
 .salir:hover{color:var(--oro)}
 .inicio{display:grid;grid-template-columns:1fr 1.13fr;align-items:center;gap:6.5%;min-height:73svh;padding-block:4.5rem}
@@ -88,7 +88,7 @@ body:has(.donativo[open]){overflow:hidden}
 .coleccion{padding-top:2rem}
 }
 @media(max-width:520px){
-header{height:76px}.marca{width:28px}
+header{min-height:86px}.marca{width:44px}
 .inicio{gap:1.6rem;min-height:0;padding:1.25rem 0 0}.pueblo img{height:clamp(140px,24svh,238px)}
 h1{margin-top:.6rem}.primario{width:100%;margin-top:1.6rem}
 article{grid-template-columns:25% minmax(0,1fr);padding-block:1.65rem;gap:1.05rem}

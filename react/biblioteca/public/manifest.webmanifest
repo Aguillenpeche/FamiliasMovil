@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Biblioteca de las familias",
+  "short_name": "Biblioteca",
+  "description": "Libros en PDF y EPUB y aplicaciones para las familias del grupo.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "categories": ["books", "education"],
+  "icons": [
+    {"src": "./biblioteca-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./biblioteca-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "./biblioteca-adaptable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

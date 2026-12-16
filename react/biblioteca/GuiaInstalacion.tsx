@@ -119,7 +119,6 @@ const pasosChrome=[
 ];
 
 export function GuiaInstalacion(){
-  const [android,elegir]=useState(()=>/Android/i.test(navigator.userAgent));
   return <details className="guia" onToggle={e=>{
     const guia=e.currentTarget;
     if(e.target===guia && guia.open && guia.getBoundingClientRect().bottom>window.innerHeight){
@@ -127,17 +126,39 @@ export function GuiaInstalacion(){
     }
   }}>
     <PortadaGuia/>
-    <div className="guia-interior">
+    <PasosInstalacion/>
+  </details>;
+}
+
+export function PasosInstalacion({biblioteca=false}:{biblioteca?:boolean}){
+  const [sistema,elegir]=useState(()=>{
+    if(/Android/i.test(navigator.userAgent))return "android";
+    if(!biblioteca||/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.maxTouchPoints>1)return "ios";
+    return "pc";
+  });
+  const android=sistema==="android";
+  return <div className="guia-interior">
       <div className="guia-sistemas" role="group" aria-label="Elige tu dispositivo">
-        <button type="button" aria-pressed={!android} onClick={()=>elegir(false)}>
+        <button type="button" aria-pressed={sistema==="ios"} onClick={()=>elegir("ios")}>
           <Navegador android={false}/>iPhone y iPad
         </button>
-        <button type="button" aria-pressed={android} onClick={()=>elegir(true)}>
+        <button type="button" aria-pressed={android} onClick={()=>elegir("android")}>
           <Navegador android/>Android
         </button>
+        {biblioteca&&<button type="button" aria-pressed={sistema==="pc"} onClick={()=>elegir("pc")}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M7 21h10"/>
+          </svg>Ordenador
+        </button>}
       </div>
-      <div key={android?"android":"ios"} className="guia-instrucciones">
-        <p className="guia-previo">Pulsa <strong>«Abrir aplicación»</strong> en la ficha y sigue estos pasos en <strong>{android?"Chrome":"Safari"}</strong>.</p>
+      {sistema==="pc"?<div className="guia-pc">
+        <h3>Google Chrome</h3>
+        <p>Busca el icono de instalación en la barra de direcciones y confirma con <strong>Instalar</strong>. También puedes hacerlo desde el menú de los tres puntos.</p>
+        <h3>Safari en Mac</h3>
+        <p>Abre <strong>Archivo</strong>, selecciona <strong>Añadir al Dock</strong> y confirma con <strong>Añadir</strong>.</p>
+      </div>:<div key={sistema} className="guia-instrucciones">
+        {biblioteca?<p className="guia-previo">Con esta página abierta en <strong>{android?"Chrome":"Safari"}</strong>, sigue estos tres pasos.</p>
+        :<p className="guia-previo">Pulsa <strong>«Abrir aplicación»</strong> en la ficha y sigue estos pasos en <strong>{android?"Chrome":"Safari"}</strong>.</p>}
         <ol role="list">
           {(android?pasosChrome:pasosSafari).map(([titulo,texto],i)=>
             <li key={titulo}>
@@ -150,7 +171,6 @@ export function GuiaInstalacion(){
           <summary>¿No encuentras la opción?</summary>
           <p>{android?"Si el menú ofrece «Instalar aplicación», pulsa ahí. Si solo ves «Crear acceso directo», puedes pulsarlo y elegir «Añadir» para abrir la aplicación desde un icono de Chrome.":"En el iPhone, baja hasta el final de la lista de Compartir. Toca «Editar acciones» y pulsa el signo + junto a «Añadir a pantalla de inicio»."}</p>
         </details>
-      </div>
-    </div>
-  </details>;
+      </div>}
+    </div>;
 }

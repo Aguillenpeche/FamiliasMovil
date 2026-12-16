@@ -6,12 +6,31 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#ffffff">
-  <link rel="icon" href="./marca.svg">
+  <meta name="color-scheme" content="light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Biblioteca">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./biblioteca-180.png">
+  <link rel="icon" type="image/svg+xml" href="./marca.svg">
   <link rel="preconnect" href="https://familias-el-berrueco.pages.dev" crossorigin>
   <link rel="preload" href="../manrope.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../pueblo.svg" as="image">
   <title>Biblioteca de las familias</title>
-  <style>@font-face{font-family:Manrope;font-weight:200 800;font-display:swap;src:url("../manrope.woff2") format("woff2")}</style>
+  <style>
+    @font-face{font-family:Manrope;font-weight:200 800;font-display:swap;src:url("../manrope.woff2") format("woff2")}
+    .inicio-biblioteca{position:fixed;inset:0;display:grid;place-items:center;background:white}
+    .inicio-biblioteca a{position:absolute;top:calc(50% + 6rem);font:600 1rem system-ui;color:#193d60;animation:mostrar-reintento 0s 7s both}
+    @keyframes mostrar-reintento{from{visibility:hidden}to{visibility:visible}}
+  </style>
 </head>
-<body><div id="biblioteca"></div><script type="module" src="./inicio.tsx"></script></body>
+<body>
+  <div id="biblioteca"><div class="inicio-biblioteca">
+    <img alt="El Berrueco" width="104" height="130" src="./marca.svg">
+    <a href="./">Volver a intentar</a>
+    <noscript>Activa JavaScript para abrir la Biblioteca.</noscript>
+  </div></div>
+  <script type="module" src="./inicio.tsx"></script>
+</body>
 </html>

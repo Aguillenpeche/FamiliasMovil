@@ -5,6 +5,7 @@ import {Orden,useOrden,Temas,porTemas,temaDe,normalizar} from "./Orden";
 import "./orden.css";
 import {Portadas,usePortada} from "./portadas";
 import {Visor,descargarArchivo} from "./Visor";
+import {Instalar,instalada} from "./Instalar";
 import {GuiaInstalacion} from "./GuiaInstalacion";
 
 type Edicion={formato:string;bytes:number};
@@ -24,7 +25,8 @@ async function entrar(){
   const reto=hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(prueba))));
   sessionStorage.removeItem(llave);
   sessionStorage.setItem(temporal,prueba);
-  location.replace(new URL("../react/biblioteca.html#"+reto,location.href));
+  const acceso=instalada()?"./biblioteca.html":"../react/biblioteca.html";
+  location.replace(new URL(acceso+"#"+reto,location.href));
 }
 const ediciones=(o:Recurso)=>o.formatos??[{formato:o.formato,bytes:o.bytes}];
 const tienePDF=(o:Recurso)=>o.tipo==="libro"&&ediciones(o).some(f=>f.formato==="PDF");
@@ -121,6 +123,7 @@ function Biblioteca(){
   const ciclo=useRef(0);
   const [tema,elegirTema]=useState("");
   const {orden,cambiar,ordenar}=useOrden();
+  const [conectada,conectar]=useState(()=>navigator.onLine);
   const [apoyo,verApoyo]=useState(false);
   const token=useRef(""), reloj=useRef<number>(0),secuencia=useRef(0);
   function cerrar(msg:string){
@@ -130,6 +133,7 @@ function Biblioteca(){
     album.cerrar();leer("");cambiar("ultimos");elegirTema("");verApoyo(false);mostrar(null);esperar(false);avisar(msg);filtrar("Todo");buscar("");
   }
   async function abrir(colaborar=false){
+    if(!navigator.onLine){conectar(false);return esperar(false)}
     verApoyo(false);esperar(true);
     try{
       if(colaborar)sessionStorage.setItem(volverABizum,"1");
@@ -138,6 +142,7 @@ function Biblioteca(){
     }catch{cerrar("Abre la biblioteca en el navegador y permite guardar la sesión de esta pestaña.")}
   }
   async function actualizar(){
+    if(!navigator.onLine){esperar(false);return}
     const turno=++secuencia.current,actual=token.current;
     try{
       const res=await solicitud(actual);
@@ -162,7 +167,9 @@ function Biblioteca(){
         sessionStorage.removeItem(volverABizum);
         verApoyo(true);
       }
-    }catch{if(turno===secuencia.current)cerrar("No se pudo consultar la biblioteca. Comprueba tu conexión y vuelve a entrar.")}
+    }catch{
+      if(!navigator.onLine){esperar(false);return}
+      if(turno===secuencia.current)cerrar("No se pudo consultar la biblioteca. Comprueba tu conexión y vuelve a entrar.")}
   }
   useEffect(()=>{
     async function iniciar(){
@@ -186,8 +193,12 @@ function Biblioteca(){
     void iniciar();
     const recargar=()=>{if(!document.hidden && token.current)void actualizar()};
     const volver=(e:PageTransitionEvent)=>{if(e.persisted)location.reload()};
+    const red=()=>{conectar(navigator.onLine);if(navigator.onLine)recargar()};
+    window.addEventListener("online",red);window.addEventListener("offline",red);
     document.addEventListener("visibilitychange",recargar);window.addEventListener("pageshow",volver);
-    return ()=>{album.cerrar();document.removeEventListener("visibilitychange",recargar);window.removeEventListener("pageshow",volver);window.clearTimeout(reloj.current)};
+    return ()=>{
+      window.removeEventListener("online",red);window.removeEventListener("offline",red);
+      album.cerrar();document.removeEventListener("visibilitychange",recargar);window.removeEventListener("pageshow",volver);window.clearTimeout(reloj.current)};
   },[]);
   async function obtener(o:Recurso,parte:string,signal?:AbortSignal){
     const t=token.current;
@@ -213,16 +224,17 @@ function Biblioteca(){
   const hayApps=secciones.some(g=>g.obras.some(o=>o.tipo==="app"));
   const salir=()=>{const t=token.current;cerrar("Has salido de la biblioteca.");void solicitud(t,"",{accion:"salir"}).catch(()=>avisar("Se ha cerrado esta pestaña. Si compartes el dispositivo, sal también de Familias."))};
   return <div className={"web "+(fondo?"dentro":"fuera")}>
-    <header><img className="marca" src="./marca.svg" alt=""/>
+    <header><img className="marca" src="./marca.svg" alt="El Berrueco" width="56" height="70"/>
       {fondo?<div className="acciones">
         {fondo.bizum&&<BotonBizum abrir={()=>verApoyo(true)}/>}
         <button className="salir" onClick={salir}>Salir</button>
-      </div>:<span>Familias</span>}</header>
+      </div>:<Instalar/>}</header>
+    {!conectada&&<p role="status" className="sin-red">Sin conexión. Para acceder a la colección necesitas internet.</p>}
     {!fondo?<main className="inicio">
       <div className="saludo">
         <h1>Biblioteca de<br/>las familias<span>.</span></h1>
         <p>Libros y aplicaciones para las familias del grupo. Entra con tu cuenta habitual para acceder gratis a la colección.</p>
-        {espera?<p role="status">Comprobando el acceso…</p>:<button className="primario" onClick={()=>abrir()}>Entrar con Familias</button>}
+        {espera?<p role="status">Comprobando el acceso…</p>:<button className="primario" disabled={!conectada} onClick={()=>abrir()}>Entrar con Familias</button>}
         {aviso&&<p role="status">{aviso}</p>}
         {!espera&&<div className="apoyo">
           <BotonBizum abrir={()=>verApoyo(true)}/>
@@ -231,7 +243,7 @@ function Biblioteca(){
       </div>
       <div className="pueblo"><img src="../pueblo.svg" alt="" /></div>
     </main>:<main className="coleccion">
-      <div className="titulo"><h1>Biblioteca<span>.</span></h1>
+      <div className="titulo"><div className="titulo-app"><h1>Biblioteca<span>.</span></h1><Instalar compacto/></div>
         <input type="search" value={busca} onChange={e=>buscar(e.target.value)} placeholder="Buscar por título o tema" aria-label="Buscar en la biblioteca"/></div>
       <div className="herramientas">
       <nav aria-label="Colección">{["Todo","Libros","Aplicaciones"].map(f=><button key={f} onClick={()=>{filtrar(f);if(tema!=="*")elegirTema("")}} aria-pressed={filtro===f}>{f}</button>)}</nav>

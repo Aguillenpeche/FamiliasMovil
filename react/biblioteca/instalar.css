@@ -1,0 +1,53 @@
+.instalar{
+  display:inline-flex;align-items:center;justify-content:center;gap:.55rem;border-radius:.77rem;
+  padding:.63rem .95rem;font-weight:760;font-size:.95rem;line-height:1.28;
+  background:#edf3f8;color:#193d60
+}
+.instalar:hover{background:#dce7f1}
+.instalar svg{flex:none}
+.titulo-app{flex:1;display:flex;align-items:center;gap:clamp(.65rem,2.4vw,2rem);flex-wrap:wrap}
+.titulo-app .instalar{padding:.52rem .76rem;gap:.38rem}
+.sin-red{padding:.78rem 1rem;margin-top:1rem;background:#fff3dc;color:#633f12;border-radius:.65rem}
+body:has(.instalacion[open]){overflow:hidden}
+.instalacion{
+  width:min(62rem,94vw);max-width:100%;margin:auto;border:0;border-radius:1.15rem;
+  background:white;color:var(--azul);padding:0;box-shadow:0 12px 52px #0e233533;
+  max-height:calc(94dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));overscroll-behavior:contain
+}
+.instalacion::backdrop{background:#10263e96}
+.instalacion .guia{margin:0;box-shadow:none}
+.instalacion .guia-interior{padding-top:1.25rem}
+.instalar-cab{
+  position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:.85rem;
+  padding:.9rem clamp(.8rem,2vw,1.8rem);border-bottom:1px solid var(--linea);background:white
+}
+.instalar-cab img{border-radius:22%;box-shadow:0 1px 5px #13253130}
+.instalar-cab h2{margin:0;font-size:clamp(1.13rem,4vw,1.6rem);letter-spacing:-.04em;line-height:1.15}
+.instalar-cab button{margin-left:auto;display:grid;place-items:center;min-width:44px;border-radius:50%;background:#eef3f8}
+.instalar-cab button:focus-visible{outline-offset:0}
+.instalacion .guia-sistemas{width:min(32rem,100%)}
+.guia-pc{margin:auto;max-width:34rem}
+.guia-pc p{color:var(--texto)}
+@media(max-width:850px){
+  .titulo-app{flex:1 0 100%;justify-content:space-between}
+  .titulo-app h1{margin-top:0}
+  .instalacion{max-width:42rem}
+}
+@media(max-width:520px){
+  .titulo-app .instalar{font-size:.865rem;padding:.54rem .64rem}
+  .titulo-app .instalar svg{width:17px}
+  .instalar-cab{padding:.68rem;gap:.66rem}
+  .instalar-cab img{width:45px;height:45px}
+  .instalacion .guia-interior{padding-top:.95rem}
+  .instalacion .guia-sistemas button{flex-direction:column;gap:.25rem;font-size:.82rem}
+  .instalacion .guia-previo{margin:1rem auto 1.15rem}
+  .instalacion .guia-instrucciones li p{line-height:1.44}
+  .guia-pc{padding-bottom:1rem}
+}
+@media(max-width:374px){
+  .titulo-app .instalar{flex-direction:column;gap:0;font-size:.72rem;padding:.33rem .54rem}
+  .titulo-app h1{font-size:clamp(2.35rem,13vw,2.8rem)}
+  .acciones{gap:.52rem}
+  .acciones .salir{padding-left:.6rem}
+}
+@media(prefers-reduced-motion:no-preference){.instalacion[open]{animation:abrir-apoyo .18s ease-out}}

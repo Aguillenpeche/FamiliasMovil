@@ -1,3 +1,4 @@
+import { accesoBiblioteca } from "./acceso-biblioteca.mjs";
 // GitHub Pages sirve gh-pages directamente.
 import { incluirEstilos } from './estilos-biblioteca.mjs';
 import { copyFileSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs';
@@ -29,3 +30,4 @@ for (const file of readdirSync('assets')) {
 // Ruta de acceso a la tienda disponible incluso antes de actualizar la PWA.
 copyFileSync('dist/index.html', 'tienda.html');
 incluirEstilos('dist/index.html', 'biblioteca.html');
+accesoBiblioteca();
