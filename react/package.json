@@ -11,7 +11,8 @@
     "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
     "test": "npm run build && node --test ../pruebas.mjs pruebas/*.test.mjs",
     "preview": "vite preview",
-    "publicar": "npm test && node scripts/publicar.mjs"
+    "publicar": "npm test && node scripts/publicar.mjs",
+    "biblioteca": "tsc --noEmit && node scripts/biblioteca.mjs"
   },
   "dependencies": {
     "react": "19.3.1",
