@@ -24,3 +24,6 @@ for (const file of readdirSync('assets')) {
   )
     unlinkSync('assets/' + file);
 }
+
+// Ruta de acceso a la tienda disponible incluso antes de actualizar la PWA.
+copyFileSync('dist/index.html', 'tienda.html');

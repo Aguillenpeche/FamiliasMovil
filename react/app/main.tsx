@@ -1,3 +1,4 @@
+import { accesoTienda } from './Tienda';
 import './borde-ios.js';
 import { vigilarActualizaciones } from './actualizaciones.js';
 import '../../base.css';
@@ -44,7 +45,7 @@ function presentar(m: Pantalla) {
     alMostrar(document.body.dataset.view, anterior);
   }
 }
-if (import.meta.env.PROD && !DEMO && navigator.serviceWorker && window.isSecureContext) {
+if (import.meta.env.PROD && !DEMO && !accesoTienda && navigator.serviceWorker && window.isSecureContext) {
   // Preparar únicamente las dos orientaciones del dispositivo, también al actualizar.
   if (apple) {
     const prepararInicio = () => {

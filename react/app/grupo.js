@@ -423,6 +423,7 @@ var TIT = {
 };
 
 /* ---------- pintar ---------- */
+const desdeTienda = INDIVIDUAL && !ADMIN && location.pathname.endsWith('/tienda.html');
 let main, publicar;
 let version = 0;
 function famNombre(id) {
@@ -462,8 +463,8 @@ function pinta() {
     moderar: vModerar,
     ajustes: vAjustes,
   };
-  const html = inside ? (S.det ? vDet() : (sections[S.vista] || vTablon)()) : '';
-  if (inside) {
+  const html = inside && !desdeTienda ? (S.det ? vDet() : (sections[S.vista] || vTablon)()) : '';
+  if (inside && !desdeTienda) {
     iniciaVisto();
     if (!ADMIN && ['tablon', 'oracion', 'planes'].includes(S.vista)) marcarVisto(S.vista);
   }
@@ -3149,6 +3150,7 @@ export async function iniciar(render) {
   );
   S.colModo = get('colmodo') || 'todos';
   function sinGlobo() {
+    if (desdeTienda) return;
     try {
       if (navigator.clearAppBadge) navigator.clearAppBadge().catch(function () {});
     } catch (e) {}
@@ -3170,6 +3172,7 @@ export async function iniciar(render) {
   cargar();
   pinta();
   estado('');
+  if (desdeTienda) return;
   setInterval(refrescar, 45000);
   (function () {
     var y0 = null,

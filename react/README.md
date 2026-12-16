@@ -69,3 +69,7 @@ En **Administración → Ajustes → Copias de seguridad** se consultan las fech
 **Crear copia ahora** guarda una copia cifrada en el dispositivo. **Descargar copia** y **Abrir archivo** permiten llevarla a otro dispositivo con acceso al mismo grupo. Las copias nuevas usan una clave estable del servidor, independiente de la sesión. Para recuperar un archivo anterior se pide la antigua clave de Administración en el dispositivo. Conserva el acceso histórico cifrado y una copia verificada durante la transición. Se guardan 12 manuales y 3 previas a restaurar. Al borrar los datos del navegador puedes perder el historial local.
 
 La restauración afecta a todo el grupo y requiere conexión y confirmación. Si hay cambios simultáneos, no se puede descifrar una ficha o falla la copia previa, la restauración se cancela. Para deshacerla, restaura la entrada **Antes de restaurar**. En la demostración todas las operaciones se hacen en local con datos ficticios.
+
+## Tienda
+
+En **Mi familia → Tienda** se abre El Berrueco con la cuenta del grupo. Si ese navegador aún no tiene sesión, pide la contraseña habitual en Familias. La tienda solo recibe un pase de 90 segundos de un único uso, vinculado a la pestaña que inició el acceso. Ni la clave ni el permiso de lectura del grupo se envían a la tienda. Las demostraciones y Administración quedan fuera de este acceso.

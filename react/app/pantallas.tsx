@@ -1,3 +1,4 @@
+import { AbrirTienda, EnlaceTienda, accesoTienda } from './Tienda';
 import { normalizar } from './opciones.js';
 import { useState, useRef, type FormEvent, type ReactNode } from 'react';
 import { Claves, MiContrasena } from './Claves';
@@ -137,8 +138,8 @@ function Acceso({ instalar }: { instalar: ReactNode }) {
       <div className="portico">
         <div className="panorama" aria-hidden="true" />
         <div className="interior">
-          <p className="rotulo">{ADMIN ? 'Administración' : 'Acceso al grupo'}</p>
-          <h1 id="saludo">{ADMIN ? 'Panel del grupo' : 'Bienvenidos'}</h1>
+          <p className="rotulo">{ADMIN ? 'Administración' : accesoTienda ? 'Tienda de Familias' : 'Acceso al grupo'}</p>
+          <h1 id="saludo">{ADMIN ? 'Panel del grupo' : accesoTienda ? 'El Berrueco' : 'Bienvenidos'}</h1>
           <form data-f="entrar" autoComplete="off" onSubmit={enviar} aria-busy={ocupado}>
             <label htmlFor="clave">{ADMIN ? 'Contraseña de Administración' : INDIVIDUAL ? 'Contraseña de tu familia' : 'Clave del grupo'}</label>
             <div className="campo-clave">
@@ -371,6 +372,7 @@ export function Aplicacion({
   contenido: ReactNode;
 }) {
   const { mostrar, boton, modal } = usePreferencias();
+  if (accesoTienda && m.inside) return <main id="contenido"><AbrirTienda /></main>;
   return (
     <>
       <AspectoPagina.Provider value={mostrar}>
@@ -404,6 +406,7 @@ export function Aplicacion({
         {m.view === 'cargando' && <Cargando error={m.error} />}
         {m.view === 'elegir' && <Elegir m={m} />}
         {m.view === 'tablon' && !formulario && <Portada m={m} />}
+        {m.inside && m.view === 'familia' && !formulario && <EnlaceTienda />}
         {INDIVIDUAL && m.inside && !formulario && m.view === (ADMIN ? 'ajustes' : 'familia') && <MiContrasena />}
         {INDIVIDUAL && ['familias','ajustes'].includes(m.view) && ADMIN && m.inside && !formulario && <Claves familias={m.families} />}
         {m.view === 'ajustes' && ADMIN && m.inside && !formulario && <CopiasDelGrupo />}
