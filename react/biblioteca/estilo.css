@@ -8,7 +8,7 @@ a{text-decoration:none}button:disabled{opacity:.62;cursor:default}
 button,a{transition:background .16s,color .16s}
 :focus-visible{outline:3px solid #ae6228;outline-offset:4px}
 .web{max-width:1280px;width:89%;min-height:100svh;margin:auto;padding-bottom:max(env(safe-area-inset-bottom),2rem)}
-header,.titulo,nav,.colaborar div{display:flex;align-items:center}
+header,.titulo,nav,.acciones,.colaborar{display:flex;align-items:center}
 header{height:clamp(78px,11vh,106px);justify-content:space-between;border-bottom:1px solid var(--linea)}
 .marca{width:33px;max-height:48px}
 header span,.salir{font-size:.96rem;font-weight:700;color:var(--texto)}
@@ -44,9 +44,44 @@ article h2{line-height:1.23;letter-spacing:-.035em;font-weight:800;margin-top:.3
 details{border-bottom:1px solid var(--linea);padding:1rem 0}
 details p{max-width:48rem}
 summary{font-size:1.02rem;line-height:1.5;padding:.54rem 0;font-weight:750}
-.colaborar div{gap:1.45rem;flex-wrap:wrap}
-.colaborar strong{font-size:1.25rem;user-select:all;letter-spacing:.03em}
-.colaborar button{text-decoration:underline;text-underline-offset:.2em;color:var(--azul)}
+/* Donativos. El logotipo se sirve con la propia biblioteca. */
+.acciones{gap:clamp(.8rem,3vw,2rem)}
+.apoyo{border-top:1px solid var(--linea);margin-top:1.75rem;padding-top:.85rem;max-width:28rem}
+.apoyo p{text-wrap:balance;max-width:27em;margin:.25rem 0 0;color:var(--texto);font-size:.98rem;line-height:1.5}
+.bizum{display:block;width:6.25rem;height:auto;flex:none}
+.colaborar{gap:.52rem;color:var(--azul);font-weight:750;line-height:1.3;text-align:left;border-radius:.5rem}
+.colaborar:hover{color:var(--oro)}
+.colaborar .bizum{width:5.25rem}
+.acciones .colaborar{font-size:.95rem}
+.acciones .colaborar .bizum{width:4.7rem}
+.acciones .salir{padding-left:clamp(.8rem,3vw,2rem);border-left:1px solid var(--linea)}
+body:has(.donativo[open]){overflow:hidden}
+.donativo{width:min(26rem,92vw);max-width:92vw;max-height:calc(100dvh - 2rem);padding:0;border:0;border-radius:1.3rem;background:#fff;color:inherit;box-shadow:0 12px 52px #0e233533;overscroll-behavior:contain}
+.donativo::backdrop{background:#10263e70}
+.contenido-apoyo{position:relative;padding:2rem clamp(1.2rem,5vw,2.1rem);text-align:center}
+.cerrar-apoyo{display:grid;place-items:center;position:absolute;top:.55rem;right:.55rem;width:44px;border-radius:50%;color:var(--texto)}
+.cerrar-apoyo:focus-visible{outline-offset:-3px}
+.cerrar-apoyo:hover{background:#eef3f8}
+.donativo .bizum{width:7.25rem;margin:0 auto 1.25rem}
+.donativo h2{font-size:clamp(1.42rem,5.5vw,1.75rem);letter-spacing:-.04em;line-height:1.18}
+.donativo p{margin-top:.9rem;color:var(--texto);line-height:1.55;text-wrap:pretty}
+.donativo .telefono{display:block;margin:1.1rem auto 0;font-size:clamp(1.5rem,7.2vw,2rem);letter-spacing:.045em;font-weight:800;font-variant-numeric:tabular-nums;-webkit-user-select:all;user-select:all}
+.donativo .primario{display:flex;width:100%;margin-top:1.25rem;align-items:center;justify-content:center;gap:.56rem}
+.estado-copia{font-size:.94rem;color:var(--azul);font-weight:700}
+.estado-copia:not(:empty){margin-top:.75rem}
+@media (max-width:360px){
+  .acciones .colaborar{gap:.35rem;font-size:.88rem}
+  .acciones .colaborar .bizum{width:4rem}
+}
+@media (max-width:520px){
+  .apoyo{margin-top:1.35rem;text-align:center;padding-top:.7rem}
+  .apoyo .colaborar{margin:auto;justify-content:center}
+  .apoyo p{margin:0 auto;max-width:22em}
+}
+@media (prefers-reduced-motion:no-preference){
+  .donativo[open]{animation:abrir-apoyo .18s ease-out}
+  @keyframes abrir-apoyo{from{opacity:0;transform:translateY(5px)}}
+}
 @media(max-width:850px){
 .web{max-width:660px}
 .inicio{display:flex;flex-direction:column-reverse;justify-content:center;align-items:stretch;gap:2.2rem;padding-block:2rem}

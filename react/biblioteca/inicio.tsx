@@ -30,28 +30,80 @@ function Cubierta({o,obtener}:{o:Recurso;obtener:(o:Recurso,parte:string)=>Promi
   const foto=src||(!o.portada && o.icono?"./iconos/"+o.icono+".png":"");
   return foto?<img className="foto" src={foto} alt=""/>:<div className="foto inicial" aria-hidden>{o.titulo.slice(0,1)}</div>;
 }
-function Colaborar({numero}:{numero:string}){
-  const [texto,cambiar]=useState("Copiar número");
-  return <details className="colaborar"><summary>Colaborar por Bizum</summary>
-    <p>Todos los libros y aplicaciones son gratuitos. Si te apetece apoyar nuevos proyectos, puedes enviar una aportación voluntaria por Bizum.</p>
-    <div><strong>{numero.match(/.{1,3}/g)?.join(" ")}</strong>
-      <button onClick={async()=>{try{await navigator.clipboard.writeText(numero);cambiar("Número copiado")}catch{cambiar("Selecciona el número para copiarlo")}}}>{texto}</button>
+const volverABizum=llave+".colaborar";
+function LogoBizum(){
+  return <img className="bizum" src="./bizum.svg" width="100" height="30" alt="Bizum"/>;
+}
+function BotonBizum({abrir}:{abrir:()=>void}){
+  return <button className="colaborar" type="button" aria-haspopup="dialog" onClick={abrir}>
+    Colaborar con <LogoBizum/>
+  </button>;
+}
+function Donativo({numero,entrar,cerrar}:{numero?:string;entrar:()=>void;cerrar:()=>void}){
+  const ventana=useRef<HTMLDialogElement>(null);
+  const telefono=useRef<HTMLElement>(null);
+  const [mensaje,informar]=useState("");
+  useEffect(()=>{
+    const dialogo=ventana.current!;
+    dialogo.showModal();
+    return ()=>dialogo.close();
+  },[]);
+  async function copiar(){
+    if(!numero)return;
+    try{
+      await navigator.clipboard.writeText(numero);
+      informar("Número copiado");
+    }catch{
+      const seleccion=window.getSelection();
+      if(seleccion && telefono.current){
+        seleccion.removeAllRanges();
+        seleccion.selectAllChildren(telefono.current);
+      }
+      informar("Mantén pulsado el número y elige «Copiar».");
+    }
+  }
+  return <dialog className="donativo" ref={ventana} aria-labelledby="apoyo-titulo" onClose={cerrar}
+    onClick={e=>{if(e.target===e.currentTarget)ventana.current?.close()}}>
+    <div className="contenido-apoyo">
+      <button className="cerrar-apoyo" type="button" aria-label="Cerrar" onClick={()=>ventana.current?.close()}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg>
+      </button>
+      <LogoBizum/>
+      <h2 id="apoyo-titulo">Apoya nuevos proyectos</h2>
+      <p>Con tu ayuda podemos seguir ofreciendo libros y aplicaciones gratis a las familias.</p>
+      {numero===undefined ? <>
+        <p>Entra con tu cuenta de Familias para ver el número de Bizum.</p>
+        <button className="primario" type="button" onClick={entrar}>Entrar con Familias</button>
+      </> : numero ? <>
+        <p>Desde la app de tu banco, envía la cantidad que quieras a este móvil.</p>
+        <strong className="telefono" ref={telefono}>{numero.match(/.{3}/g)?.join(" ")}</strong>
+        <button className="primario" type="button" onClick={copiar}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copiar número
+        </button>
+        <div className="estado-copia" role="status">{mensaje}</div>
+      </> : <p>Las aportaciones están desactivadas en este momento.</p>}
     </div>
-  </details>;
+  </dialog>;
 }
 function Biblioteca(){
   const [fondo,mostrar]=useState<Fondo|null>(null),[espera,esperar]=useState(true),[aviso,avisar]=useState("");
   const [filtro,filtrar]=useState("Todo"),[busca,buscar]=useState(""),[descarga,descargar]=useState("");
+  const [apoyo,verApoyo]=useState(false);
   const token=useRef(""), reloj=useRef<number>(0),secuencia=useRef(0);
   function cerrar(msg:string){
     ++secuencia.current;
     window.clearTimeout(reloj.current);token.current="";
-    try{sessionStorage.removeItem(llave);sessionStorage.removeItem(temporal)}catch{}
-    mostrar(null);esperar(false);avisar(msg);filtrar("Todo");buscar("");
+    try{sessionStorage.removeItem(llave);sessionStorage.removeItem(temporal);sessionStorage.removeItem(volverABizum)}catch{}
+    verApoyo(false);mostrar(null);esperar(false);avisar(msg);filtrar("Todo");buscar("");
   }
-  async function abrir(){
-    esperar(true);
-    try{await entrar()}catch{cerrar("Abre la biblioteca en el navegador y permite guardar la sesión de esta pestaña.")}
+  async function abrir(colaborar=false){
+    verApoyo(false);esperar(true);
+    try{
+      if(colaborar)sessionStorage.setItem(volverABizum,"1");
+      else sessionStorage.removeItem(volverABizum);
+      await entrar();
+    }catch{cerrar("Abre la biblioteca en el navegador y permite guardar la sesión de esta pestaña.")}
   }
   async function actualizar(){
     const turno=++secuencia.current,actual=token.current;
@@ -67,7 +119,13 @@ function Biblioteca(){
       if(plazo<=0)return cerrar("Tu sesión ha caducado.");
       window.clearTimeout(reloj.current);
       reloj.current=window.setTimeout(()=>cerrar("Tu sesión ha terminado."),Math.min(plazo,2147483647));
-      mostrar(lista);esperar(false);avisar("");
+      // El móvil procede de la sesión y no se incluye en el código público ni en el almacenamiento web.
+      const bizum=typeof lista.bizum==="string" && /^[67]\d{8}$/.test(lista.bizum)?lista.bizum:"";
+      mostrar({...lista,bizum});esperar(false);avisar("");
+      if(sessionStorage.getItem(volverABizum)){
+        sessionStorage.removeItem(volverABizum);
+        verApoyo(true);
+      }
     }catch{if(turno===secuencia.current)cerrar("No se pudo consultar la biblioteca. Comprueba tu conexión y vuelve a entrar.")}
   }
   useEffect(()=>{
@@ -120,13 +178,20 @@ function Biblioteca(){
   const salir=()=>{const t=token.current;cerrar("Has salido de la biblioteca.");void solicitud(t,"",{accion:"salir"}).catch(()=>avisar("Se ha cerrado esta pestaña. Si compartes el dispositivo, sal también de Familias."))};
   return <div className={"web "+(fondo?"dentro":"fuera")}>
     <header><img className="marca" src="./marca.svg" alt=""/>
-      {fondo?<button className="salir" onClick={salir}>Salir</button>:<span>Familias</span>}</header>
+      {fondo?<div className="acciones">
+        {fondo.bizum&&<BotonBizum abrir={()=>verApoyo(true)}/>}
+        <button className="salir" onClick={salir}>Salir</button>
+      </div>:<span>Familias</span>}</header>
     {!fondo?<main className="inicio">
       <div className="saludo">
         <h1>Biblioteca de<br/>las familias<span>.</span></h1>
         <p>Libros y aplicaciones para las familias del grupo. Entra con tu cuenta habitual para acceder gratis a la colección.</p>
-        {espera?<p role="status">Comprobando el acceso…</p>:<button className="primario" onClick={abrir}>Entrar con Familias</button>}
+        {espera?<p role="status">Comprobando el acceso…</p>:<button className="primario" onClick={()=>abrir()}>Entrar con Familias</button>}
         {aviso&&<p role="status">{aviso}</p>}
+        {!espera&&<div className="apoyo">
+          <BotonBizum abrir={()=>verApoyo(true)}/>
+          <p>Tu donativo nos ayuda a seguir creando libros y aplicaciones para las familias.</p>
+        </div>}
       </div>
       <div className="pueblo"><img src="../pueblo.svg" alt="" /></div>
     </main>:<main className="coleccion">
@@ -145,8 +210,8 @@ function Biblioteca(){
       {lista.some(o=>o.tipo==="app")&&<details><summary>Cómo instalar una aplicación en el móvil</summary>
         <p>Abre la aplicación que quieras instalar. En iPhone o iPad, usa Safari, pulsa Compartir y elige «Añadir a pantalla de inicio». En Android, abre el menú de Chrome y elige «Instalar aplicación» o «Añadir a pantalla de inicio».</p>
       </details>}
-      {fondo.bizum&&<Colaborar numero={fondo.bizum}/>}
     </main>}
+    {apoyo&&<Donativo key={fondo?.bizum} numero={fondo?.bizum} entrar={()=>abrir(true)} cerrar={()=>verApoyo(false)}/>}
   </div>;
 }
 createRoot(document.getElementById("biblioteca")!).render(<Biblioteca/>);
