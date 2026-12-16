@@ -26,7 +26,7 @@ export function AbrirTienda() {
   }, []);
   return (
     <section className="empty" aria-live="polite">
-      <h1>El Berrueco</h1>
+      {!esBiblioteca && <h1>El Berrueco</h1>}
       {error ? <><p role="alert">{error}</p><a className="btn" href={tienda+'#entrar'}>Reintentar</a></>
         : <p>{esBiblioteca ? 'Abriendo la biblioteca…' : 'Abriendo la tienda…'}</p>}
       <p><a href="./">Volver a Familias</a></p>

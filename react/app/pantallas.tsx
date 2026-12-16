@@ -139,7 +139,7 @@ function Acceso({ instalar }: { instalar: ReactNode }) {
         <div className="panorama" aria-hidden="true" />
         <div className="interior">
           <p className="rotulo">{ADMIN ? 'Administración' : esBiblioteca ? 'Biblioteca de Familias' : accesoTienda ? 'Tienda de Familias' : 'Acceso al grupo'}</p>
-          <h1 id="saludo">{ADMIN ? 'Panel del grupo' : accesoTienda ? 'El Berrueco' : 'Bienvenidos'}</h1>
+          <h1 id="saludo">{ADMIN ? 'Panel del grupo' : accesoTienda && !esBiblioteca ? 'El Berrueco' : 'Bienvenidos'}</h1>
           <form data-f="entrar" autoComplete="off" onSubmit={enviar} aria-busy={ocupado}>
             <label htmlFor="clave">{ADMIN ? 'Contraseña de Administración' : INDIVIDUAL ? 'Contraseña de tu familia' : 'Clave del grupo'}</label>
             <div className="campo-clave">
