@@ -208,3 +208,84 @@ test('Para jóvenes se conserva una sola respuesta familiar', () => {
   assert.deepEqual(c.asis, { f1: 'si' });
   assert.match(a.tarjetaCharla(c), /Vamos.*No podemos/);
 });
+
+const { editarCharla } = await import('../../actividades.js');
+
+function individual(g, datos = {}) {
+  return {
+    ...leer({
+      modo: g, h_tema: 'Confianza', m_tema: 'Amistad',
+      h_dia: dia(4), m_dia: dia(6), h_hora: '20:00', m_hora: '19:30',
+      h_casa: 'f1', m_casa: '_', m_lugar: 'Salón', ...datos,
+    }),
+    id: 'solo-' + g, familia: 'f1', asis: {},
+  };
+}
+test('El formulario ofrece dos publicaciones independientes además de las modalidades previas', () => {
+  const html = a.formCharla();
+  for (const tipo of ['Solo hombres', 'Solo mujeres', 'Hombres y mujeres por separado', 'Todos juntos', 'Para jóvenes'])
+    assert.ok(html.includes('>' + tipo + '</option>'));
+  const doble = { ...dosDias(), familia: 'f1' };
+  S.fam = 'f1';
+  for (const vista of charlasPorDia(doble))
+    assert.match(a.tarjetaCharla(vista), /Editar ambas.*Borrar ambas/);
+  assert.doesNotMatch(a.formCharla(doble), /Solo hombres|Solo mujeres/);
+});
+
+for (const [g, otro, grupo, tema, ajeno, dias] of [
+  ['h', 'm', 'Hombres', 'Confianza', 'Amistad', 4],
+  ['m', 'h', 'Mujeres', 'Amistad', 'Confianza', 6],
+]) {
+  test(grupo + ' puede publicar sin los datos del otro grupo y editarlos por separado', () => {
+    const c = individual(g);
+    S.fam = 'f1';
+    S.data.charlas = [c];
+    assert.equal(a.errorCharla(c), null);
+    assert.deepEqual(c.ses.map((x) => x.g), [g]);
+    assert.equal(c.dia, dia(dias));
+    assert.equal(c.titulo, tema);
+    assert.ok(!JSON.stringify(c).includes(ajeno));
+    const sinOtroGrupo = individual(g, { [otro + '_tema']: '', [otro + '_dia']: '' });
+    assert.deepEqual(sinOtroGrupo, c);
+    for (const campo of [g + '_tema', g + '_dia'])
+      assert.equal(a.errorCharla(individual(g, { [campo]: ' ' }))[0], campo);
+    const form = a.formCharla(c);
+    assert.ok(form.includes('name="modo" value="' + g + '"'));
+    assert.ok(form.includes('name="' + g + '_tema"'));
+    assert.ok(!form.includes('name="' + otro + '_'));
+    const vista = a.tarjetaCharla(c);
+    assert.match(vista, />Editar<.*>Borrar</);
+    assert.ok(!vista.includes('data-k="' + otro + '"'));
+    assert.ok(a.textoCharla(c).startsWith('Charla de ' + grupo.toLowerCase() + ' · ' + tema));
+    assert.ok(!a.textoCharla(c).includes(ajeno));
+    assert.deepEqual(Object.keys(agenda.eventosAgenda()), [c.dia]);
+    assert.deepEqual(a.pendientesCharlas().map((p) => p.t), [grupo + ' · ¿Vas a la charla?']);
+    assert.equal(responderCharla(c, 'f1', otro, c.dia, 'si'), false);
+    assert.ok(responderCharla(c, 'f1', g, c.dia, 'si'));
+    assert.deepEqual(a.pendientesCharlas(), []);
+    assert.deepEqual(c.asis, { f1: { [g]: 'si' } });
+    const copia = structuredClone(c);
+    assert.equal(editarCharla(c, individual(otro)), false);
+    assert.equal(editarCharla(c, dosDias()), false);
+    assert.deepEqual(c, copia);
+    assert.ok(editarCharla(c, individual(g, { [g + '_dia']: dia(7) })));
+    assert.equal(c.dia, dia(7));
+    assert.deepEqual(c.asis, copia.asis);
+  });
+}
+test('La otra charla puede añadirse más tarde, incluso para el mismo día, sin unir respuestas', () => {
+  const m = individual('m');
+  S.fam = 'f1';
+  S.data.charlas = [m];
+  assert.ok(responderCharla(m, 'f1', 'm', m.dia, 'no'));
+  const original = structuredClone(m);
+  const h = individual('h', { h_dia: m.dia });
+  S.data.charlas.push(h);
+  assert.deepEqual(agenda.eventosAgenda()[m.dia].map((e) => e.x.id), [m.id, h.id]);
+  assert.deepEqual(a.pendientesCharlas().map((p) => p.det[1]), [h.id]);
+  assert.ok(responderCharla(h, 'f1', 'h', h.dia, 'si'));
+  assert.ok(editarCharla(h, individual('h', { h_tema: 'Nuevo tema' })));
+  assert.deepEqual(m, original);
+  assert.deepEqual(h.asis, { f1: { h: 'si' } });
+  assert.deepEqual(a.pendientesCharlas(), []);
+});

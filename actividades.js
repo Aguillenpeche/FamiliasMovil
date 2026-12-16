@@ -15,6 +15,21 @@ import {
 
 const GRUPO = { h: 'Hombres', m: 'Mujeres', t: 'Todos', j: 'Jóvenes' };
 
+// Una convocatoria individual es un registro completo con su propia fecha y autor.
+// Las vistas por día de una convocatoria doble siguen editando el original.
+function grupoIndividual(c) {
+  if (c.modo !== 'sep' || c.ses?.length !== 1 || c.doble) return '';
+  const { g } = c.ses[0];
+  return g === 'h' || g === 'm' ? g : '';
+}
+
+export function editarCharla(actual, cambios) {
+  if (!actual || grupoIndividual(actual) !== grupoIndividual(cambios)) return false;
+  const { titulo, dia, modo, ses } = cambios;
+  Object.assign(actual, { titulo, dia, modo, ses, mod: Date.now() });
+  return true;
+}
+
 // Las charlas antiguas solo guardaban titulo. Se consultan sin migrar el grupo.
 export function temaSesion(c, x) {
   return (c.modo === 'sep' && x.tema) || c.titulo || '';
@@ -52,7 +67,7 @@ export function charlasPorDia(c) {
   if (dias.length === 1 && dias[0] === c.dia) return [c];
   return dias.map((dia) => {
     const ses = c.ses.filter((x) => diaSesion(c, x) === dia);
-    return { ...c, dia, ses, titulo: ses.length === 1 ? temaSesion(c, ses[0]) : c.titulo };
+    return { ...c, dia, ses, doble: c.ses.length === 2, titulo: ses.length === 1 ? temaSesion(c, ses[0]) : c.titulo };
   });
 }
 function destinatarios(x) {
@@ -75,7 +90,7 @@ export function responderCharla(c, familia, g, dia, valor) {
     return true;
   }
   const respuestas = {};
-  for (const k of ['h', 'm']) {
+  for (const k of c.ses.flatMap(destinatarios)) {
     const v = k === g ? valor : respuestaCharla(c, familia, k);
     if (v) respuestas[k] = v;
   }
@@ -384,15 +399,19 @@ export function crearActividades({
     );
   }
   function textoCharla(c) {
-    const separados = c.modo === 'sep';
-    const partes = [separados ? 'Charlas por separado' : 'Charla · ' + c.titulo];
+    const separados = c.modo === 'sep' && c.ses.length > 1;
+    const individual = c.modo === 'sep' && !separados;
+    const titulo = individual
+      ? 'Charla de ' + GRUPO[c.ses[0].g].toLowerCase() + ' · ' + temaSesion(c, c.ses[0])
+      : separados ? 'Charlas por separado' : 'Charla · ' + c.titulo;
+    const partes = [titulo];
     for (const charla of charlasPorDia(c)) {
       partes.push(fmtDia(diaDe(charla.dia)));
       for (const s of charla.ses) {
         const tema = separados ? ' · ' + temaSesion(c, s) : '';
         const sitio = s.casa ? 'en casa de ' + famNombre(s.casa) : s.lugar;
         partes.push(
-          GRUPO[s.g] + tema + ' · ' + s.hora +
+          (individual ? '' : GRUPO[s.g] + tema + ' · ') + s.hora +
           (sitio ? ', ' + sitio : '') + (s.da ? ' · La da ' + s.da : ''),
         );
       }
@@ -501,9 +520,9 @@ export function crearActividades({
         id + '" data-d="' + c.dia + '">' + IC.share + 'Compartir</button></div>';
     if (ADMIN || (S.fam && c.familia === S.fam))
       h += '<div class="acts own"><button data-a="form" data-v="charla:' +
-        id + '">' + (una ? 'Editar ambas' : 'Editar') +
+        id + '">' + (c.doble ? 'Editar ambas' : 'Editar') +
         '</button><button class="danger" data-a="ch-borrar" data-id="' +
-        id + '">' + (una ? 'Borrar ambas' : 'Borrar') + '</button></div>';
+        id + '">' + (c.doble ? 'Borrar ambas' : 'Borrar') + '</button></div>';
     return h + '</article>';
   }
   function selCasa(pre, x) {
@@ -541,7 +560,7 @@ export function crearActividades({
       : 'Tema de la charla de ' + tit.toLowerCase();
     return (
       '<fieldset class="sx ' +
-      (unica ? 'sx-uni' : 'sx-sep') +
+      (unica ? 'sx-uni' : 'sx-sep sx-' + pre) +
       '"><legend>' +
       tit +
       '</legend><label>Tema<input name="' +
@@ -572,37 +591,37 @@ export function crearActividades({
   function formCharla(ed) {
     const x = ed || { modo: 'sep', ses: [] };
     const sesiones = x.ses || [];
-    const hombres = sesiones.find((s) => s.g === 'h') || {};
-    const mujeres = sesiones.find((s) => s.g === 'm') || {};
+    const solo = grupoIndividual(x);
+    const opciones = [
+      ['h', 'Solo hombres'],
+      ['m', 'Solo mujeres'],
+      ['sep', 'Hombres y mujeres por separado'],
+      ['jun', 'Todos juntos'],
+      ['jov', 'Para jóvenes'],
+    ];
+    const tipo = solo
+      ? '<input type="hidden" name="modo" value="' + solo + '">'
+      : '<label>Tipo de charla<select name="modo">' +
+        opciones.filter(([g]) => !ed || (g !== 'h' && g !== 'm'))
+          .map(([g, nombre]) => '<option value="' + g + '"' +
+            (x.modo === g ? ' selected' : '') + '>' + nombre + '</option>')
+          .join('') + '</select></label>';
+    const grupos = (solo ? [solo] : ['h', 'm']).map((g) => {
+      const s = sesiones.find((sesion) => sesion.g === g) || {};
+      return bloqueSes(g, GRUPO[g], s, temaSesion(x, s), diaSesion(x, s), !ed);
+    }).join('');
     const unica = sesiones.find((s) => s.g === 't' || s.g === 'j') || {};
     return (
       '<form class="card fm chf" data-f="charla"><h2>' +
       (ed ? 'Editar charla' : 'Nueva charla') +
       '</h2>' +
-      (ed ? '<input type="hidden" name="id" value="' + ed.id + '">' : '') +
-      '<label>Cómo es<select name="modo">' +
-      [
-        ['sep', 'Hombres y mujeres por separado'],
-        ['jun', 'Todos juntos'],
-        ['jov', 'Para jóvenes'],
-      ]
-        .map(function (o) {
-          return (
-            '<option value="' +
-            o[0] +
-            '"' +
-            (x.modo === o[0] ? ' selected' : '') +
-            '>' +
-            o[1] +
-            '</option>'
-          );
-        })
-        .join('') +
-      '</select></label>' +
-      bloqueSes('h', 'Hombres', hombres, temaSesion(x, hombres), diaSesion(x, hombres), !ed) +
-      bloqueSes('m', 'Mujeres', mujeres, temaSesion(x, mujeres), diaSesion(x, mujeres), !ed) +
-      bloqueSes('u', 'Charla', unica, temasDistintos(x) ? '' : x.titulo, x.dia, !ed) +
-      '<p class="hint sx-jov">Las charlas para jóvenes las lleva siempre un adulto: escribe quién la da.</p>' +
+      (ed ? '<input type="hidden" name="id" value="' + esc(ed.id) + '">' : '') +
+      tipo +
+      (ed ? '' : '<p class="hint sx-ayuda">Si solo hay una charla preparada, elige «Solo hombres» o «Solo mujeres». La otra se puede publicar más adelante.</p>') +
+      grupos +
+      (solo ? '' :
+        bloqueSes('u', 'Charla', unica, temasDistintos(x) ? '' : x.titulo, x.dia, !ed) +
+        '<p class="hint sx-jov">Las charlas para jóvenes las lleva siempre un adulto. Escribe quién la da.</p>') +
       '<p class="hint">Si no está decidida la casa, las familias podrán ofrecerse con «Acogemos en casa».</p>' +
       '<div class="acts"><button class="btn" type="submit">' +
       (ed ? 'Guardar' : 'Publicar') +
@@ -631,6 +650,12 @@ export function crearActividades({
       }
       return sesion;
     };
+    if (modo === 'h' || modo === 'm') {
+      // Una sola fecha va en la ficha. Las fechas por sesión se reservan al par.
+      const sesion = una(modo, modo);
+      sesion.tema = v(modo + '_tema').slice(0, 90);
+      return { titulo: sesion.tema, dia: v(modo + '_dia'), modo: 'sep', ses: [sesion] };
+    }
     if (modo === 'sep') {
       L.push(una('h', 'h'));
       L.push(una('m', 'm'));
@@ -653,7 +678,7 @@ export function crearActividades({
   function errorCharla(c) {
     if (c.modo !== 'sep' && !c.dia) return ['dia', 'Elige el día de la charla.'];
     if (c.modo === 'sep') {
-      const sinDia = c.ses.find((x) => !x.dia);
+      const sinDia = c.ses.find((x) => !(c.ses.length === 1 ? c.dia : x.dia));
       if (sinDia) return [sinDia.g + '_dia', 'Elige el día de la charla de ' + GRUPO[sinDia.g].toLowerCase() + '.'];
       const falta = c.ses.find((s) => !s.tema);
       if (falta)

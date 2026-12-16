@@ -3685,10 +3685,13 @@ main.desr {
   color: var(--gold);
 }
 .chf .sx,
+.chf .sx-ayuda,
 .chf .sx-jov {
   display: none;
 }
-.chf:has(select[name='modo'] option[value='sep']:checked) .sx-sep {
+.chf:has(select[name='modo'] option[value='sep']:checked) :is(.sx-sep, .sx-ayuda),
+.chf:has(select[name='modo'] option[value='h']:checked, input[name='modo'][value='h']) .sx-h,
+.chf:has(select[name='modo'] option[value='m']:checked, input[name='modo'][value='m']) .sx-m {
   display: block;
 }
 .chf:has(select[name='modo'] option[value='jun']:checked) .sx-uni,

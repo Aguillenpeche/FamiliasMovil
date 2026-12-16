@@ -50,7 +50,7 @@ import {
 import { crearFichas } from '../../fichas.js';
 import { crearAvisos } from '../../avisos.js';
 import { crearColegio } from '../../colegio.js';
-import { crearActividades, diaSesion, charlasPorDia, responderCharla } from '../../actividades.js';
+import { crearActividades, diaSesion, charlasPorDia, editarCharla, responderCharla } from '../../actividades.js';
 import { crearAgenda } from '../../agenda.js';
 import { crearDirectorio } from '../../directorio.js';
 
@@ -1682,6 +1682,11 @@ document.addEventListener('input', function (e) {
 document.addEventListener('change', function (e) {
   var f = e.target.closest && e.target.closest('form[data-f]'),
     k = claveBorr(f);
+  if (f?.dataset.f === 'charla' && e.target.name === 'modo') {
+    // Una fecha inválida que queda oculta al cambiar de grupo no debe bloquear el envío.
+    for (const bloque of f.querySelectorAll('fieldset.sx'))
+      bloque.disabled = getComputedStyle(bloque).display === 'none';
+  }
   if (!k) return;
   BORR[k] = leeForm(f);
   guardaBorr();
@@ -2628,13 +2633,7 @@ function enviar(e, f) {
     return cambia(function (d) {
       d.charlas = d.charlas || [];
       if (cid) {
-        var x = porId(d.charlas, cid);
-        if (!x) return false;
-        x.titulo = cc.titulo;
-        x.dia = cc.dia;
-        x.modo = cc.modo;
-        x.ses = cc.ses;
-        x.mod = Date.now();
+        return editarCharla(porId(d.charlas, cid), cc);
       } else
         d.charlas.push({
           id: cn,

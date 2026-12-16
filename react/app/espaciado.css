@@ -175,5 +175,10 @@ main > .lh + :is(.card, .list, .seg) {
   flex-shrink: 0;
 }
 form.card.chf .sx .g2 {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
+  gap: var(--campo) var(--relacionados);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ancho-fecha, 8.25rem)), 1fr));
+}
+/* El selector nativo necesita espacio para su icono junto a la fecha. */
+form.card.chf .sx .g2:not(:has(.fecha-movil)) {
+  --ancho-fecha: 10.75rem;
 }
