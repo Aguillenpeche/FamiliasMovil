@@ -98,3 +98,17 @@ article{grid-template-columns:25% minmax(0,1fr);padding-block:1.65rem;gap:1.05re
 article small{font-size:.875rem}nav{margin-top:1.2rem;gap:1rem}nav button{font-size:.98rem}
 .obras p{line-height:1.55}.coleccion{padding-block:1.8rem 0}
 }
+
+.obras article>div{min-width:0}
+.descargas{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
+.edicion{display:inline-flex;align-items:center;text-align:left;gap:.46rem;border:1px solid transparent;border-radius:9px;padding:.56rem .67rem;font-size:.94rem;line-height:1.15;font-weight:800}
+.edicion em{display:block;font-style:normal;font-weight:600;font-size:.76rem;margin-top:.18rem}
+.edicion .flecha{margin-left:.24rem}
+.edicion.PDF{background:#fff1ef;color:#a52e28}
+.edicion.EPUB{background:#e8f5ee;color:#176443}
+.edicion:enabled:hover,.edicion:focus-visible{border-color:currentColor}
+@media(min-width:851px) and (max-width:970px),(max-width:430px){
+  .edicion{padding:.52rem .55rem;gap:.4rem}
+  .edicion .flecha{display:none}
+}
+@media(max-width:366px){.edicion{font-size:.87rem;padding:.45rem;gap:.3rem}.edicion svg{width:18px}.descargas{gap:.4rem}}

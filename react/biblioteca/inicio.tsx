@@ -2,7 +2,8 @@ import React,{useEffect,useRef,useState} from "react";
 import {createRoot} from "react-dom/client";
 import "./estilo.css";
 
-type Recurso={id:string;titulo:string;descripcion:string;tipo:"app"|"libro";icono:string;enlace:string;formato:string;bytes:number;portada:boolean};
+type Edicion={formato:string;bytes:number};
+type Recurso={formatos?:Edicion[];id:string;titulo:string;descripcion:string;tipo:"app"|"libro";icono:string;enlace:string;formato:string;bytes:number;portada:boolean};
 type Fondo={obras:Recurso[];bizum:string;fin:number};
 const url="https://familias-el-berrueco.pages.dev/api/biblioteca";
 const llave="biblioteca.eb.1", temporal=llave+".inicio";
@@ -86,6 +87,25 @@ function Donativo({numero,entrar,cerrar}:{numero?:string;entrar:()=>void;cerrar:
     </div>
   </dialog>;
 }
+function Descargas({obra,descarga,guardar}:{obra:Recurso;descarga:string;guardar:(o:Recurso,tipo:string)=>void}){
+  const lista=obra.formatos||[{formato:obra.formato,bytes:obra.bytes}];
+  return <div className="descargas" role="group" aria-label={"Descargas de "+obra.titulo}>
+    {lista.filter(f=>["PDF","EPUB"].includes(f.formato)).map(({formato,bytes})=>{
+      const pdf=formato==="PDF",activo=descarga===obra.id+"."+formato;
+      const peso=bytes<1048576?Math.max(1,Math.round(bytes/1024))+" KB":(bytes/1048576).toLocaleString("es-ES",{maximumFractionDigits:1})+" MB";
+      return <button key={formato} className={"edicion "+formato} disabled={!!descarga}
+        aria-label={"Descargar "+formato+" de "+obra.titulo+" ("+peso+")"} aria-busy={activo}
+        onClick={()=>guardar(obra,formato)}>
+        <svg width="22" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {pdf?<path d="M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8l-6-6v6h6M8 12h8M8 16h6"/>:
+          <path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14M6 9h2m-2 4h2m8-4h2m-2 4h2"/>}
+        </svg>
+        <span>{formato}<em aria-live="polite">{activo?"Bajando…":peso}</em></span>
+        <svg className="flecha" width="15" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>
+      </button>;
+    })}
+  </div>;
+}
 function Biblioteca(){
   const [fondo,mostrar]=useState<Fondo|null>(null),[espera,esperar]=useState(true),[aviso,avisar]=useState("");
   const [filtro,filtrar]=useState("Todo"),[busca,buscar]=useState(""),[descarga,descargar]=useState("");
@@ -162,13 +182,13 @@ function Biblioteca(){
     if(t!==token.current || !blob.size)throw Error();
     return blob;
   }
-  async function guardar(o:Recurso){
+  async function guardar(o:Recurso,formato:string){
     if(descarga)return;
-    avisar("");descargar(o.id);
+    avisar("");descargar(o.id+"."+formato);
     try{
-      const blob=await obtener(o,"libro");
+      const blob=await obtener(o,o.formatos?formato.toLowerCase():"libro");
       const a=document.createElement("a");a.href=URL.createObjectURL(blob);
-      a.download=o.titulo.replace(/[/\\:*?"<>|]+/g,"-")+"."+o.formato.toLowerCase();
+      a.download=o.titulo.replace(/[/\\:*?"<>|]+/g,"-")+"."+formato.toLowerCase();
       document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(a.href),60000);
     }catch{if(token.current)avisar("No se ha podido descargar el libro. Actualiza la página para comprobar si sigue disponible.")}
     finally{descargar("")}
@@ -202,9 +222,9 @@ function Biblioteca(){
       {!lista.length&&<p className="vacio">{busca?"No hay resultados para esa búsqueda.":filtro==="Libros"?"Los libros aparecerán aquí en cuanto se publiquen.":"Todavía no hay publicaciones en esta sección."}</p>}
       <div className="obras">{lista.map(o=><article key={o.id} className={o.tipo}>
         <Cubierta o={o} obtener={obtener}/>
-        <div><small>{o.tipo==="app"?"Aplicación":o.formato+" · "+(o.bytes/1048576).toLocaleString("es-ES",{maximumFractionDigits:1})+" MB"}</small>
-        <h2>{o.titulo}</h2><p>{o.descripcion}</p>
-        {o.tipo==="libro"?<button className="accion" disabled={!!descarga} onClick={()=>guardar(o)}>{descarga===o.id?"Descargando…":"Descargar "+o.formato}</button>:
+        <div><small>{o.tipo==="app"?"Aplicación":"Libro"}</small>
+        <h2>{o.titulo}</h2>{o.descripcion&&<p>{o.descripcion}</p>}
+        {o.tipo==="libro"?<Descargas obra={o} descarga={descarga} guardar={guardar}/>:
         <a className="accion" href={o.enlace} target="_blank" rel="noopener noreferrer">Abrir aplicación</a>}
         </div></article>)}</div>
       {lista.some(o=>o.tipo==="app")&&<details><summary>Cómo instalar una aplicación en el móvil</summary>
