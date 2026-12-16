@@ -119,11 +119,10 @@ function Biblioteca(){
   const lista=fondo?.obras.filter(o=>(filtro==="Todo"||filtro===(o.tipo==="app"?"Aplicaciones":"Libros"))&&limpia(o.titulo+" "+o.descripcion).includes(limpia(busca)))||[];
   const salir=()=>{const t=token.current;cerrar("Has salido de la biblioteca.");void solicitud(t,"",{accion:"salir"}).catch(()=>avisar("Se ha cerrado esta pestaña. Si compartes el dispositivo, sal también de Familias."))};
   return <div className={"web "+(fondo?"dentro":"fuera")}>
-    <header><div className="marca"><img src="./marca.svg" alt=""/>El Berrueco</div>
+    <header><img className="marca" src="./marca.svg" alt=""/>
       {fondo?<button className="salir" onClick={salir}>Salir</button>:<span>Familias</span>}</header>
     {!fondo?<main className="inicio">
       <div className="saludo">
-        <p className="rotulo">El Berrueco</p>
         <h1>Biblioteca de<br/>las familias<span>.</span></h1>
         <p>Libros y aplicaciones para las familias del grupo. Entra con tu cuenta habitual para acceder gratis a la colección.</p>
         {espera?<p role="status">Comprobando el acceso…</p>:<button className="primario" onClick={abrir}>Entrar con Familias</button>}
@@ -131,7 +130,7 @@ function Biblioteca(){
       </div>
       <div className="pueblo"><img src="../pueblo.svg" alt="" /></div>
     </main>:<main className="coleccion">
-      <div className="titulo"><div><p className="rotulo">El Berrueco</p><h1>Biblioteca<span>.</span></h1></div>
+      <div className="titulo"><h1>Biblioteca<span>.</span></h1>
         <input type="search" value={busca} onChange={e=>buscar(e.target.value)} placeholder="Buscar por título o tema" aria-label="Buscar en la biblioteca"/></div>
       <nav aria-label="Colección">{["Todo","Libros","Aplicaciones"].map(f=><button key={f} onClick={()=>filtrar(f)} aria-pressed={filtro===f}>{f}</button>)}</nav>
       {aviso&&<p role="alert">{aviso}</p>}
