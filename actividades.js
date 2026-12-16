@@ -14,6 +14,12 @@ import {
 } from './utilidades.js';
 
 const GRUPO = { h: 'Hombres', m: 'Mujeres', t: 'Todos', j: 'Jóvenes' };
+const TIPOS_CHARLA = [
+  ['h', GRUPO.h],
+  ['m', GRUPO.m],
+  ['jun', 'Todos juntos'],
+  ['jov', GRUPO.j],
+];
 
 // Una convocatoria individual es un registro completo con su propia fecha y autor.
 // Las vistas por día de una convocatoria doble siguen editando el original.
@@ -25,6 +31,7 @@ function grupoIndividual(c) {
 
 export function editarCharla(actual, cambios) {
   if (!actual || grupoIndividual(actual) !== grupoIndividual(cambios)) return false;
+  if (actual.ses.length !== cambios.ses.length) return false;
   const { titulo, dia, modo, ses } = cambios;
   Object.assign(actual, { titulo, dia, modo, ses, mod: Date.now() });
   return true;
@@ -403,7 +410,7 @@ export function crearActividades({
     const individual = c.modo === 'sep' && !separados;
     const titulo = individual
       ? 'Charla de ' + GRUPO[c.ses[0].g].toLowerCase() + ' · ' + temaSesion(c, c.ses[0])
-      : separados ? 'Charlas por separado' : 'Charla · ' + c.titulo;
+      : separados ? 'Charlas' : 'Charla · ' + c.titulo;
     const partes = [titulo];
     for (const charla of charlasPorDia(c)) {
       partes.push(fmtDia(diaDe(charla.dia)));
@@ -488,7 +495,7 @@ export function crearActividades({
     const separada = c.modo === 'sep';
     const una = separada && c.ses.length === 1;
     const rotulo = una ? 'Charla de ' + GRUPO[c.ses[0].g].toLowerCase()
-      : separada ? 'Charlas por separado'
+      : separada ? 'Charlas'
       : c.modo === 'jov' ? 'Charla para jóvenes' : 'Charla conjunta';
     const id = esc(c.id);
     let h = '<article class="card charla' + (esNuevo(c, 'charlas') ? ' nuevo' : '') +
@@ -589,24 +596,20 @@ export function crearActividades({
     );
   }
   function formCharla(ed) {
-    const x = ed || { modo: 'sep', ses: [] };
+    const x = ed || { modo: 'h', ses: [] };
     const sesiones = x.ses || [];
     const solo = grupoIndividual(x);
-    const opciones = [
-      ['h', 'Solo hombres'],
-      ['m', 'Solo mujeres'],
-      ['sep', 'Hombres y mujeres por separado'],
-      ['jun', 'Todos juntos'],
-      ['jov', 'Para jóvenes'],
-    ];
-    const tipo = solo
-      ? '<input type="hidden" name="modo" value="' + solo + '">'
+    // Las fichas antiguas con dos sesiones conservan sus campos al editarse.
+    // Solo el formulario de edición puede devolver una ficha de ese formato.
+    const anterior = x.modo === 'sep' && sesiones.length === 2;
+    const tipo = solo || anterior
+      ? '<input type="hidden" name="modo" value="' + (solo || 'sep') + '">'
       : '<label>Tipo de charla<select name="modo">' +
-        opciones.filter(([g]) => !ed || (g !== 'h' && g !== 'm'))
+        TIPOS_CHARLA.filter(([g]) => !ed || (g !== 'h' && g !== 'm'))
           .map(([g, nombre]) => '<option value="' + g + '"' +
             (x.modo === g ? ' selected' : '') + '>' + nombre + '</option>')
           .join('') + '</select></label>';
-    const grupos = (solo ? [solo] : ['h', 'm']).map((g) => {
+    const grupos = (solo ? [solo] : !ed || anterior ? ['h', 'm'] : []).map((g) => {
       const s = sesiones.find((sesion) => sesion.g === g) || {};
       return bloqueSes(g, GRUPO[g], s, temaSesion(x, s), diaSesion(x, s), !ed);
     }).join('');
@@ -617,10 +620,9 @@ export function crearActividades({
       '</h2>' +
       (ed ? '<input type="hidden" name="id" value="' + esc(ed.id) + '">' : '') +
       tipo +
-      (ed ? '' : '<p class="hint sx-ayuda">Si solo hay una charla preparada, elige «Solo hombres» o «Solo mujeres». La otra se puede publicar más adelante.</p>') +
       grupos +
-      (solo ? '' :
-        bloqueSes('u', 'Charla', unica, temasDistintos(x) ? '' : x.titulo, x.dia, !ed) +
+      (solo || anterior ? '' :
+        bloqueSes('u', 'Charla', unica, x.titulo, x.dia, !ed) +
         '<p class="hint sx-jov">Las charlas para jóvenes las lleva siempre un adulto. Escribe quién la da.</p>') +
       '<p class="hint">Si no está decidida la casa, las familias podrán ofrecerse con «Acogemos en casa».</p>' +
       '<div class="acts"><button class="btn" type="submit">' +
@@ -633,8 +635,9 @@ export function crearActividades({
         var e = f.elements[n];
         return e ? String(e.value || '').trim() : '';
       },
-      modo = v('modo') || 'sep',
+      modo = v('modo'),
       L = [];
+    if (!TIPOS_CHARLA.some(([g]) => g === modo) && !(modo === 'sep' && v('id'))) return null;
     var una = function (pre, g) {
       var c = v(pre + '_casa');
       const sesion = {
@@ -676,6 +679,7 @@ export function crearActividades({
     };
   }
   function errorCharla(c) {
+    if (!c) return ['modo', 'Elige el tipo de charla.'];
     if (c.modo !== 'sep' && !c.dia) return ['dia', 'Elige el día de la charla.'];
     if (c.modo === 'sep') {
       const sinDia = c.ses.find((x) => !(c.ses.length === 1 ? c.dia : x.dia));

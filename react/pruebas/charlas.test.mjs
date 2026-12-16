@@ -17,13 +17,18 @@ const a = crearActividades({
 const agenda = crearAgenda({ S, famNombre, GRUPO: a.GRUPO });
 
 function leer(valores) {
-  const datos = { dia: '2034-11-20', modo: 'sep', ...valores };
+  const datos = { dia: '2034-11-20', ...valores };
   const elements = Object.fromEntries(Object.entries(datos).map(([k, value]) => [k, { value }]));
   return a.leeCharla({ elements });
 }
 
+// Simula la edición de una convocatoria doble ya guardada en versiones anteriores.
+function anterior(valores) {
+  return leer({ id: 'existente', modo: 'sep', ...valores });
+}
+
 test('Cada tema sigue a su grupo en la ficha, la agenda y el texto compartido', () => {
-  const c = leer({
+  const c = anterior({
     titulo: 'Inactivo',
     h_tema: '  La amistad  ',
     h_hora: '21:30',
@@ -64,12 +69,12 @@ test('Cada tema sigue a su grupo en la ficha, la agenda y el texto compartido', 
   );
 });
 
-test('Se requieren los dos temas aunque quede texto en la modalidad conjunta', () => {
+test('La edición de una ficha antigua conserva los dos temas', () => {
   const datos = { titulo: 'Inactivo', h_tema: 'Vida', m_tema: 'Familia' };
   for (const campo of ['h_tema', 'm_tema']) {
-    assert.equal(a.errorCharla(leer({ ...datos, [campo]: '   ' }))[0], campo);
+    assert.equal(a.errorCharla(anterior({ ...datos, [campo]: '   ' }))[0], campo);
   }
-  const igual = leer({ h_tema: 'La fe', m_tema: 'La fe' });
+  const igual = anterior({ h_tema: 'La fe', m_tema: 'La fe' });
   assert.equal(igual.titulo, 'La fe');
   assert.equal(igual.ses.length, 2);
   assert.equal(a.errorCharla(igual), null);
@@ -122,7 +127,7 @@ function dia(n) {
   return ymd(d);
 }
 const dosDias = () => ({
-  ...leer({
+  ...anterior({
     h_tema: 'Escuchar', m_tema: 'Ayudar',
     h_hora: '20:15', m_hora: '19:30', h_dia: dia(9), m_dia: dia(3),
     h_casa: 'f1', m_casa: '_', m_lugar: 'Salón',
@@ -153,7 +158,7 @@ test('Cada día muestra solo su tema, hora y grupo, aunque mujeres sea antes', (
 });
 test('Una fecha vacía nunca se sustituye por la del otro grupo ni por la conjunta', () => {
   for (const campo of ['h_dia', 'm_dia']) {
-    const c = leer({ h_tema: 'A', m_tema: 'B', h_dia: dia(2), m_dia: dia(4), [campo]: '' });
+    const c = anterior({ h_tema: 'A', m_tema: 'B', h_dia: dia(2), m_dia: dia(4), [campo]: '' });
     assert.equal(a.errorCharla(c)[0], campo);
   }
   const conjunta = leer({ modo: 'jun', titulo: 'C', dia: '', h_dia: dia(3) });
@@ -221,15 +226,34 @@ function individual(g, datos = {}) {
     id: 'solo-' + g, familia: 'f1', asis: {},
   };
 }
-test('El formulario ofrece dos publicaciones independientes además de las modalidades previas', () => {
+test('Nueva charla ofrece exactamente cuatro tipos y cada uno publica una sola sesión', () => {
   const html = a.formCharla();
-  for (const tipo of ['Solo hombres', 'Solo mujeres', 'Hombres y mujeres por separado', 'Todos juntos', 'Para jóvenes'])
-    assert.ok(html.includes('>' + tipo + '</option>'));
+  const selector = html.match(/<select name="modo">([\s\S]*?)<\/select>/)[1];
+  const tipos = [...selector.matchAll(/<option value="([^"]+)"[^>]*>([^<]+)<\/option>/g)];
+  assert.deepEqual(tipos.map((m) => m[2]), ['Hombres', 'Mujeres', 'Todos juntos', 'Jóvenes']);
+  assert.doesNotMatch(html, /por separado|Solo hombres|Solo mujeres|sx-ayuda/i);
+  assert.match(selector, /value="h" selected/);
+  for (const [, modo] of tipos) {
+    const c = leer({ modo, titulo: 'Charla', u_da: 'Adulto', h_tema: 'Uno', m_tema: 'Dos',
+      h_dia: dia(1), m_dia: dia(2) });
+    assert.equal(a.errorCharla(c), null);
+    assert.deepEqual(c.ses.map((s) => s.g), [{ h: 'h', m: 'm', jun: 't', jov: 'j' }[modo]]);
+    assert.doesNotMatch(a.formCharla(c), /<option value="sep"|por separado/i);
+  }
+  for (const modo of ['sep', '', 'otro']) {
+    assert.equal(a.errorCharla(leer({ modo, h_tema: 'Uno', m_tema: 'Dos' }))[0], 'modo');
+  }
+});
+test('Una convocatoria doble anterior conserva sus dos sesiones sin ofrecer otro tipo de alta', () => {
   const doble = { ...dosDias(), familia: 'f1' };
   S.fam = 'f1';
   for (const vista of charlasPorDia(doble))
     assert.match(a.tarjetaCharla(vista), /Editar ambas.*Borrar ambas/);
-  assert.doesNotMatch(a.formCharla(doble), /Solo hombres|Solo mujeres/);
+  assert.doesNotMatch(a.formCharla(doble), /<select name="modo"|por separado/i);
+  assert.match(a.formCharla(doble), /name="h_tema".*name="m_tema"/);
+  assert.equal(editarCharla(doble, individual('m')), false);
+  assert.equal(editarCharla(doble, leer({ modo: 'jun', titulo: 'Cambio' })), false);
+  assert.equal(doble.ses.length, 2);
 });
 
 for (const [g, otro, grupo, tema, ajeno, dias] of [
