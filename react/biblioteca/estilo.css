@@ -29,7 +29,7 @@ input{max-width:100%;width:21rem;min-height:48px;padding:.6rem 1rem;border:1px s
 nav{margin:2rem 0 .45rem;border-bottom:1px solid var(--linea);gap:clamp(1.2rem,4vw,2.7rem)}
 nav button{font-weight:750;color:var(--texto);padding-block:.58rem;border-bottom:3px solid transparent}
 nav [aria-pressed=true]{color:var(--azul);border-color:var(--azul)}
-.vacio,details p,.obras p,[role=alert]{color:var(--texto);margin:.65rem 0;overflow-wrap:anywhere}
+.vacio,.obras p,[role=alert]{color:var(--texto);margin:.65rem 0;overflow-wrap:anywhere}
 .vacio{padding:2rem 0 3rem}
 .obras{display:grid;grid-template-columns:1fr 1fr;column-gap:5%;margin-bottom:1.25rem}
 article{display:grid;grid-template-columns:clamp(90px,9vw,135px) 1fr;gap:clamp(1rem,2vw,2rem);padding:2.1rem 0;border-bottom:1px solid var(--linea)}
@@ -41,9 +41,6 @@ article h2{line-height:1.23;letter-spacing:-.035em;font-weight:800;margin-top:.3
 .libro .inicial{aspect-ratio:2/3}
 .accion{display:inline-flex;align-items:center;min-height:44px;border-radius:7px;padding:.52rem .9rem;margin-top:.4rem;font-size:.96rem;font-weight:780;color:#1b4264;background:#eef3f8;text-align:center}
 .accion:hover{background:#dce7f1}
-details{border-bottom:1px solid var(--linea);padding:1rem 0}
-details p{max-width:48rem}
-summary{font-size:1.02rem;line-height:1.5;padding:.54rem 0;font-weight:750}
 /* Donativos. El logotipo se sirve con la propia biblioteca. */
 .acciones{gap:clamp(.8rem,3vw,2rem)}
 .apoyo{border-top:1px solid var(--linea);margin-top:1.75rem;padding-top:.85rem;max-width:28rem}

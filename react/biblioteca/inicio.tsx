@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from "react";
 import {createRoot} from "react-dom/client";
 import "./estilo.css";
+import {GuiaInstalacion} from "./GuiaInstalacion";
 
 type Edicion={formato:string;bytes:number};
 type Recurso={formatos?:Edicion[];id:string;titulo:string;descripcion:string;tipo:"app"|"libro";icono:string;enlace:string;formato:string;bytes:number;portada:boolean};
@@ -227,9 +228,7 @@ function Biblioteca(){
         {o.tipo==="libro"?<Descargas obra={o} descarga={descarga} guardar={guardar}/>:
         <a className="accion" href={o.enlace} target="_blank" rel="noopener noreferrer">Abrir aplicación</a>}
         </div></article>)}</div>
-      {lista.some(o=>o.tipo==="app")&&<details><summary>Cómo instalar una aplicación en el móvil</summary>
-        <p>Abre la aplicación que quieras instalar. En iPhone o iPad, usa Safari, pulsa Compartir y elige «Añadir a pantalla de inicio». En Android, abre el menú de Chrome y elige «Instalar aplicación» o «Añadir a pantalla de inicio».</p>
-      </details>}
+      {lista.some(o=>o.tipo==="app")&&<GuiaInstalacion/>}
     </main>}
     {apoyo&&<Donativo key={fondo?.bizum} numero={fondo?.bizum} entrar={()=>abrir(true)} cerrar={()=>verApoyo(false)}/>}
   </div>;
