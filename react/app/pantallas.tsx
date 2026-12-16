@@ -188,7 +188,7 @@ function Acceso({ instalar }: { instalar: ReactNode }) {
             </button>
             <p id="ayuda">
               {INDIVIDUAL && ADMIN ? (
-                <a className="recuperacion" href="https://familias-gestion-accesos-v8g2.gracefulbookmark2.chatgpt.site/" target="_blank" rel="noopener noreferrer">
+                <a className="recuperacion" href="https://familias-el-berrueco.pages.dev/panel#cuenta" target="_blank" rel="noopener noreferrer">
                   Recuperar acceso de Administración
                 </a>
               ) : INDIVIDUAL ? 'Puedes usar tu clave actual. Si aún no tienes acceso, pide una invitación.' :

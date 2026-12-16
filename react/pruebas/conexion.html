@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src https://familias-gestion-accesos-v8g2.gracefulbookmark2.chatgpt.site; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src https://familias-el-berrueco.pages.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Conexión · Familias</title>
   <style>
     @font-face{font-family:Manrope;src:url(../../manrope.woff2) format("woff2");font-display:swap}
@@ -38,7 +38,7 @@
       estado.textContent = 'Comprobando la conexión…';
       const control = new AbortController();
       const limite = setTimeout(() => control.abort(), 15000);
-      const url = 'https://familias-gestion-accesos-v8g2.gracefulbookmark2.chatgpt.site/api/grupo';
+      const url = 'https://familias-el-berrueco.pages.dev/api/grupo';
       async function comprobar(tipo) {
         try {
           const r = await fetch(url, {

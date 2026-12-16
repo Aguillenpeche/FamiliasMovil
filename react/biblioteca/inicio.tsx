@@ -4,7 +4,7 @@ import "./estilo.css";
 
 type Recurso={id:string;titulo:string;descripcion:string;tipo:"app"|"libro";icono:string;enlace:string;formato:string;bytes:number;portada:boolean};
 type Fondo={obras:Recurso[];bizum:string;fin:number};
-const url="https://tienda-el-berrueco.gracefulbookmark2.chatgpt.site/api/biblioteca";
+const url="https://familias-el-berrueco.pages.dev/api/biblioteca";
 const llave="biblioteca.eb.1", temporal=llave+".inicio";
 const hex=(bytes:Uint8Array)=>Array.from(bytes,n=>n.toString(16).padStart(2,"0")).join("");
 function solicitud(token:string,sufijo="",accion?:unknown){

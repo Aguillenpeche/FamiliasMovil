@@ -1,5 +1,5 @@
 import { ADMIN, DEMO, descifra, unb64 } from '../../almacen.js';
-const url = 'https://familias-gestion-accesos-v8g2.gracefulbookmark2.chatgpt.site/api/grupo';
+const url = 'https://familias-el-berrueco.pages.dev/api/grupo';
 let permiso = null;
 let dev = '';
 let fin = 0,

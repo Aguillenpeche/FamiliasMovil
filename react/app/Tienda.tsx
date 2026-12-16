@@ -3,7 +3,7 @@ import { pedir } from './acceso.js';
 import { ADMIN, DEMO, INDIVIDUAL } from '../../almacen.js';
 
 export const esBiblioteca = location.pathname.endsWith('/biblioteca.html');
-const tienda = esBiblioteca ? new URL('../biblioteca/', location.href).href : 'https://tienda-el-berrueco.gracefulbookmark2.chatgpt.site/';
+const tienda = esBiblioteca ? new URL('../biblioteca/', location.href).href : 'https://familias-el-berrueco.pages.dev/tienda/';
 const pagina = esBiblioteca || location.pathname.endsWith('/tienda.html');
 const reto = location.hash.slice(1);
 export const accesoTienda = pagina && INDIVIDUAL && !ADMIN && !DEMO;
