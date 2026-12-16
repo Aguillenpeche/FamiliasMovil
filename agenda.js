@@ -1,6 +1,6 @@
 import { IC } from './iconos.js';
 import { ADMIN } from './almacen.js';
-import { primeraHora, temaSesion } from './actividades.js';
+import { charlasPorDia, primeraHora, temaSesion } from './actividades.js';
 import {
   esc,
   MES,
@@ -225,7 +225,7 @@ export function crearAgenda({
       if (a.cuando)
         add(a.cuando.slice(0, 10), { t: 'a', x: a, h: a.cuando.slice(11, 16) });
     });
-    (S.data.charlas || []).forEach(function (c) {
+    (S.data.charlas || []).flatMap(charlasPorDia).forEach(function (c) {
       add(c.dia, { t: 'h', x: c, h: primeraHora(c) });
     });
     (S.data.turnosOr || []).forEach(function (t) {
@@ -266,7 +266,7 @@ export function crearAgenda({
     return ev;
   }
   function detalleAgenda(e) {
-    // Un solo encuentro en el calendario, con la hora y la casa de cada grupo.
+    // Agrupar solo cuando las dos sesiones caen en el mismo día.
     if (e.t === 'h') {
       return e.x.ses
         .map((s) => {

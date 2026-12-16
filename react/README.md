@@ -29,9 +29,11 @@ El componente controlado `ListBox` de `app/ListBox.tsx` recibe las opciones, el 
 
 ## Charlas
 
-En **Familias → Charlas** o en **Administración → Inicio**, pulsa **Nueva charla**. Con **Hombres y mujeres por separado**, elige el día y escribe un tema en cada grupo. Cada uno conserva su hora, ponente y lugar. Con **Todos juntos** se indica un único tema. **Para jóvenes** mantiene el requisito de indicar el adulto que da la charla.
+En **Familias → Charlas** o en **Administración → Inicio**, pulsa **Nueva charla**. Con **Hombres y mujeres por separado**, elige día, hora, tema, ponente y lugar para cada grupo. Se pueden usar fechas distintas o el mismo día. El calendario, los recordatorios, la opción de compartir y los turnos de anfitrión toman la fecha de cada sesión. **Editar ambas** abre la convocatoria completa incluso desde el calendario.
 
-Al editar una charla separada antigua, ambos campos muestran el tema que ya tenía. Puedes modificar uno y conservar el otro. La confirmación de asistencia sigue siendo por familia para el encuentro completo.
+En cada charla marca **Voy** o **No voy**. Vuelve a pulsar la opción elegida para dejarla pendiente. En **Todos juntos** hay una sola fecha y dos respuestas, **Él** y **Ella**. Administración muestra los recuentos, los nombres de las familias y quién falta por responder en cada caso. **Para jóvenes** conserva la confirmación familiar y requiere indicar quién da la charla.
+
+Las charlas antiguas conservan el día, el tema y la respuesta familiar como valores comunes hasta que se editen por separado. La versión 2.2.0 admite fechas en cada sesión y respuestas individuales por familia. El servidor de grupo debe aceptar esos dos formatos antes de actualizar la aplicación.
 
 ## Grupo y acceso
 

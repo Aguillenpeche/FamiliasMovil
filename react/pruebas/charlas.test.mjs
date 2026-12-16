@@ -113,3 +113,98 @@ test('Una charla antigua rellena los dos temas sin modificar su ficha original',
   assert.equal(a.resumenTemas(c), c.titulo);
   assert.deepEqual(c, original);
 });
+
+const { responderCharla, respuestaCharla, charlasPorDia } = await import('../../actividades.js');
+const { ymd } = await import('../../utilidades.js');
+function dia(n) {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return ymd(d);
+}
+const dosDias = () => ({
+  ...leer({
+    h_tema: 'Escuchar', m_tema: 'Ayudar',
+    h_hora: '20:15', m_hora: '19:30', h_dia: dia(9), m_dia: dia(3),
+    h_casa: 'f1', m_casa: '_', m_lugar: 'Salón',
+  }),
+  id: 'dos', asis: {},
+});
+
+test('Cada día muestra solo su tema, hora y grupo, aunque mujeres sea antes', () => {
+  const c = dosDias();
+  S.data.charlas = [c];
+  S.fam = 'f1';
+  const original = structuredClone(c);
+  assert.equal(c.dia, dia(3));
+  assert.deepEqual(a.charlasProx().map((x) => x.dia), [dia(3), dia(9)]);
+  const ev = agenda.eventosAgenda();
+  assert.equal(ev[dia(3)][0].h, '19:30');
+  assert.equal(ev[dia(9)][0].h, '20:15');
+  const mujeres = agenda.filaAgenda(dia(3), ev[dia(3)][0]);
+  assert.match(mujeres, /Ayudar.*Mujeres.*19:30.*Salón/);
+  assert.doesNotMatch(mujeres, /Hombres|Escuchar/);
+  const hombres = a.tarjetaCharla(ev[dia(9)][0].x);
+  assert.match(hombres, /Charla de hombres.*Escuchar.*20:15.*data-k="h"/);
+  assert.doesNotMatch(hombres, /Ayudar|data-k="m"/);
+  assert.match(a.textoCharla(c), /Mujeres · Ayudar · 19:30, Salón\n[^\n]+\nHombres · Escuchar · 20:15/);
+  assert.match(a.formCharla(c), new RegExp('name="m_dia"[^>]+value="' + dia(3) + '"'));
+  assert.match(a.formCharla(c), new RegExp('name="h_dia"[^>]+value="' + dia(9) + '"'));
+  assert.deepEqual(c, original);
+});
+test('Una fecha vacía nunca se sustituye por la del otro grupo ni por la conjunta', () => {
+  for (const campo of ['h_dia', 'm_dia']) {
+    const c = leer({ h_tema: 'A', m_tema: 'B', h_dia: dia(2), m_dia: dia(4), [campo]: '' });
+    assert.equal(a.errorCharla(c)[0], campo);
+  }
+  const conjunta = leer({ modo: 'jun', titulo: 'C', dia: '', h_dia: dia(3) });
+  assert.equal(a.errorCharla(conjunta)[0], 'dia');
+});
+test('Las cuatro combinaciones son independientes, también en una charla conjunta', () => {
+  for (const c of [dosDias(), leer({modo:'jun', titulo:'Todos', dia:dia(3)})]) {
+    const dh = c.modo === 'jun' ? c.dia : dia(9);
+    for (const h of ['si', 'no']) for (const m of ['si', 'no']) {
+      c.asis = { otra: 'no' };
+      assert.equal(responderCharla(c, 'f1', 'h', dh, h), true);
+      assert.equal(responderCharla(c, 'f1', 'm', dia(3), m), true);
+      assert.deepEqual(c.asis, { otra: 'no', f1: { h, m } });
+      assert.equal(responderCharla(c, 'f1', 'h', dh, ''), true);
+      assert.deepEqual(c.asis.f1, { m });
+      assert.equal(responderCharla(c, 'f1', 'm', dia(3), ''), true);
+      assert.deepEqual(c.asis, { otra: 'no' });
+    }
+  }
+});
+test('Solo se recuerda la respuesta que falta y nunca la de un día pasado', () => {
+  const c = dosDias();
+  S.fam = 'f1';
+  S.data.charlas = [c];
+  assert.deepEqual(a.pendientesCharlas().map((x) => x.det[2]), [dia(3), dia(9)]);
+  responderCharla(c, 'f1', 'm', dia(3), 'no');
+  assert.deepEqual(a.pendientesCharlas().map((x) => x.det[2]), [dia(9)]);
+  c.asis = {};
+  c.ses[1].dia = c.dia = dia(-1);
+  assert.equal(responderCharla(c, 'f1', 'm', dia(3), 'si'), false);
+  assert.equal(responderCharla(c, 'f1', 'm', dia(-1), 'si'), false);
+  assert.deepEqual(a.charlasProx().map((x) => x.dia), [dia(9)]);
+  assert.doesNotMatch(a.tarjetaCharla(charlasPorDia(c)[0]), /ch-asis|ch-casa/);
+  assert.match(a.vCharlas(), /Charla de hombres.*Últimas charlas.*Ayudar/);
+  c.ses[0].dia = dia(32);
+  assert.deepEqual(a.pendientesCharlas(), []);
+});
+test('La primera respuesta individual conserva la del otro cónyuge y las de otras familias', () => {
+  const c = dosDias();
+  c.asis = { f1: 'si', f2: 'no' };
+  for (const s of c.ses) delete s.dia;
+  assert.equal(respuestaCharla(c, 'f1', 'm'), 'si');
+  responderCharla(c, 'f1', 'm', c.dia, 'no');
+  assert.deepEqual(c.asis, { f1: { h: 'si', m: 'no' }, f2: 'no' });
+  assert.equal(charlasPorDia(c).length, 1);
+  assert.match(a.formCharla(c), new RegExp('name="h_dia"[^>]+value="' + c.dia + '"'));
+});
+test('Para jóvenes se conserva una sola respuesta familiar', () => {
+  const c = leer({ modo: 'jov', titulo: 'Jóvenes', u_da: 'Adulto', dia: dia(1) });
+  assert.equal(responderCharla(c, 'f1', 'h', c.dia, 'si'), false);
+  assert.equal(responderCharla(c, 'f1', 'j', c.dia, 'si'), true);
+  assert.deepEqual(c.asis, { f1: 'si' });
+  assert.match(a.tarjetaCharla(c), /Vamos.*No podemos/);
+});

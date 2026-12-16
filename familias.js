@@ -40,7 +40,7 @@ import {
 import { crearFichas } from './fichas.js';
 import { crearAvisos } from './avisos.js';
 import { crearColegio } from './colegio.js';
-import { crearActividades } from './actividades.js';
+import { crearActividades, diaSesion, charlasPorDia, responderCharla } from './actividades.js';
 import { crearAgenda } from './agenda.js';
 import { crearDirectorio } from './directorio.js';
 
@@ -81,7 +81,7 @@ function limpia(d) {
   d.tablon = (d.tablon || []).slice(0, 40);
   var lc = ymd(new Date(ahora - 400 * 864e5));
   d.charlas = (d.charlas || []).filter(function (c) {
-    return c.dia >= lc;
+    return c.ses.some((x) => diaSesion(c, x) >= lc);
   });
   d.turnosOr = (d.turnosOr || []).filter(function (t) {
     if (t.rep) return true;
@@ -758,36 +758,7 @@ function pendientesFam() {
       det: ['plan', p.id],
     });
   });
-  charlasProx().forEach(function (c) {
-    var t = diaDe(c.dia),
-      d21 = ymd(new Date(Date.now() + 21 * 864e5));
-    if (c.dia > d21) return;
-    if (!(c.asis || {})[S.fam])
-      P.push({
-        ic: IC.charla,
-        t: '¿Vais a la charla?',
-        s: resumenTemas(c) + ' · ' + cap(DIA[t.getDay()]) + ' ' + t.getDate(),
-        det: ['charla', c.id],
-      });
-    c.ses.forEach(function (x) {
-      if (!x.casa && !x.lugar)
-        P.push({
-          ic: IC.casa,
-          t:
-            'Falta casa para la charla' +
-            (c.ses.length > 1 ? ' de ' + GRUPO[x.g].toLowerCase() : ''),
-          s:
-            esc(temaSesion(c, x)) +
-            ' · ' +
-            cap(DIA[t.getDay()]) +
-            ' ' +
-            t.getDate() +
-            ' · ' +
-            esc(x.hora),
-          det: ['charla', c.id],
-        });
-    });
-  });
+  P.push(...pendientesCharlas());
   pendientesCole(P);
   return P;
 }
@@ -811,6 +782,7 @@ function filaDet(x) {
     x.det[0] +
     '" data-id="' +
     x.det[1] +
+    (x.det[2] ? '" data-d="' + x.det[2] : '') +
     '"><span class="pic">' +
     x.ic +
     '</span><span class="t">' +
@@ -1210,10 +1182,14 @@ function felicitacionHoy() {
 }
 function vDet() {
   var d = S.det;
+  if (S.form?.startsWith('charla:')) {
+    const original = porId(S.data.charlas, S.form.slice(7));
+    if (original) return formCharla(original);
+  }
   if (d.t === 'agenda') return vAgenda();
   if (d.t === 'charla') {
     var cx = porId(S.data.charlas, d.id);
-    if (cx) return tarjetaCharla(cx);
+    if (cx) return tarjetaCharla(charlasPorDia(cx).find((c) => c.dia === d.dia) || cx);
     S.det = null;
     return vCharlas();
   }
@@ -1732,8 +1708,8 @@ function anima(c) {
     main.classList.remove(c);
   }, 420);
 }
-function abrirDet(t, id, foco) {
-  S.det = { t: t, id: id, prev: S.det || null, y: window.scrollY };
+function abrirDet(t, id, foco, dia) {
+  S.det = { t: t, id: id, dia, prev: S.det || null, y: window.scrollY };
   S.form = null;
   pinta();
   window.scrollTo(0, 0);
@@ -1923,7 +1899,7 @@ document.addEventListener('click', function (e) {
     return;
   }
   if (A === 'det')
-    return abrirDet(a.dataset.t, a.dataset.id || '', a.dataset.f);
+    return abrirDet(a.dataset.t, a.dataset.id || '', a.dataset.f, a.dataset.d);
   if (A === 'det-cerrar') return cerrarDet();
   if (A === 'plseg') {
     S.plSeg = a.dataset.v;
@@ -1944,18 +1920,16 @@ document.addEventListener('click', function (e) {
     pinta();
     return;
   }
-  if (A === 'ch-asis')
-    return cambia(function (d) {
-      var c = porId(d.charlas, id);
-      if (!c || !S.fam) return false;
-      c.asis = c.asis || {};
-      if (c.asis[S.fam] === a.dataset.v) delete c.asis[S.fam];
-      else c.asis[S.fam] = a.dataset.v;
-    });
+  if (A === 'ch-asis') {
+    const { k, d: dia, v } = a.dataset;
+    const valor = a.getAttribute('aria-pressed') === 'true' ? '' : v;
+    return cambia((d) => responderCharla(porId(d.charlas, id), S.fam, k, dia, valor));
+  }
   if (A === 'ch-casa')
     return cambia(function (d) {
       var c = porId(d.charlas, id),
-        x = c && c.ses[+a.dataset.i];
+        x = c?.ses.find((s) => s.g === a.dataset.k && diaSesion(c, s) === a.dataset.d);
+      if (a.dataset.d < hoyStr()) return false;
       if (!x || !S.fam) return false;
       if (x.casa || x.lugar) {
         alerta('Otra familia ya se ha ofrecido.');
@@ -1969,7 +1943,8 @@ document.addEventListener('click', function (e) {
   if (A === 'ch-casa-no')
     return conDeshacer('Ya no acogéis la charla', function (d) {
       var c = porId(d.charlas, id),
-        x = c && c.ses[+a.dataset.i];
+        x = c?.ses.find((s) => s.g === a.dataset.k && diaSesion(c, s) === a.dataset.d);
+      if (a.dataset.d < hoyStr()) return false;
       if (!x || x.casa !== S.fam) return false;
       x.casa = '';
     });
@@ -2186,7 +2161,7 @@ document.addEventListener('click', function (e) {
           (av.texto ? '\n' + av.texto : '');
     } else if (a.dataset.t === 'charla') {
       var ch = porId(S.data.charlas, id);
-      if (ch) tx = textoCharla(ch);
+      if (ch) tx = textoCharla(charlasPorDia(ch).find((c) => c.dia === a.dataset.d) || ch);
     } else if (a.dataset.t === 'tor') {
       var to = porId(S.data.turnosOr, id);
       if (to)
@@ -3237,9 +3212,8 @@ const {
   vOracion,
   vCharlas,
   charlasProx,
+  pendientesCharlas,
   GRUPO,
-  temaSesion,
-  resumenTemas,
   textoCharla,
   errorCharla,
   formCharla,

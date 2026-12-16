@@ -136,3 +136,44 @@ main > .lh + :is(.card, .list, .seg) {
 .card .ses .sg {
   margin-bottom: 0;
 }
+
+/* Cada sesión contiene sus propios controles y su recuento. */
+.charla .sesl {
+  gap: var(--relacionados);
+}
+.charla .ses > .sd,
+.charla .respuesta-charla {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.charla .respuesta-charla {
+  padding-top: var(--etiqueta);
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+}
+.charla .respuesta-charla .whof {
+  font-size: .9rem;
+  margin-top: 0;
+}
+.charla .respuesta-charla .parte {
+  display: block;
+  margin-bottom: 4px;
+}
+.charla .respuesta-charla .whof + .whof {
+  margin-top: 4px;
+}
+.charla .sino {
+  margin: var(--etiqueta) 0 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.charla .sino button {
+  min-width: 0;
+  font-size: 1rem;
+  padding-block: 8px;
+}
+.charla .sino button svg {
+  flex-shrink: 0;
+}
+form.card.chf .sx .g2 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
+}
