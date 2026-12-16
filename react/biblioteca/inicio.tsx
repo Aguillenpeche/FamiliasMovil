@@ -1,16 +1,20 @@
 import React,{useEffect,useRef,useState} from "react";
 import {createRoot} from "react-dom/client";
 import "./estilo.css";
+import {Orden,useOrden,Temas,porTemas,temaDe,normalizar} from "./Orden";
+import "./orden.css";
+import {Portadas,usePortada} from "./portadas";
+import {Visor,descargarArchivo} from "./Visor";
 import {GuiaInstalacion} from "./GuiaInstalacion";
 
 type Edicion={formato:string;bytes:number};
-type Recurso={formatos?:Edicion[];id:string;titulo:string;descripcion:string;tipo:"app"|"libro";icono:string;enlace:string;formato:string;bytes:number;portada:boolean};
+type Recurso={formatos?:Edicion[];id:string;titulo:string;descripcion:string;tipo:"app"|"libro";icono:string;enlace:string;formato:string;bytes:number;portada:boolean;tema?:string;revision?:number};
 type Fondo={obras:Recurso[];bizum:string;fin:number};
 const url="https://familias-el-berrueco.pages.dev/api/biblioteca";
 const llave="biblioteca.eb.1", temporal=llave+".inicio";
 const hex=(bytes:Uint8Array)=>Array.from(bytes,n=>n.toString(16).padStart(2,"0")).join("");
-function solicitud(token:string,sufijo="",accion?:unknown){
-  return fetch(url+sufijo,{method:accion?"POST":"GET",mode:"cors",cache:"no-store",credentials:"omit",
+function solicitud(token:string,sufijo="",accion?:unknown,signal?:AbortSignal){
+  return fetch(url+sufijo,{signal,method:accion?"POST":"GET",mode:"cors",cache:"no-store",credentials:"omit",
     redirect:"error",referrerPolicy:"no-referrer",keepalive:!!accion,
     headers:{"X-Biblioteca":"1",...(token?{"X-EB-Sesion":token}:{}),...(accion?{"Content-Type":"application/json"}:{})},
     body:accion?JSON.stringify(accion):undefined});
@@ -22,15 +26,19 @@ async function entrar(){
   sessionStorage.setItem(temporal,prueba);
   location.replace(new URL("../react/biblioteca.html#"+reto,location.href));
 }
-function Cubierta({o,obtener}:{o:Recurso;obtener:(o:Recurso,parte:string)=>Promise<Blob>}){
-  const [src,asignar]=useState("");
-  useEffect(()=>{
-    let activo=true,local="";
-    if(o.portada)void obtener(o,"portada").then(blob=>{if(activo){local=URL.createObjectURL(blob);asignar(local)}}).catch(()=>{});
-    return ()=>{activo=false;if(local)URL.revokeObjectURL(local)};
-  },[o]);
-  const foto=src||(!o.portada && o.icono?"./iconos/"+o.icono+".png":"");
-  return foto?<img className="foto" src={foto} alt=""/>:<div className="foto inicial" aria-hidden>{o.titulo.slice(0,1)}</div>;
+const ediciones=(o:Recurso)=>o.formatos??[{formato:o.formato,bytes:o.bytes}];
+const tienePDF=(o:Recurso)=>o.tipo==="libro"&&ediciones(o).some(f=>f.formato==="PDF");
+const claveFoto=(o:Recurso,ciclo:number)=>o.portada?o.id+":"+(o.revision??ciclo):"";
+function Cubierta({o,album,ciclo,obtener,abrir}:{o:Recurso;album:Portadas;ciclo:number;
+  obtener:(o:Recurso,parte:string,signal:AbortSignal)=>Promise<Blob>;abrir:()=>void}){
+  const {marco,src}=usePortada(album,claveFoto(o,ciclo),signal=>obtener(o,"portada",signal));
+  const foto=src||(!o.portada&&o.icono?"./iconos/"+o.icono+".png":"");
+  const cubierta=<span ref={marco} className="marco-foto" aria-hidden="true">
+    {foto?<img className="foto" src={foto} decoding="async" alt=""/>:
+      <span className="foto inicial">{o.titulo.slice(0,1)}</span>}
+  </span>;
+  return tienePDF(o)?<button type="button" className="abrir-portada" onClick={abrir}
+    aria-label={"Abrir "+o.titulo+" en el visor PDF"}>{cubierta}</button>:cubierta;
 }
 const volverABizum=llave+".colaborar";
 function LogoBizum(){
@@ -88,21 +96,20 @@ function Donativo({numero,entrar,cerrar}:{numero?:string;entrar:()=>void;cerrar:
     </div>
   </dialog>;
 }
-function Descargas({obra,descarga,guardar}:{obra:Recurso;descarga:string;guardar:(o:Recurso,tipo:string)=>void}){
-  const lista=obra.formatos||[{formato:obra.formato,bytes:obra.bytes}];
-  return <div className="descargas" role="group" aria-label={"Descargas de "+obra.titulo}>
-    {lista.filter(f=>["PDF","EPUB"].includes(f.formato)).map(({formato,bytes})=>{
+function Descargas({obra,descarga,guardar,abrir}:{obra:Recurso;descarga:string;guardar:(o:Recurso,tipo:string)=>void;abrir:()=>void}){
+  return <div className="descargas" role="group" aria-label={"Formatos de "+obra.titulo}>
+    {ediciones(obra).filter(f=>["PDF","EPUB"].includes(f.formato)).sort((a,b)=>a.formato===b.formato?0:a.formato==="PDF"?-1:1).map(({formato,bytes})=>{
       const pdf=formato==="PDF",activo=descarga===obra.id+"."+formato;
       const peso=bytes<1048576?Math.max(1,Math.round(bytes/1024))+" KB":(bytes/1048576).toLocaleString("es-ES",{maximumFractionDigits:1})+" MB";
-      return <button key={formato} className={"edicion "+formato} disabled={!!descarga}
-        aria-label={"Descargar "+formato+" de "+obra.titulo+" ("+peso+")"} aria-busy={activo}
-        onClick={()=>guardar(obra,formato)}>
-        <svg width="22" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          {pdf?<path d="M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8l-6-6v6h6M8 12h8M8 16h6"/>:
-          <path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14M6 9h2m-2 4h2m8-4h2m-2 4h2"/>}
+      const accion=pdf?"Leer PDF":"Descargar EPUB";
+      return <button key={formato} className={"edicion "+formato} disabled={!pdf&&!!descarga}
+        aria-label={accion+" de "+obra.titulo+" ("+peso+")"} aria-busy={activo}
+        onClick={()=>pdf?abrir():guardar(obra,formato)}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {pdf?<><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></>:
+          <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>}
         </svg>
-        <span>{formato}<em aria-live="polite">{activo?"Bajando…":peso}</em></span>
-        <svg className="flecha" width="15" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>
+        <span>{accion}<em aria-live="polite">{activo?"Bajando…":peso}</em></span>
       </button>;
     })}
   </div>;
@@ -110,13 +117,17 @@ function Descargas({obra,descarga,guardar}:{obra:Recurso;descarga:string;guardar
 function Biblioteca(){
   const [fondo,mostrar]=useState<Fondo|null>(null),[espera,esperar]=useState(true),[aviso,avisar]=useState("");
   const [filtro,filtrar]=useState("Todo"),[busca,buscar]=useState(""),[descarga,descargar]=useState("");
+  const [album]=useState(()=>new Portadas()),[libro,leer]=useState("");
+  const ciclo=useRef(0);
+  const [tema,elegirTema]=useState("");
+  const {orden,cambiar,ordenar}=useOrden();
   const [apoyo,verApoyo]=useState(false);
   const token=useRef(""), reloj=useRef<number>(0),secuencia=useRef(0);
   function cerrar(msg:string){
     ++secuencia.current;
     window.clearTimeout(reloj.current);token.current="";
     try{sessionStorage.removeItem(llave);sessionStorage.removeItem(temporal);sessionStorage.removeItem(volverABizum)}catch{}
-    verApoyo(false);mostrar(null);esperar(false);avisar(msg);filtrar("Todo");buscar("");
+    album.cerrar();leer("");cambiar("ultimos");elegirTema("");verApoyo(false);mostrar(null);esperar(false);avisar(msg);filtrar("Todo");buscar("");
   }
   async function abrir(colaborar=false){
     verApoyo(false);esperar(true);
@@ -142,6 +153,10 @@ function Biblioteca(){
       reloj.current=window.setTimeout(()=>cerrar("Tu sesión ha terminado."),Math.min(plazo,2147483647));
       // El móvil procede de la sesión y no se incluye en el código público ni en el almacenamiento web.
       const bizum=typeof lista.bizum==="string" && /^[67]\d{8}$/.test(lista.bizum)?lista.bizum:"";
+      // Los catálogos sin revisión individual se renuevan al volver tras dos minutos.
+      if(Date.now()-ciclo.current>120000)ciclo.current=Date.now();
+      album.conservar(new Set(lista.obras.filter(o=>o.portada).map(o=>claveFoto(o,ciclo.current))));
+      leer(id=>lista.obras.some(o=>o.id===id&&tienePDF(o))?id:"");
       mostrar({...lista,bizum});esperar(false);avisar("");
       if(sessionStorage.getItem(volverABizum)){
         sessionStorage.removeItem(volverABizum);
@@ -172,11 +187,11 @@ function Biblioteca(){
     const recargar=()=>{if(!document.hidden && token.current)void actualizar()};
     const volver=(e:PageTransitionEvent)=>{if(e.persisted)location.reload()};
     document.addEventListener("visibilitychange",recargar);window.addEventListener("pageshow",volver);
-    return ()=>{document.removeEventListener("visibilitychange",recargar);window.removeEventListener("pageshow",volver);window.clearTimeout(reloj.current)};
+    return ()=>{album.cerrar();document.removeEventListener("visibilitychange",recargar);window.removeEventListener("pageshow",volver);window.clearTimeout(reloj.current)};
   },[]);
-  async function obtener(o:Recurso,parte:string){
+  async function obtener(o:Recurso,parte:string,signal?:AbortSignal){
     const t=token.current;
-    const r=await solicitud(t,"?id="+encodeURIComponent(o.id)+"&parte="+parte);
+    const r=await solicitud(t,"?id="+encodeURIComponent(o.id)+"&parte="+parte,undefined,signal);
     if(r.status===401 && t===token.current)cerrar("Vuelve a entrar con tu cuenta de Familias.");
     if(!r.ok)throw Error();
     const blob=await r.blob();
@@ -188,14 +203,14 @@ function Biblioteca(){
     avisar("");descargar(o.id+"."+formato);
     try{
       const blob=await obtener(o,o.formatos?formato.toLowerCase():"libro");
-      const a=document.createElement("a");a.href=URL.createObjectURL(blob);
-      a.download=o.titulo.replace(/[/\\:*?"<>|]+/g,"-")+"."+formato.toLowerCase();
-      document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+      descargarArchivo(blob,o.titulo,formato);
     }catch{if(token.current)avisar("No se ha podido descargar el libro. Actualiza la página para comprobar si sigue disponible.")}
     finally{descargar("")}
   }
-  const limpia=(s:string)=>s.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").trim();
-  const lista=fondo?.obras.filter(o=>(filtro==="Todo"||filtro===(o.tipo==="app"?"Aplicaciones":"Libros"))&&limpia(o.titulo+" "+o.descripcion).includes(limpia(busca)))||[];
+  const seleccionado=fondo?.obras.find(o=>o.id===libro&&tienePDF(o));
+  const filtradas=fondo?.obras.filter(o=>filtro==="Todo"||filtro===(o.tipo==="app"?"Aplicaciones":"Libros"))||[];
+  const {secciones,temas,valor,total}=porTemas(ordenar(filtradas,filtro==="Todo"),tema,normalizar(busca));
+  const hayApps=secciones.some(g=>g.obras.some(o=>o.tipo==="app"));
   const salir=()=>{const t=token.current;cerrar("Has salido de la biblioteca.");void solicitud(t,"",{accion:"salir"}).catch(()=>avisar("Se ha cerrado esta pestaña. Si compartes el dispositivo, sal también de Familias."))};
   return <div className={"web "+(fondo?"dentro":"fuera")}>
     <header><img className="marca" src="./marca.svg" alt=""/>
@@ -218,18 +233,31 @@ function Biblioteca(){
     </main>:<main className="coleccion">
       <div className="titulo"><h1>Biblioteca<span>.</span></h1>
         <input type="search" value={busca} onChange={e=>buscar(e.target.value)} placeholder="Buscar por título o tema" aria-label="Buscar en la biblioteca"/></div>
-      <nav aria-label="Colección">{["Todo","Libros","Aplicaciones"].map(f=><button key={f} onClick={()=>filtrar(f)} aria-pressed={filtro===f}>{f}</button>)}</nav>
+      <div className="herramientas">
+      <nav aria-label="Colección">{["Todo","Libros","Aplicaciones"].map(f=><button key={f} onClick={()=>{filtrar(f);if(tema!=="*")elegirTema("")}} aria-pressed={filtro===f}>{f}</button>)}</nav>
+      <div className="ordenar"><span role="status">{total} {total===1?"resultado":"resultados"}</span>
+        <Temas temas={temas} valor={valor} cambiar={elegirTema}/>
+        <Orden orden={orden} cambiar={cambiar} todo={filtro==="Todo"}/>
+      </div></div>
       {aviso&&<p role="alert">{aviso}</p>}
-      {!lista.length&&<p className="vacio">{busca?"No hay resultados para esa búsqueda.":filtro==="Libros"?"Los libros aparecerán aquí en cuanto se publiquen.":"Todavía no hay publicaciones en esta sección."}</p>}
-      <div className="obras">{lista.map(o=><article key={o.id} className={o.tipo}>
-        <Cubierta o={o} obtener={obtener}/>
-        <div><small>{o.tipo==="app"?"Aplicación":"Libro"}</small>
-        <h2>{o.titulo}</h2>{o.descripcion&&<p>{o.descripcion}</p>}
-        {o.tipo==="libro"?<Descargas obra={o} descarga={descarga} guardar={guardar}/>:
-        <a className="accion" href={o.enlace} target="_blank" rel="noopener noreferrer">Abrir aplicación</a>}
-        </div></article>)}</div>
-      {lista.some(o=>o.tipo==="app")&&<GuiaInstalacion/>}
+      {!total&&<p className="vacio">{busca?"No hay resultados para esa búsqueda.":filtro==="Libros"?"Los libros aparecerán aquí en cuanto se publiquen.":"Todavía no hay publicaciones en esta sección."}</p>}
+      <div className="obras">{secciones.map(g=><React.Fragment key={g.nombre}>
+        {g.nombre&&<h2 className="grupo-tema">{g.nombre}<b>{g.obras.length}</b></h2>}
+        {g.obras.map(o=><article key={o.id} className={o.tipo}>
+        <Cubierta o={o} album={album} ciclo={ciclo.current} obtener={obtener} abrir={()=>leer(o.id)}/>
+        <div className="datos-obra"><small>{o.tipo==="app"?"Aplicación":<>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></svg>Libro</>}</small>
+        <h2>{o.titulo}</h2>
+        {!g.nombre&&temaDe(o)!=="Sin clasificar"&&<p className="tema-obra">{temaDe(o)}</p>}{o.descripcion&&<p>{o.descripcion}</p>}
+        {o.tipo==="app"&&<a className="accion" href={o.enlace} target="_blank" rel="noopener noreferrer">Abrir aplicación</a>}
+        </div>
+        {o.tipo==="libro"&&<Descargas obra={o} descarga={descarga} guardar={guardar} abrir={()=>leer(o.id)}/>}
+        </article>)}
+      </React.Fragment>)}</div>
+      {hayApps&&<GuiaInstalacion/>}
     </main>}
+    {seleccionado&&<Visor key={seleccionado.id} titulo={seleccionado.titulo}
+      obtener={signal=>obtener(seleccionado,seleccionado.formatos?"pdf":"libro",signal)} cerrar={()=>leer("")}/>}
     {apoyo&&<Donativo key={fondo?.bizum} numero={fondo?.bizum} entrar={()=>abrir(true)} cerrar={()=>verApoyo(false)}/>}
   </div>;
 }

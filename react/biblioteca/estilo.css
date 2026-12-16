@@ -96,16 +96,80 @@ article small{font-size:.875rem}nav{margin-top:1.2rem;gap:1rem}nav button{font-s
 .obras p{line-height:1.55}.coleccion{padding-block:1.8rem 0}
 }
 
-.obras article>div{min-width:0}
-.descargas{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
-.edicion{display:inline-flex;align-items:center;text-align:left;gap:.46rem;border:1px solid transparent;border-radius:9px;padding:.56rem .67rem;font-size:.94rem;line-height:1.15;font-weight:800}
-.edicion em{display:block;font-style:normal;font-weight:600;font-size:.76rem;margin-top:.18rem}
-.edicion .flecha{margin-left:.24rem}
-.edicion.PDF{background:#fff1ef;color:#a52e28}
-.edicion.EPUB{background:#e8f5ee;color:#176443}
-.edicion:enabled:hover,.edicion:focus-visible{border-color:currentColor}
-@media(min-width:851px) and (max-width:970px),(max-width:430px){
-  .edicion{padding:.52rem .55rem;gap:.4rem}
-  .edicion .flecha{display:none}
+.herramientas{margin-top:1.75rem}
+.herramientas nav{margin:0 0 .85rem}
+.ordenar{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+.ordenar>span{font-size:.92rem;color:var(--texto);font-weight:680}
+.obras{gap:1.45rem 2rem;align-items:start;margin-top:1.45rem}
+.obras article>div,.obras article{min-width:0}
+.marco-foto,.abrir-portada{display:block;width:100%;min-width:0;align-self:start}
+.marco-foto{aspect-ratio:1;position:relative}
+.app .marco-foto img{background:white}
+.obras .app{padding:1.3rem 0 1.65rem;grid-template-columns:clamp(72px,22%,115px) minmax(0,1fr)}
+.obras .libro{
+  display:grid;grid-template-columns:minmax(0,28%) minmax(0,1fr);
+  border-radius:1.12rem;border:1px solid #e8dfd3;
+  background:linear-gradient(115deg,#f7efe1 0%,#fcf9f4 47%,#fdfbf7);
+  padding:clamp(1.05rem,2.1vw,1.8rem);
+  gap:1.4rem clamp(1.05rem,2vw,1.55rem);
+  align-items:center;align-self:stretch;
+  grid-template-rows:1fr auto;
 }
-@media(max-width:366px){.edicion{font-size:.87rem;padding:.45rem;gap:.3rem}.edicion svg{width:18px}.descargas{gap:.4rem}}
+.libro .marco-foto{aspect-ratio:2/3;display:grid;align-items:center;width:100%;max-width:145px;margin:auto}
+.libro .marco-foto,.abrir-portada{align-self:center}
+.abrir-portada{border-radius:4px}
+.libro .foto{height:auto;max-height:100%;width:100%;border:0;border-radius:2px 6px 6px 2px;box-shadow:0 13px 15px -9px #24170c55,0 3px 6px #35200d20}
+.libro .inicial{background:linear-gradient(90deg,#153650 0 4%,#284b6b 6%,#204464 8%,#14324d);color:#f4d5a3;font-family:Georgia,serif;font-size:clamp(2rem,4vw,3rem)}
+.libro .datos-obra small{display:flex;align-items:center;gap:.38rem;font-size:.75rem;line-height:1.25;color:#945528;letter-spacing:.13em}
+.libro h2{color:#172e44;font-size:clamp(1.37rem,2vw,1.72rem);margin-top:.55rem;letter-spacing:-.04em;text-wrap:pretty;line-height:1.17}
+.libro p{font-size:.98rem;margin:.63rem 0 0;line-height:1.55;text-wrap:pretty}
+.descargas{grid-column:1/-1;align-self:end;display:flex;flex-wrap:wrap;gap:.68rem}
+.edicion{
+  display:flex;flex:1 1 max-content;align-items:center;justify-content:center;text-align:left;gap:.6rem;
+  padding:.62rem .8rem;min-height:54px;border:1px solid transparent;border-radius:.72rem;
+  font-size:.95rem;line-height:1.22;font-weight:780;letter-spacing:-.018em
+}
+.edicion svg{flex:none}
+.edicion em{display:block;font-style:normal;font-weight:600;font-size:.77rem;letter-spacing:0;margin-top:.14rem}
+.edicion.PDF{color:#fff;background:var(--azul)}
+.edicion.PDF em{color:#d8e6f4}
+.edicion.EPUB{color:#215d4e;border-color:#b9d1c6;background:#f4faf6}
+.edicion.PDF:enabled:hover{background:#2c567a}
+.edicion.EPUB:enabled:hover{background:#e2f1e8}
+@media(min-width:851px) and (max-width:1000px){.obras{column-gap:1.1rem}.edicion{padding:.58rem .44rem;font-size:.9rem}}
+@media(max-width:540px){
+  .herramientas{margin-top:1.25rem}
+  .obras{gap:1rem;margin-top:1.15rem}
+  .obras .libro{padding:1.05rem;grid-template-columns:31% minmax(0,1fr);gap:1.25rem 1rem}
+  .libro p{font-size:.935rem}
+  .libro h2{font-size:clamp(1.17rem,5.25vw,1.45rem)}
+  .descargas{gap:.52rem}
+  .edicion{font-size:.885rem;padding:.54rem .44rem;gap:.45rem}
+  .edicion svg{width:20px}
+  .ordenar>span,.ordenar .orden-fichas{font-size:.88rem}
+}
+@media(max-width:372px){
+  .obras .libro{padding:.85rem;gap:1rem .85rem}
+  .edicion{font-size:.81rem;padding:.5rem .3rem;gap:.3rem}
+  .edicion svg{width:17px}
+  .ordenar{gap:.3rem}.ordenar .orden-fichas{padding-inline:.5rem;gap:.28rem}
+}
+@media(prefers-reduced-motion:no-preference){
+  .abrir-portada .marco-foto{transition:transform .2s ease}
+  .abrir-portada:hover .marco-foto{transform:translateY(-3px)}
+}
+.ordenar .orden-fichas{margin-left:0}
+.ordenar>span{margin-right:auto}
+.datos-obra .tema-obra{font-size:.83rem;color:#76512f;margin:.52rem 0 0;line-height:1.35;font-weight:750;overflow-wrap:anywhere}
+.ordenar .tema-fichas{flex:0 1 auto;min-width:0}
+@media(max-width:720px){
+  .ordenar>span{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
+  .ordenar{flex-wrap:nowrap;gap:.5rem}
+  .ordenar .orden-fichas{padding-inline:.6rem;gap:.34rem}
+  .ordenar .orden-fichas:not(.tema-fichas){flex:none;max-width:60%}
+  .ordenar .tema-fichas{flex:1;max-width:50%}
+}
+@media(max-width:375px){
+  .ordenar .orden-fichas{padding-inline:.48rem;font-size:.81rem}
+  .ordenar .orden-fichas>svg:first-child{width:16px}
+}
