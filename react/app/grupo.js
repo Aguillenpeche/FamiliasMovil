@@ -423,7 +423,7 @@ var TIT = {
 };
 
 /* ---------- pintar ---------- */
-const desdeTienda = INDIVIDUAL && !ADMIN && location.pathname.endsWith('/tienda.html');
+const desdeTienda = INDIVIDUAL && !ADMIN && (location.pathname.endsWith('/tienda.html') || location.pathname.endsWith('/biblioteca.html'));
 let main, publicar;
 let version = 0;
 function famNombre(id) {

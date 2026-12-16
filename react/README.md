@@ -70,6 +70,8 @@ En **Administración → Ajustes → Copias de seguridad** se consultan las fech
 
 La restauración afecta a todo el grupo y requiere conexión y confirmación. Si hay cambios simultáneos, no se puede descifrar una ficha o falla la copia previa, la restauración se cancela. Para deshacerla, restaura la entrada **Antes de restaurar**. En la demostración todas las operaciones se hacen en local con datos ficticios.
 
-## Tienda
+## Acceso desde El Berrueco
 
-En **Mi familia → Tienda** se abre El Berrueco con la cuenta del grupo. Si ese navegador aún no tiene sesión, pide la contraseña habitual en Familias. La tienda solo recibe un pase de 90 segundos de un único uso, vinculado a la pestaña que inició el acceso. Ni la clave ni el permiso de lectura del grupo se envían a la tienda. Las demostraciones y Administración quedan fuera de este acceso.
+La biblioteca tiene su [propia dirección](https://aguillenpeche.github.io/FamiliasMovil/biblioteca/). Se abre directamente en el navegador. Mi familia y Administración no incluyen enlaces comerciales.
+
+Las entradas biblioteca.html y tienda.html solo completan el inicio de sesión desde la web correspondiente. El pase se puede usar una sola vez durante 90 segundos y requiere la prueba de la pestaña que inició el acceso. El destino lo fija la aplicación. La contraseña y los permisos del grupo se quedan en Familias.
