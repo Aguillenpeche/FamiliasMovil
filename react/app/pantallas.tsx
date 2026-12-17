@@ -31,11 +31,23 @@ export type Pantalla = {
   version: number;
 };
 const marca = (
-  <svg viewBox="0 0 28 28" aria-hidden="true" className="trazo">
-    <path d="M5 11v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V11" />
-    <circle cx="14" cy="13" r="2.6" />
-    <path d="M9 21a5.1 5.1 0 0 1 10 0" />
-    <path className="tejado" d="M2 12 14 2l12 10" />
+  <svg
+    viewBox="1 21 98 68"
+    aria-hidden="true"
+    className="barrio"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="7.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M30 84H6V56l15-12 9 7.2M70 84h24V56L79 44l-9 7.2" />
+    <path d="M30 84V44l20-18 20 18v40Z" />
+    <g fill="var(--gold)" stroke="none">
+      <rect x="16" y="62" width="10" height="10" rx="2" />
+      <rect x="74" y="62" width="10" height="10" rx="2" />
+      <path d="M43 84V68a7 7 0 0 1 14 0v16Z" />
+    </g>
   </svg>
 );
 

@@ -114,6 +114,10 @@ main {
   height: 31px;
   width: 31px;
 }
+.bar .bt.marca svg.barrio {
+  height: 30px;
+  width: 43px;
+}
 .marca .tejado {
   color: var(--gold);
   stroke-width: 2.25;
