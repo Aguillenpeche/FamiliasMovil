@@ -39,6 +39,8 @@ function Cubierta({o,album,ciclo,obtener,abrir}:{o:Recurso;album:Portadas;ciclo:
     {foto?<img className="foto" src={foto} decoding="async" alt=""/>:
       <span className="foto inicial">{o.titulo.slice(0,1)}</span>}
   </span>;
+  if(o.tipo==="app")return <a className="abrir-portada" href={o.enlace} target="_blank" rel="noopener noreferrer"
+    aria-label={"Abrir "+o.titulo+" en otra pestaña"} tabIndex={-1}>{cubierta}</a>;
   return tienePDF(o)?<button type="button" className="abrir-portada" onClick={abrir}
     aria-label={"Abrir "+o.titulo+" en el visor PDF"}>{cubierta}</button>:cubierta;
 }
@@ -98,8 +100,32 @@ function Donativo({numero,entrar,cerrar}:{numero?:string;entrar:()=>void;cerrar:
     </div>
   </dialog>;
 }
-function Descargas({obra,descarga,guardar,abrir}:{obra:Recurso;descarga:string;guardar:(o:Recurso,tipo:string)=>void;abrir:()=>void}){
-  return <div className="descargas" role="group" aria-label={"Formatos de "+obra.titulo}>
+function TipoObra({tipo}:{tipo:Recurso["tipo"]}){
+  const app=tipo==="app";
+  return <small>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {app?<>
+        <rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/>
+        <rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>
+      </>:<path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/>}
+    </svg>
+    {app?"Aplicación":"Libro"}
+  </small>;
+}
+
+function AccionesObra({obra,descarga,guardar,abrir}:{obra:Recurso;descarga:string;guardar:(o:Recurso,tipo:string)=>void;abrir:()=>void}){
+  if(obra.tipo==="app")return <div className="acciones-obra">
+    <a className="accion" href={obra.enlace} target="_blank" rel="noopener noreferrer"
+      aria-label={"Abrir aplicación "+obra.titulo+" en otra pestaña"}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M14 3h7v7m0-7L10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>
+      </svg>
+      Abrir aplicación
+    </a>
+  </div>;
+  return <div className="acciones-obra descargas" role="group" aria-label={"Formatos de "+obra.titulo}>
     {ediciones(obra).filter(f=>["PDF","EPUB"].includes(f.formato)).sort((a,b)=>a.formato===b.formato?0:a.formato==="PDF"?-1:1).map(({formato,bytes})=>{
       const pdf=formato==="PDF",activo=descarga===obra.id+"."+formato;
       const peso=bytes<1048576?Math.max(1,Math.round(bytes/1024))+" KB":(bytes/1048576).toLocaleString("es-ES",{maximumFractionDigits:1})+" MB";
@@ -256,14 +282,14 @@ function Biblioteca(){
       <div className="obras">{secciones.map(g=><React.Fragment key={g.nombre}>
         {g.nombre&&<h2 className="grupo-tema">{g.nombre}<b>{g.obras.length}</b></h2>}
         {g.obras.map(o=><article key={o.id} className={o.tipo}>
-        <Cubierta o={o} album={album} ciclo={ciclo.current} obtener={obtener} abrir={()=>leer(o.id)}/>
-        <div className="datos-obra"><small>{o.tipo==="app"?"Aplicación":<>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></svg>Libro</>}</small>
-        <h2>{o.titulo}</h2>
-        {!g.nombre&&temaDe(o)!=="Sin clasificar"&&<p className="tema-obra">{temaDe(o)}</p>}{o.descripcion&&<p>{o.descripcion}</p>}
-        {o.tipo==="app"&&<a className="accion" href={o.enlace} target="_blank" rel="noopener noreferrer">Abrir aplicación</a>}
-        </div>
-        {o.tipo==="libro"&&<Descargas obra={o} descarga={descarga} guardar={guardar} abrir={()=>leer(o.id)}/>}
+          <Cubierta o={o} album={album} ciclo={ciclo.current} obtener={obtener} abrir={()=>leer(o.id)}/>
+          <div className="datos-obra">
+            <TipoObra tipo={o.tipo}/>
+            <h2>{o.titulo}</h2>
+            {!g.nombre&&temaDe(o)!=="Sin clasificar"&&<p className="tema-obra">{temaDe(o)}</p>}
+            {o.descripcion&&<p>{o.descripcion}</p>}
+          </div>
+          <AccionesObra obra={o} descarga={descarga} guardar={guardar} abrir={()=>leer(o.id)}/>
         </article>)}
       </React.Fragment>)}</div>
       {hayApps&&<GuiaInstalacion/>}

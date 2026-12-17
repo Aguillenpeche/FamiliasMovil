@@ -16,7 +16,6 @@ header span,.salir{font-size:.96rem;font-weight:700;color:var(--texto)}
 .inicio{display:grid;grid-template-columns:1fr 1.13fr;align-items:center;gap:6.5%;min-height:73svh;padding-block:4.5rem}
 .pueblo{overflow:hidden;border-radius:4px 4px 42% 42% / 4px 4px 16% 16%;background:#213b5d}
 .pueblo img{display:block;width:100%;height:clamp(355px,35vw,520px);object-fit:cover;object-position:58% center}
-article small{text-transform:uppercase;letter-spacing:.15em;font-size:.875rem;line-height:1.4;color:var(--oro);font-weight:800}
 h1{font-size:clamp(3.2rem,5.6vw,5.6rem);font-weight:800;letter-spacing:-.065em;line-height:1.06;margin-top:0}
 h1 span{color:#ba6832}
 .saludo>p{margin-top:1.45rem;color:var(--texto);max-width:27em;font-size:clamp(1.05rem,1.35vw,1.22rem);line-height:1.65}
@@ -32,24 +31,15 @@ nav [aria-pressed=true]{color:var(--azul);border-color:var(--azul)}
 .vacio,.obras p,[role=alert]{color:var(--texto);margin:.65rem 0;overflow-wrap:anywhere}
 .vacio{padding:2rem 0 3rem}
 .obras{display:grid;grid-template-columns:1fr 1fr;column-gap:5%;margin-bottom:1.25rem}
-article{display:grid;grid-template-columns:clamp(90px,9vw,135px) 1fr;gap:clamp(1rem,2vw,2rem);padding:2.1rem 0;border-bottom:1px solid var(--linea)}
-article small{font-size:.875rem;letter-spacing:.085em}
-article h2{line-height:1.23;letter-spacing:-.035em;font-weight:800;margin-top:.38rem;font-size:clamp(1.3rem,1.8vw,1.7rem);overflow-wrap:anywhere}
-.foto{width:100%;display:block;object-fit:contain;aspect-ratio:1;border-radius:22%;box-shadow:0 3px 14px #18365414;border:1px solid #12233410}
-.libro .foto{aspect-ratio:auto;max-height:265px;border-radius:2px;box-shadow:0 5px 16px #13253124}
-.inicial,.libro .inicial{display:grid;place-items:center;aspect-ratio:1;background:#254662;color:#f8cc85;font-size:2.8rem;font-weight:800}
-.libro .inicial{aspect-ratio:2/3}
-.accion{display:inline-flex;align-items:center;min-height:44px;border-radius:7px;padding:.52rem .9rem;margin-top:.4rem;font-size:.96rem;font-weight:780;color:#1b4264;background:#eef3f8;text-align:center}
-.accion:hover{background:#dce7f1}
 /* Donativos. El logotipo se sirve con la propia biblioteca. */
-.acciones{gap:clamp(.8rem,3vw,2rem)}
+.acciones{gap:clamp(.8rem,3vw,2rem);min-width:0}
 .apoyo{border-top:1px solid var(--linea);margin-top:1.75rem;padding-top:.85rem;max-width:28rem}
 .apoyo p{text-wrap:balance;max-width:27em;margin:.25rem 0 0;color:var(--texto);font-size:.98rem;line-height:1.5}
 .bizum{display:block;width:6.25rem;height:auto;flex:none}
 .colaborar{gap:.52rem;color:var(--azul);font-weight:750;line-height:1.3;text-align:left;border-radius:.5rem}
 .colaborar:hover{color:var(--oro)}
 .colaborar .bizum{width:5.25rem}
-.acciones .colaborar{font-size:.95rem}
+.acciones .colaborar{font-size:.95rem;min-width:0;flex-wrap:wrap;justify-content:center;text-align:center}
 .acciones .colaborar .bizum{width:4.7rem}
 .acciones .salir{padding-left:clamp(.8rem,3vw,2rem);border-left:1px solid var(--linea)}
 body:has(.donativo[open]){overflow:hidden}
@@ -68,7 +58,7 @@ body:has(.donativo[open]){overflow:hidden}
 .estado-copia:not(:empty){margin-top:.75rem}
 @media (max-width:360px){
   .acciones .colaborar{gap:.35rem;font-size:.88rem}
-  .acciones .colaborar .bizum{width:4rem}
+  .acciones .colaborar .bizum{width:min(4rem,20vw)}
 }
 @media (max-width:520px){
   .apoyo{margin-top:1.35rem;text-align:center;padding-top:.7rem}
@@ -91,9 +81,8 @@ body:has(.donativo[open]){overflow:hidden}
 header{min-height:86px}.marca{width:44px}
 .inicio{gap:1.6rem;min-height:0;padding:1.25rem 0 0}.pueblo img{height:clamp(140px,24svh,238px)}
 h1{margin-top:.6rem}.primario{width:100%;margin-top:1.6rem}
-article{grid-template-columns:25% minmax(0,1fr);padding-block:1.65rem;gap:1.05rem}
-article small{font-size:.875rem}nav{margin-top:1.2rem;gap:1rem}nav button{font-size:.98rem}
-.obras p{line-height:1.55}.coleccion{padding-block:1.8rem 0}
+nav{margin-top:1.2rem;gap:1rem}nav button{font-size:.98rem}
+.coleccion{padding-block:1.8rem 0}
 }
 
 .herramientas{margin-top:1.75rem}
@@ -102,56 +91,59 @@ article small{font-size:.875rem}nav{margin-top:1.2rem;gap:1rem}nav button{font-s
 .ordenar>span{font-size:.92rem;color:var(--texto);font-weight:680}
 .obras{gap:1.45rem 2rem;align-items:start;margin-top:1.45rem}
 .obras article>div,.obras article{min-width:0}
-.marco-foto,.abrir-portada{display:block;width:100%;min-width:0;align-self:start}
-.marco-foto{aspect-ratio:1;position:relative}
-.app .marco-foto img{background:white}
-.obras .app{padding:1.3rem 0 1.65rem;grid-template-columns:clamp(72px,22%,115px) minmax(0,1fr)}
-.obras .libro{
+/* Libros y aplicaciones comparten tarjeta, datos y zona de acciones. */
+.obras article{
   display:grid;grid-template-columns:minmax(0,28%) minmax(0,1fr);
   border-radius:1.12rem;border:1px solid #e8dfd3;
   background:linear-gradient(115deg,#f7efe1 0%,#fcf9f4 47%,#fdfbf7);
   padding:clamp(1.05rem,2.1vw,1.8rem);
   gap:1.4rem clamp(1.05rem,2vw,1.55rem);
-  align-items:center;align-self:stretch;
+  align-items:start;align-self:stretch;
   grid-template-rows:1fr auto;
 }
-.libro .marco-foto{aspect-ratio:2/3;display:grid;align-items:center;width:100%;max-width:145px;margin:auto}
-.libro .marco-foto,.abrir-portada{align-self:center}
+.marco-foto,.abrir-portada{display:block;width:100%;min-width:0}
+.marco-foto{position:relative;display:grid;align-items:center;max-width:145px;margin-inline:auto;aspect-ratio:1}
+.libro .marco-foto{aspect-ratio:2/3}
 .abrir-portada{border-radius:4px}
-.libro .foto{height:auto;max-height:100%;width:100%;border:0;border-radius:2px 6px 6px 2px;box-shadow:0 13px 15px -9px #24170c55,0 3px 6px #35200d20}
-.libro .inicial{background:linear-gradient(90deg,#153650 0 4%,#284b6b 6%,#204464 8%,#14324d);color:#f4d5a3;font-family:Georgia,serif;font-size:clamp(2rem,4vw,3rem)}
-.libro .datos-obra small{display:flex;align-items:center;gap:.38rem;font-size:.75rem;line-height:1.25;color:#945528;letter-spacing:.13em}
-.libro h2{color:#172e44;font-size:clamp(1.37rem,2vw,1.72rem);margin-top:.55rem;letter-spacing:-.04em;text-wrap:pretty;line-height:1.17}
-.libro p{font-size:.98rem;margin:.63rem 0 0;line-height:1.55;text-wrap:pretty}
-.descargas{grid-column:1/-1;align-self:end;display:flex;flex-wrap:wrap;gap:.68rem}
-.edicion{
+.app .abrir-portada,.app .foto{border-radius:22%}
+.foto{display:block;object-fit:contain;height:auto;max-height:100%;width:100%;box-shadow:0 13px 15px -9px #24170c55,0 3px 6px #35200d20}
+.app .foto{aspect-ratio:1;background:white}
+.libro .foto{aspect-ratio:auto;border-radius:2px 6px 6px 2px}
+.foto.inicial{display:grid;place-items:center;aspect-ratio:1;background:#254662;color:#f4d5a3;font-size:clamp(2rem,4vw,3rem);font-weight:800}
+.libro .inicial{aspect-ratio:2/3;background:linear-gradient(90deg,#153650 0 4%,#284b6b 6%,#204464 8%,#14324d);font-family:Georgia,serif}
+.datos-obra small{display:flex;align-items:center;gap:.38rem;font-size:.75rem;line-height:1.25;color:#945528;letter-spacing:.13em;text-transform:uppercase;font-weight:800}
+.datos-obra small svg{flex:none}
+.datos-obra h2{color:#172e44;font-size:clamp(1.37rem,2vw,1.72rem);margin-top:.55rem;letter-spacing:-.04em;text-wrap:pretty;line-height:1.17;overflow-wrap:anywhere;font-weight:800}
+.datos-obra p{font-size:.98rem;margin:.63rem 0 0;line-height:1.55;text-wrap:pretty}
+.acciones-obra{grid-column:1/-1;align-self:end;display:flex;flex-wrap:wrap;gap:.68rem}
+.acciones-obra>:is(button,a){
   display:flex;flex:1 1 max-content;align-items:center;justify-content:center;text-align:left;gap:.6rem;
   padding:.62rem .8rem;min-height:54px;border:1px solid transparent;border-radius:.72rem;
   font-size:.95rem;line-height:1.22;font-weight:780;letter-spacing:-.018em
 }
-.edicion svg{flex:none}
+.acciones-obra svg{flex:none}
 .edicion em{display:block;font-style:normal;font-weight:600;font-size:.77rem;letter-spacing:0;margin-top:.14rem}
-.edicion.PDF{color:#fff;background:var(--azul)}
+.edicion.PDF,.accion{color:#fff;background:var(--azul)}
 .edicion.PDF em{color:#d8e6f4}
 .edicion.EPUB{color:#215d4e;border-color:#b9d1c6;background:#f4faf6}
-.edicion.PDF:enabled:hover{background:#2c567a}
+.edicion.PDF:enabled:hover,.accion:hover{background:#2c567a}
 .edicion.EPUB:enabled:hover{background:#e2f1e8}
-@media(min-width:851px) and (max-width:1000px){.obras{column-gap:1.1rem}.edicion{padding:.58rem .44rem;font-size:.9rem}}
+@media(min-width:851px) and (max-width:1000px){.obras{column-gap:1.1rem}.acciones-obra>:is(button,a){padding:.58rem .44rem;font-size:.9rem}}
 @media(max-width:540px){
   .herramientas{margin-top:1.25rem}
   .obras{gap:1rem;margin-top:1.15rem}
-  .obras .libro{padding:1.05rem;grid-template-columns:31% minmax(0,1fr);gap:1.25rem 1rem}
-  .libro p{font-size:.935rem}
-  .libro h2{font-size:clamp(1.17rem,5.25vw,1.45rem)}
-  .descargas{gap:.52rem}
-  .edicion{font-size:.885rem;padding:.54rem .44rem;gap:.45rem}
-  .edicion svg{width:20px}
+  .obras article{padding:1.05rem;grid-template-columns:31% minmax(0,1fr);gap:1.25rem 1rem}
+  .datos-obra p{font-size:.935rem}
+  .datos-obra h2{font-size:clamp(1.17rem,5.25vw,1.45rem)}
+  .acciones-obra{gap:.52rem}
+  .acciones-obra>:is(button,a){font-size:.885rem;padding:.54rem .44rem;gap:.45rem}
+  .acciones-obra svg{width:20px}
   .ordenar>span,.ordenar .orden-fichas{font-size:.88rem}
 }
 @media(max-width:372px){
-  .obras .libro{padding:.85rem;gap:1rem .85rem}
-  .edicion{font-size:.81rem;padding:.5rem .3rem;gap:.3rem}
-  .edicion svg{width:17px}
+  .obras article{padding:.85rem;gap:1rem .85rem}
+  .acciones-obra>:is(button,a){font-size:.81rem;padding:.5rem .3rem;gap:.3rem}
+  .acciones-obra svg{width:17px}
   .ordenar{gap:.3rem}.ordenar .orden-fichas{padding-inline:.5rem;gap:.28rem}
 }
 @media(prefers-reduced-motion:no-preference){

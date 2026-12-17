@@ -115,7 +115,7 @@ export function Visor({titulo,obtener,cerrar}:Props){
     }}>
     <div className="lector">
       <div className="lector-titulo">
-        <h2 id="titulo-visor">{titulo}</h2>
+        <h2 id="titulo-visor" title={titulo}>{titulo}</h2>
         <button type="button" className="lector-guardar" disabled={!archivo} aria-label="Descargar PDF" title="Descargar PDF"
           onClick={()=>archivo&&descargarArchivo(archivo,titulo,"PDF")}><Icono tipo="guardar"/><span>Descargar</span></button>
         <button type="button" aria-label="Cerrar visor" title="Cerrar" onClick={cerrar}><Icono tipo="cerrar"/></button>
