@@ -50,6 +50,7 @@ import {
 } from '../../utilidades.js';
 import { crearFichas } from '../../fichas.js';
 import { crearAvisos } from '../../avisos.js';
+import './coches.css';
 import { crearColegio } from '../../colegio.js';
 import { crearActividades, diaSesion, charlasPorDia, editarCharla, responderCharla } from '../../actividades.js';
 import { crearAgenda } from '../../agenda.js';
@@ -123,7 +124,7 @@ function limpia(d) {
     Object.keys(cm).forEach(function (k) {
       if (k.slice(0, 10) < lim) delete cm[k];
     });
-    ['exc', 'nova', 'mov'].forEach(function (n) {
+    ['exc', 'nova', 'mov', 'solicitudes'].forEach(function (n) {
       var o = d.cole[n] || {};
       Object.keys(o).forEach(function (k) {
         if (k.slice(0, 10) < ay0) delete o[k];
@@ -497,6 +498,7 @@ function pinta() {
         plan: 'Plan',
         agenda: 'Agenda',
         charla: 'Charla',
+        plaza: 'Plaza de coche',
         cdia: 'Colegio',
         coche: 'Coche',
         pedir: 'Pedir ayuda',
@@ -1121,6 +1123,7 @@ function vDet() {
     const original = porId(S.data.charlas, S.form.slice(7));
     if (original) return formCharla(original);
   }
+  if (d.t === 'plaza') return vPlaza(d);
   if (d.t === 'agenda') return vAgenda();
   if (d.t === 'charla') {
     var cx = porId(S.data.charlas, d.id);
@@ -1793,6 +1796,12 @@ function actuar(a) {
     pinta();
     return;
   }
+  if (A === 'coledia') {
+    diaElegido(a.dataset.d);
+    pinta();
+    return;
+  }
+  if (A === 'viaje') return cambiarViaje(a);
   if (A === 'csem') {
     S.colOff = (S.colOff || 0) + +a.dataset.d;
     pinta();
@@ -1864,36 +1873,17 @@ function actuar(a) {
     });
   if (A === 'csem0') {
     S.colOff = 0;
+    S.colDia = null;
     pinta();
     return;
   }
-  if (A === 'cviaje') {
-    hojaViaje(a.dataset.d, a.dataset.s, '');
-    return;
-  }
-  if (A === 'ccubro') {
-    var ck = a.dataset.d,
-      cs = a.dataset.s;
-    hojaViaje(ck, cs, '');
-    accionHoja('cubro');
-    return;
-  }
-  if (A === 'coltip') {
-    set('coltip', '1');
-    pinta();
-    return;
-  }
-  if (A === 'ircole') {
+  if (A === 'cviaje' || A === 'ircole') {
     S.plSeg = 'c';
     set('plseg', 'c');
-    S.colOff = null;
-    ir('planes');
-    return;
-  }
-  if (A === 'cplz') {
-    var dk = diasCole(1)[0];
-    hojaViaje(dk, pasado(dk, 'l') ? 'r' : 'l', 'plz');
-    return;
+    if (a.dataset.d) diaElegido(a.dataset.d);
+    else S.colOff = null;
+    FORMV.planes = null;
+    return ir('planes');
   }
   if (A === 'cdiaop') {
     var lk0 = a.dataset.d,
@@ -2633,6 +2623,7 @@ function enviar(e, f) {
     S.fichaSucia = false;
     return guardaFicha(M, 'Ficha guardada.');
   }
+  if (F === 'coche') return guardarCoche(f);
   if (F === 'colhijos') {
     var M2 = miembros(S.fam).map(function (x) {
       return JSON.parse(JSON.stringify(x));
@@ -2973,10 +2964,10 @@ const {
   coleN,
   coles,
   bloqueColeCfg,
-  hojaViaje,
-  accionHoja,
-  diasCole,
-  pasado,
+  diaElegido,
+  cambiarViaje,
+  guardarCoche,
+  vPlaza,
   libreSuelto,
   libreDe,
   hojaElegir,
@@ -2984,13 +2975,14 @@ const {
   marcaU,
 } = crearColegio({
   S,
-  miembros: (id) => S.data?.cuadrante?.[id] || miembros(id),
+  miembros: (id) => S.data?.fichas?.[id]?.m || S.data?.cuadrante?.[id] || miembros(id),
   famNombre,
   DEV,
   FICHAS,
   cambia,
   alerta,
-  conDeshacer,
+  pinta,
+  cerrarDet,
   edad,
 });
 const {

@@ -1,0 +1,100 @@
+/* Colegio. Una sola fecha y dos trayectos, con el mismo contraste que la agenda. */
+.viajes {
+  --via-fondo: color-mix(in srgb, var(--ink) 5%, var(--card));
+  --via-azul: #24587b;
+  --via-verde: #186251;
+  --via-destacado: #163d56;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.noche .viajes {
+  --via-azul: #a7d6fa;
+  --via-verde: #8de0c0;
+  --via-destacado: #284f69;
+}
+.viajes button { appearance: none; border: 0; background: transparent; padding: 0; min-width: 0; font: 730 .91rem/1.26 var(--fu); letter-spacing: -.015em; }
+.viajes button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.viajes button:active { transform: scale(.975); transition: transform .12s ease; }
+.via-config, .via-acciones { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.via-config { margin-top: 15px; }
+.via-config button, .via-pie span { display: flex; align-items: center; gap: .52rem; }
+.via-config button {
+  text-align: left; padding: 12px; border-radius: 15px;
+  background: var(--via-fondo); color: var(--ink);
+}
+.via-config small { display: block; font-size: .79rem; font-weight: 580; color: var(--soft); margin-top: 4px; }
+.viajes svg { width: 1.45rem; height: 1.45rem; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.via-config svg { color: var(--via-azul); }
+.via-semana, .via-hoy, .via-cab, .via-fila, .via-pie {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+}
+.via-semana { margin: 14px 0 7px; text-align: center; font: 790 1.02rem/1.36 var(--fu); letter-spacing: -.02em; }
+.via-semana button { flex: 0 0 44px; height: 44px; font-size: 1.7rem; font-weight: 500; border-radius: 50%; color: var(--ink); }
+.via-dias { display: grid; gap: 6px; grid-template-columns: repeat(5,minmax(0,1fr)); }
+.via-dias button {
+  position: relative; display: grid; justify-items: center; gap: 2px; padding: 9px 0 13px;
+  background: var(--via-fondo); color: var(--ink); border-radius: 14px;
+}
+.via-dias button span { opacity: .8; font: 650 .82rem/1.32 var(--fu); }
+.via-dias b { font-size: 1.12rem; }
+.via-dias .festivo b { text-decoration: line-through; opacity: .58; }
+.via-dias .marcado::after { content: ''; position: absolute; bottom: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--gold); }
+.via-dias [aria-pressed=true] { color: white; background: var(--via-destacado); }
+.via-dias [aria-pressed=true]::after { background: var(--dorado); }
+.via-hoy { margin: 14px 1px 9px; min-height: 34px; font-size: .97rem; }
+.via-hoy button, .viajes .via-enlace { color: var(--via-azul); font-size: .85rem; min-height: 40px; }
+.viajes .card { margin: 0 1px 14px; padding: 15px; }
+.viajes .via-tramo { padding-block: 14px 6px; }
+.via-cab { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.via-cab h2 { flex: 1; margin: 0; font: 795 1.09rem/1.3 var(--fu); }
+.via-cab b { font-size: 1rem; font-variant-numeric: tabular-nums; color: var(--via-azul); }
+.via-sentido { display: grid; place-items: center; flex: 0 0 32px; height: 32px; border-radius: 11px; background: var(--via-fondo); color: var(--via-azul); font: 800 1.28rem/1 var(--fu); }
+#tramo-r .via-sentido, #tramo-r .via-cab b { color: var(--via-verde); }
+.via-tramo h3 { margin: 10px 0 0; font-size: .91rem; color: var(--via-verde); }
+.via-fila { padding: 10px 0; }
+.via-fila + .via-fila { border-top: 1px solid var(--line2); }
+.via-persona { display: grid; gap: 3px; min-width: 0; font: 710 1rem/1.32 var(--fu); }
+.via-persona small { color: var(--soft); font: 550 .88rem/1.38 var(--fu); }
+.via-ok { color: var(--via-verde); font-weight: 750; }
+.via-espera { color: var(--gold); font-weight: 720; }
+.via-pie { border-top: 1px solid var(--line); min-height: 43px; font: 650 .85rem/1.25 var(--fu); color: var(--soft); }
+.via-pie span { gap: 5px; }
+.via-pie svg { width: 1.15rem; }
+.viajes .via-accion { min-height: 42px; padding: 9px 13px; color: var(--via-azul); border-radius: 12px; background: var(--via-fondo); }
+.via-fila .via-accion { max-width: 46%; flex-shrink: 0; }
+.viajes .via-accion.principal { background: var(--via-destacado); color: white; }
+.viajes .via-accion.discreta { padding-inline: 0; font-size: .84rem; background: transparent; }
+.viajes .via-accion.ancha { display: block; width: 100%; margin-top: 12px; min-height: 48px; }
+.viajes .via-destinos { padding-block: 3px; }
+.via-fecha { font-size: .91rem; color: var(--via-azul); font-weight: 750; margin: 0 0 9px; }
+.via-resumen h2 { margin: 0; }
+.via-resumen p:not(.via-fecha), .via-nota, .via-vacio p { margin: 6px 0 0; color: var(--soft); font: 560 .9rem/1.5 var(--fu); }
+.viajes .via-nota { margin: 14px 2px; }
+.via-acciones, .via-vacio .btn { margin-top: 14px; }
+.via-acciones .via-accion { min-height: 46px; }
+.via-ausencia { margin-top: 18px; border-top: 1px solid var(--line); }
+@media (max-width: 360px) {
+  .via-config button { padding: 10px 8px; gap: 6px; }
+  .via-config svg { width: 1.15rem; }
+  .viajes .card { padding-inline: 12px; }
+  .viajes .via-accion { padding-inline: 9px; }
+}
+@media (max-width: 400px) {
+  [data-tamano="2"] .via-fila { align-items: stretch; flex-direction: column; }
+  [data-tamano="2"] .via-fila .via-accion { max-width: none; }
+}
+.via-sentido svg { width: 1.05rem; height: 1.05rem; stroke-width: 2.2; }
+#tramo-r .via-sentido svg { transform: rotate(180deg); }
+.viajes .via-semana button { background: var(--via-fondo); }
+.viajes .via-resumen { margin-top: 16px; }
+.viajes .via-plazas { padding-block: 10px 8px; }
+.via-cuenta { display: grid; align-items: center; grid-template-columns: minmax(0,1fr) repeat(2, minmax(47px,3.8rem)); gap: 5px; font-size: .9rem; font-weight: 650; min-height: 39px; }
+.via-titulo { border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-bottom: 4px; min-height: 35px; }
+.via-titulo h2 { font-size: 1.02rem; margin: 0; }
+.via-titulo b { color: var(--soft); text-align: center; font: 720 .84rem/1.2 var(--fu); }
+.via-cuentas { max-height: 13.2rem; overflow-y: auto; overscroll-behavior: contain; }
+.via-cuenta + .via-cuenta { border-top: 1px solid var(--line2); }
+.via-cifra { justify-self: center; min-width: 1.85rem; padding: 3px 4px; border-radius: 9px; text-align: center; font-weight: 750; color: var(--soft); }
+.via-cifra.disponible { color: var(--via-verde); background: color-mix(in srgb,var(--via-verde) 10%,var(--card)); }
+.via-plazas small { display: block; color: var(--soft); font-size: .8rem; margin: 5px 0 3px; }
+.via-lleno { color: var(--soft); align-self: center; font-size: .9rem; text-align: center; }

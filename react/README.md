@@ -49,6 +49,17 @@ Al cambiar tu propia contraseña debes indicar la actual. Se mantiene la sesión
 
 El tablón, las intenciones, los planes y las actividades son compartidos dentro del grupo. Cada familia ve su ficha completa. Administración puede revisar todas las fichas. Para organizar los viajes al colegio, las demás familias reciben identificadores y etiquetas de los alumnos del cuadrante. Evita escribir información sensible en los textos compartidos.
 
+## Viajes al colegio
+
+En **Planes → Colegio**, cada familia lleva a sus hijos de forma predeterminada. En **Mi coche** se indica la capacidad total para niños. Cada día muestra por separado las plazas libres de ida y vuelta. El guion indica falta de datos o un trayecto que ya ha pasado.
+
+1. Elegid el día y pulsad **Pedir plaza** junto al hijo en el trayecto correspondiente.
+2. Elegid una familia con plazas libres y pulsad **Solicitar**. Mientras esté pendiente, el niño sigue con sus padres.
+3. La otra familia verá la petición en **Inicio** y en **Colegio**. Solo al aceptar cambian los dos coches. Si dos familias piden la última plaza, solo se puede confirmar una.
+4. Si se cancela la plaza, vuelve a encargarse la familia del niño. Revisad el recuento antes de salir.
+
+Las solicitudes identifican al menor por familia y número de hijo. El resto del grupo ve las plazas libres de cada coche. La aplicación y el servidor comparten la misma regla de ocupación en `reparto.js` y `cloudflare/permisos/reparto.mjs`.
+
 ## Probar con datos ficticios
 
 Abre [Familias con datos ficticios](https://aguillenpeche.github.io/FamiliasMovil/react/?demo) y [Administración con datos ficticios](https://aguillenpeche.github.io/FamiliasMovil/react/admin.html?demo) en el mismo navegador. Estas dos entradas comparten una demostración local aislada. Puedes crear un aviso en Administración, volver a abrir Familias, seleccionar una familia y comprobar que el aviso aparece. Los avisos del móvil y las operaciones sobre el grupo real se desactivan en esta modalidad.

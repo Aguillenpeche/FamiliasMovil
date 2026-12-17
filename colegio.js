@@ -11,7 +11,7 @@ import {
   fmtRel,
   ymd,
 } from './utilidades.js';
-import { repartoCole, condCole, plzCole } from './reparto.js';
+import { activa, repartoCole, plzCole } from './reparto.js';
 
 export function crearColegio({
   S,
@@ -21,19 +21,11 @@ export function crearColegio({
   FICHAS,
   cambia,
   alerta,
-  conDeshacer,
+  pinta,
+  cerrarDet,
   edad,
 }) {
-  /* ---------- colegio: quién lleva y quién recoge ----------
-   d.cole = {on, coles:[{id,n}], h:{1:['08:45','17:00'],…,5:[…]},
-             fijo:{'2l':{c:[{f,p,k:[niño]}],x:[niño]}},   reparto de todas las semanas (día de la semana + l/r)
-             cam:{'2026-12-17r':{…}},                     cambios solo para un día
-             lib:[{d,h,t}],                               días sin colegio
-             ay:[{id,d,s,k,f,nota,por,autor,fecha,mod}],  peticiones de ayuda
-             u:{f,dev,t}}                                 último cambio (para no avisar a quien lo hace)
-   Los niños son «familia.id» y sus nombres solo están en las fichas cifradas. */
-  var DIAC = ['D', 'L', 'M', 'X', 'J', 'V', 'S'],
-    NC = null;
+  let NC = null;
   function CO() {
     return (S.data && S.data.cole) || null;
   }
@@ -56,19 +48,14 @@ export function crearColegio({
     })[0];
     return x ? x.n : '';
   }
-  function coleC(id) {
-    return coleN(id).replace(
-      /^(el\s+)?colegio\s+(de\s+(las\s+|los\s+)?)?/i,
-      '',
-    );
-  }
   function ninos() {
     if (NC) return NC;
     var L = [];
     (S.data.familias || []).forEach(function (f) {
+      let orden = 0;
       miembros(f.id).forEach(function (m) {
         if (m.r === 'h' && m.c && m.id && coleN(m.c))
-          L.push({ k: f.id + '.' + m.id, n: m.n || '—', f: f.id, c: m.c });
+          L.push({ k: f.id + '.' + m.id, n: m.n || '—', f: f.id, c: m.c, orden: ++orden });
       });
     });
     return (NC = L);
@@ -82,58 +69,6 @@ export function crearColegio({
     return ninos().filter(function (n) {
       return n.f === S.fam;
     });
-  }
-  function yLista(L) {
-    return L.length < 2
-      ? L.join('')
-      : L.slice(0, -1).join(', ') + ' y ' + L[L.length - 1];
-  }
-  function nombres(ks) {
-    return yLista(
-      ks
-        .map(function (k) {
-          var x = ninoDe(k);
-          return x ? x.n : null;
-        })
-        .filter(Boolean),
-    );
-  }
-  function nombresH(ks) {
-    return yLista(
-      ks
-        .map(function (k) {
-          var x = ninoDe(k);
-          return x
-            ? x.f === S.fam
-              ? '<em>' + esc(x.n) + '</em>'
-              : esc(x.n)
-            : null;
-        })
-        .filter(Boolean),
-    );
-  }
-  function famCod(id) {
-    var F = (S.data.familias || []).map(function (f) {
-        return { id: f.id, c: famC(f.id).replace(/\.$/, '') };
-      }),
-      me = F.filter(function (f) {
-        return f.id === id;
-      })[0];
-    if (!me) return '?';
-    if (me.c.length <= 3) return famC(id);
-    for (var n = 1; n <= me.c.length; n++) {
-      var pre = me.c.slice(0, n).toLowerCase();
-      if (
-        !F.some(function (f) {
-          return f.id !== id && f.c.toLowerCase().indexOf(pre) === 0;
-        })
-      )
-        return me.c.slice(0, n) + '.';
-    }
-    return me.c;
-  }
-  function famC(id) {
-    return (famNombre(id) || 'Familia').replace(/^Familia\s+/i, '');
   }
   function diaDe(k) {
     return parseLocal(k + 'T00:00');
@@ -159,17 +94,6 @@ export function crearColegio({
     return ((CO() && CO().lib) || []).some(function (l) {
       return l.d === k && (l.h || l.d) === k && l.fam;
     });
-  }
-  function slotDe(k, s) {
-    var c = CO() || {};
-    return (
-      (c.cam && c.cam[k + s]) ||
-      (c.fijo && c.fijo[diaDe(k).getDay() + s]) || { c: [], x: [] }
-    );
-  }
-  function esCambio(k, s) {
-    var c = CO();
-    return !!(c && c.cam && c.cam[k + s]);
   }
   function pasado(k, s) {
     var hs = hoyStr();
@@ -239,145 +163,12 @@ export function crearColegio({
       ? r + ', ' + DIA[t.getDay()] + ' ' + t.getDate()
       : cap(DIA[t.getDay()]) + ' ' + t.getDate() + ' de ' + MES[t.getMonth()];
   }
-  function verbo(s, n) {
-    return s === 'l' ? (n > 1 ? 'van' : 'va') : n > 1 ? 'vuelven' : 'vuelve';
-  }
-  function ayudas() {
-    return ((CO() && CO().ay) || [])
-      .filter(function (a) {
-        return a.d >= hoyStr();
-      })
-      .sort(function (a, b) {
-        return a.d + a.s < b.d + b.s ? -1 : 1;
-      });
-  }
-
-  /* ----- escritura ----- */
   function marcaU(d) {
     d.cole.u = { f: S.fam || null, dev: DEV, t: Date.now() };
-  }
-  function quitaK(sl, ks) {
-    (sl.c || []).forEach(function (c) {
-      c.k = (c.k || []).filter(function (x) {
-        return ks.indexOf(x) < 0;
-      });
-    });
-    sl.x = (sl.x || []).filter(function (x) {
-      return ks.indexOf(x) < 0;
-    });
-  }
-  function editaSlots(d, k, s, solo, op) {
-    var c = d.cole;
-    if (!c) return false;
-    c.fijo = c.fijo || {};
-    c.cam = c.cam || {};
-    var dw = diaDe(k).getDay(),
-      T = [];
-    if (solo) {
-      if (!c.cam[k + s])
-        c.cam[k + s] = JSON.parse(
-          JSON.stringify(c.fijo[dw + s] || { c: [], x: [] }),
-        );
-      T.push(c.cam[k + s]);
-    } else {
-      if (!c.fijo[dw + s]) c.fijo[dw + s] = { c: [], x: [] };
-      T.push(c.fijo[dw + s]);
-      if (c.cam[k + s]) T.push(c.cam[k + s]);
-    }
-    T.forEach(function (sl) {
-      sl.c = sl.c || [];
-      sl.x = sl.x || [];
-      op(sl);
-      sl.c = sl.c.filter(function (x) {
-        return x.k && x.k.length;
-      });
-    });
-    marcaU(d);
-  }
-  function famsOrden() {
-    return (S.data.familias || []).map(function (f) {
-      return f.id;
-    });
-  }
-  function rep(k, s) {
-    return repartoCole(CO(), ninos(), famsOrden(), k, s, diaDe(k).getDay());
-  }
-  function estSlot(k, s) {
-    var R = rep(k, s);
-    return {
-      cars: R.D.map(function (f) {
-        return { f: f, p: R.cap[f], k: R.car[f] };
-      }),
-      va: R.va,
-      fu: R.fuera,
-      sin: R.sin,
-      no: R.no,
-      si: R.si,
-      h: hSlot(k, s),
-    };
-  }
-  function estadoViaje(E) {
-    var tot = ninos().length - E.fu.length;
-    if (tot <= 0) return 'nadie-necesita';
-    if (!E.sin.length) return 'ok';
-    if (E.no.length) return 'cubre';
-    if (!E.cars.length) return 'nadie';
-    return 'faltan';
-  }
-  function plzMia() {
-    var c = CO();
-    return c && c.plz && c.plz[S.fam] ? c.plz[S.fam] : 0;
   }
   function diaSem(k) {
     return DIA[diaDe(k).getDay()];
   }
-  function viajeTxt(k, s) {
-    return (
-      cap(diaSem(k)) +
-      ' ' +
-      diaDe(k).getDate() +
-      ' · ' +
-      (s === 'l' ? 'Ida' : 'Vuelta') +
-      ' · ' +
-      hSlot(k, s)
-    );
-  }
-  function asegCole(d) {
-    var c = d.cole;
-    if (!c) return null;
-    if (!c.cond) {
-      c.cond = condCole(c);
-    }
-    if (!c.plz) {
-      c.plz = {};
-      (d.familias || []).forEach(function (f) {
-        var p = plzCole(c, f.id);
-        if (c.fijo && JSON.stringify(c.fijo).indexOf('"' + f.id + '"') >= 0)
-          c.plz[f.id] = p;
-      });
-    }
-    c.exc = c.exc || {};
-    c.nova = c.nova || {};
-    c.mov = c.mov || {};
-    marcaU(d);
-    return c;
-  }
-  function exDe(c, key) {
-    var e = (c.exc[key] = c.exc[key] || {});
-    e.no = e.no || [];
-    e.si = e.si || [];
-    return e;
-  }
-  function limpiaEx(c, key) {
-    var e = c.exc[key];
-    if (e && !e.no.length && !e.si.length) delete c.exc[key];
-  }
-  function quita(L, x) {
-    return (L || []).filter(function (y) {
-      return y !== x;
-    });
-  }
-
   /* ----- Planes: Quedadas | Colegio ----- */
   function segPlanes() {
     var sg = S.plSeg || get('plseg') || (misNinos().length ? 'c' : 'q');
@@ -395,860 +186,310 @@ export function crearColegio({
     );
   }
 
+  const seccion = (s) => s === 'l' ? 'Ida' : 'Vuelta';
+  const plazas = (p) => p === 1 ? '1 plaza' : p + ' plazas';
+  const libres = (p) => p === 1 ? '1 plaza libre' : p + ' plazas libres';
+  const familia = (f) => esc(famNombre(f) || 'Familia no disponible');
+  const dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie'];
+  const fechaViaje = (key) => diaRel(key.slice(0, 10)) + ' · ' + seccion(key[10]) +
+    ' · ' + hSlot(key.slice(0, 10), key[10]);
+  function calculo(key, datos = S.data) {
+    const k = key.slice(0, 10);
+    return repartoCole(datos.cole, ninos(), datos.familias.map((f) => f.id),
+      k, key[10], diaDe(k).getDay(), datos.reservasCole?.[key]);
+  }
+  function diaElegido(k) {
+    S.colDia = k;
+    S.colOff = Math.round((diaDe(semanaDe(k)[0]) - lunes(0)) / (7 * 864e5));
+  }
+  function solicitudes() {
+    const lista = [];
+    for (const [key, peticiones] of Object.entries(CO()?.solicitudes || {}).sort()) {
+      const k = key.slice(0, 10);
+      if (libreDe(k) || pasado(k, key[10])) continue;
+      for (const [id, p] of Object.entries(peticiones)) {
+        const x = ninoDe(id);
+        if (x && (x.f === S.fam || S.fam === p.para)) lista.push({ key, x, p });
+      }
+    }
+    return lista;
+  }
+  const ruta = (key, x) => `data-a="det" data-t="plaza" data-id="${key}" data-d="${esc(x.k)}"`;
+  function accion(key, x, op, texto, clase = '', extra = '') {
+    const p = CO().solicitudes?.[key]?.[x?.k];
+    return `<button type="button" class="via-accion ${clase}" data-a="viaje" data-v="${op}"
+      data-d="${key}" data-k="${esc(x?.k || '')}" data-id="${esc(extra)}" data-i="${esc(p?.id || '')}">${texto}</button>`;
+  }
+  function referencia(x) {
+    return famNombre(x.f) + ' · hijo ' + x.orden;
+  }
+  function pasajero(x) {
+    return '<b>' + esc(referencia(x)) + '</b><small>' + esc(coleN(x.c)) + '</small>';
+  }
+  function recibidas(lista) {
+    const recibidas = lista.filter(({ p }) => p.para === S.fam && p.estado === 'pendiente');
+    if (!recibidas.length) return '';
+    return `<h2 class="lh">Os piden plaza · ${recibidas.length}</h2>` +
+      recibidas.map(({ key, x }) => `<article class="card via-peticion">
+        <p class="via-fecha">${esc(fechaViaje(key))}</p>
+        <div class="via-persona">${pasajero(x)}</div>
+        <div class="via-acciones">${calculo(key).libres[S.fam] > 0
+          ? accion(key, x, 'aceptada', 'Aceptar', 'principal')
+          : '<span class="via-lleno">Sin plazas libres</span>'}
+        ${accion(key, x, 'rechazada', 'Rechazar')}</div></article>`).join('');
+  }
+  function resumen(x, key, v) {
+    const p = CO().solicitudes?.[key]?.[x.k];
+    if (v.fuera.includes(x.k)) return 'No viaja';
+    if (p && !famNombre(p.para)) return 'Familia no disponible · Con vosotros';
+    if (p?.estado === 'aceptada') return `<span class="via-ok">Con ${familia(p.para)} · Confirmado</span>`;
+    if (p?.estado === 'pendiente') return `<span class="via-espera">Pendiente de ${familia(p.para)}</span> · Con vosotros`;
+    if (p?.estado === 'rechazada') return `${familia(p.para)} no puede · Con vosotros`;
+    if (p?.estado === 'cancelada') return `${familia(p.para)} ha cancelado · Con vosotros`;
+    const antiguo = CO().mov?.[key]?.[x.k];
+    if (antiguo && antiguo !== x.f && famNombre(antiguo))
+      return `Con vosotros · Antes figuraba ${familia(antiguo)}. Pedid confirmación.`;
+    return 'Con vosotros';
+  }
+  function trayecto(k, s) {
+    const key = k + s, v = calculo(key), yo = S.fam, fin = pasado(k, s);
+    const propios = misNinos(), pasajeros = v.car[yo].map(ninoDe).filter((x) => x && x.f !== yo);
+    const activos = propios.map((x) => {
+      const p = CO().solicitudes?.[key]?.[x.k];
+      const texto = v.fuera.includes(x.k) ? 'Cambiar' : activa(p) ? 'Ver solicitud' : 'Pedir plaza';
+      return `<div class="via-fila"><span class="via-persona"><b>${esc(x.n)}</b><small>${resumen(x,key,v)}</small></span>
+        ${fin ? '' : `<button class="via-accion" ${ruta(key,x)} aria-label="${texto} · ${esc(x.n)} · ${seccion(s)}">${texto}</button>`}</div>`;
+    }).join('');
+    const extras = pasajeros.map((x) =>
+      `<div class="via-fila"><span class="via-persona">${pasajero(x)}</span>
+        ${fin ? '' : accion(key,x,'cancelada','Cancelar')}</div>`).join('');
+    const oferta = v.ofrece[yo], n = v.libres[yo];
+    const aviso = !fin && v.reservadas[yo] && v.car[yo].length > v.cap[yo]
+      ? '<p class="via-espera">Han cambiado los pasajeros. Revisad las plazas antes de salir.</p>' : '';
+    const cambio = v.reservadas[yo] ? '' : accion(key,null,oferta ? 'cerrar' : 'ofrecer',
+      oferta ? 'No ofrecer' : 'Ofrecer plazas','discreta');
+    const coche = !fin && v.cap[yo] > 0 ? `<div class="via-pie"><span>${IC.coche}
+      ${oferta ? n ? libres(n) : 'Sin plazas libres' : 'Sin ofrecer plazas'}</span>
+      ${oferta || v.cap[yo] > v.propias[yo] ? cambio : ''}</div>` : '';
+    return `<section class="card via-tramo ${fin ? 'pasado' : ''}" id="tramo-${s}">
+      <div class="via-cab"><span class="via-sentido" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
+      <h2>${s === 'l' ? 'Ida al colegio' : 'Vuelta a casa'}</h2><b>${esc(hSlot(k,s))}</b></div>
+      ${activos}${extras ? `<h3>También en vuestro coche</h3>${extras}` : ''}${aviso}${coche}</section>`;
+  }
+  function plazasGrupo(k) {
+    const ida = calculo(k+'l'), vuelta = calculo(k+'r');
+    const celda = (v, f, s) => {
+      const n = v.libres[f];
+      if (pasado(k,s)) return '<span class="via-cifra" aria-label="Trayecto pasado">—</span>';
+      if (!v.cap[f] && CO().plz?.[f] == null) return '<span class="via-cifra" aria-label="Sin indicar">—</span>';
+      return `<span class="via-cifra ${n ? 'disponible' : ''}" aria-label="${libres(n)}">${n}</span>`;
+    };
+    const orden = (f) => f.id === S.fam ? -1 : ida.libres[f.id] || vuelta.libres[f.id] ? 0 : 1;
+    const filas = S.data.familias.slice().sort((a,b) => orden(a)-orden(b)).map(({id}) =>
+      `<div class="via-cuenta" data-id="${esc(id)}"><span>${id === S.fam ? 'Vuestro coche' : familia(id)}</span>
+        ${celda(ida,id,'l')}${celda(vuelta,id,'r')}</div>`).join('');
+    return `<section class="card via-plazas" aria-label="Plazas libres de las familias">
+      <div class="via-cuenta via-titulo"><h2>Plazas libres</h2><b>Ida</b><b>Vuelta</b></div>
+      <div class="via-cuentas">${filas}</div>
+      ${S.data.familias.some((f) => !ida.cap[f.id] && CO().plz?.[f.id] == null) ? '<small>— Sin datos o trayecto pasado</small>' : ''}
+      </section>`;
+  }
   function vColegio() {
     if (S.form === 'colhijos') return formColHijos();
-    var N = ninos(),
-      cargando =
-        S.data.fichas &&
-        Object.keys(S.data.fichas).some(function (id) {
-          return !FICHAS[id];
-        });
-    if (!N.length) {
-      if (cargando)
-        return '<div class="empty"><b>Abriendo el cuadrante…</b></div>';
-      return (
-        '<section class="card cvac"><p class="k2">Cuadrante del colegio</p><h2>Quién lleva y quién recoge</h2><ol class="pasos">' +
-        '<li><b>Añadid a vuestros hijos</b> y a qué colegio van.</li><li>Quien conduzca toca la casilla del viaje y pulsa <b>«Conduzco yo»</b>.</li><li>Los niños los <b>reparte la app</b>. Si un día no podéis, <b>«No puedo»</b>, y otra familia lo cubre.</li></ol>' +
-        '<button class="btn" data-a="form" data-v="colhijos">Añadir a vuestros hijos</button></section>'
-      );
-    }
-    if (S.colOff == null) {
-      var dc = diaCole();
-      S.colOff = dc
-        ? Math.round((diaDe(semanaDe(dc)[0]) - lunes(0)) / (7 * 864e5))
-        : 0;
-    }
-    var off = S.colOff || 0,
-      W = semanaDesde(lunes(off)),
-      h = '';
-    h += alertasCubrir(14);
-    h +=
-      '<div class="semh"><button data-a="csem" data-d="-1" aria-label="Semana anterior">‹</button><span><b>' +
-      tituloSemana(W) +
-      '</b><small>' +
-      (off === 0
-        ? 'Esta semana'
-        : off === 1
-          ? 'La semana que viene'
-          : '<a href="#" data-a="csem0">Volver a esta semana</a>') +
-      '</small></span><button data-a="csem" data-d="1" aria-label="Semana siguiente">›</button></div>';
-    h += miSemana(W);
-    if (!get('coltip'))
-      h +=
-        '<div class="ctip"><span>Toca una casilla para conducir tú o para decir que no puedes. Los niños los reparte la app.</span><button data-a="coltip">Entendido</button></div>';
-    h += cuadricula(W);
-    h +=
-      '<p class="hint chint">Toca una casilla para conducir o avisar de que no podéis. Coral: falta sitio o alguien que conduzca.</p>';
-    var mis = misNinos(),
-      pz = plzMia();
-    h +=
-      '<h2 class="lh">Vuestra familia en el cuadrante</h2><div class="list"><a class="row" href="#" data-a="form" data-v="colhijos"><span class="t">' +
-      (mis.length
-        ? mis
-            .map(function (n) {
-              return esc(n.n) + ' <i class="dim">' + esc(coleC(n.c)) + '</i>';
-            })
-            .join(' · ')
-        : 'Ninguno de vuestros hijos todavía') +
-      '<small>Quién va y a qué colegio</small></span><span class="ch"></span></a>' +
-      '<a class="row" href="#" data-a="cplz"><span class="t">Vuestro coche: ' +
-      (pz ? pz + ' plazas para niños' : 'sin indicar') +
-      '<small>Cuántos niños caben</small></span><span class="ch"></span></a></div>';
-    return h;
+    if (S.form === 'coche') return formCoche();
+    const mios = misNinos(), p = plzCole(CO(), S.fam);
+    if (!S.colDia || S.colOff == null) diaElegido(diaCole() || ymd(lunes(0)));
+    const W = semanaDesde(lunes(S.colOff));
+    if (!W.includes(S.colDia)) S.colDia = W.find((k) => !libreDe(k)) || W[0];
+    const k = S.colDia, libre = libreDe(k), lista = solicitudes();
+    const fechas = W.map((d,i) => {
+      const marcado = lista.some((v) => v.key.startsWith(d) && (activa(v.p) || v.x.f === S.fam));
+      return `<button data-a="coledia" data-d="${d}" aria-pressed="${k === d}" aria-label="${esc(diaRel(d))}${marcado ? ', con solicitudes' : ''}"
+        class="${libreDe(d) ? 'festivo ' : ''}${marcado ? 'marcado' : ''}">
+        <span>${dias[i]}</span><b>${diaDe(d).getDate()}</b></button>`;
+    }).join('');
+    const gestionar = k >= hoyStr() && (!libre || libreSuelto(k)) ?
+      `<button class="via-enlace" data-a="cdiaop" data-d="${k}">${libre ? 'Revisar día sin colegio' : 'Marcar día sin colegio'}</button>` : '';
+    return `<div class="viajes">
+      <div class="via-config"><button data-a="form" data-v="coche">${IC.coche}<span>Mi coche<small>${p ? plazas(p) + ' para niños' : CO().plz?.[S.fam] === 0 ? 'Sin plazas' : 'Indicar plazas'}</small></span></button>
+      <button data-a="form" data-v="colhijos">${IC.casa}<span>Mis hijos<small>${mios.length ? 'Editar colegios' : 'Añadir hijos'}</small></span></button></div>
+      ${recibidas(lista)}
+      <div class="via-semana"><button data-a="csem" data-d="-1" aria-label="Semana anterior">‹</button>
+        <span>${esc(tituloSemana(W))}</span><button data-a="csem" data-d="1" aria-label="Semana siguiente">›</button></div>
+      <div class="via-dias">${fechas}</div>
+      <div class="via-hoy"><b>${esc(diaRel(k))}</b>${S.colOff ? '<button data-a="csem0">Esta semana</button>' : ''}</div>
+      ${!libre ? plazasGrupo(k) : ''}
+      ${!mios.length ? '<div class="card via-vacio"><b>¿Quién va al colegio?</b><p>Indicad el colegio de cada hijo para poder pedir plaza.</p><button class="btn" data-a="form" data-v="colhijos">Mis hijos</button></div>' : ''}
+      ${libre ? `<p class="card via-vacio">${esc(libre)}</p>` : (mios.length || p ? trayecto(k, 'l') + trayecto(k, 'r') : '')}
+      ${mios.length && !libre ? '<p class="via-nota">Cada familia lleva a sus hijos. Si pedís plaza, os encargáis vosotros hasta que la otra familia acepte.</p>' : ''}
+      ${gestionar}</div>`;
   }
-  function lineaMia(k, s) {
-    var E = estSlot(k, s),
-      yo = E.cars.filter(function (c) {
-        return c.f === S.fam;
-      })[0],
-      P = [],
-      por = {};
-    if (yo)
-      P.push(
-        '<em>' +
-          (s === 'l' ? 'Lleváis' : 'Recogéis') +
-          ' vosotros</em>' +
-          (yo.k.length ? ' a ' + esc(nombres(yo.k)) : ''),
-      );
-    misNinos().forEach(function (n) {
-      var f = E.va[n.k];
-      if (f && f !== S.fam) (por[f] = por[f] || []).push(n.k);
-    });
-    Object.keys(por).forEach(function (f) {
-      P.push(
-        esc(nombres(por[f])) +
-          ' ' +
-          verbo(s, por[f].length) +
-          ' con ' +
-          esc(famNombre(f)),
-      );
-    });
-    var sn = E.sin.filter(function (x) {
-        return ninoDe(x).f === S.fam;
-      }),
-      fu = E.fu.filter(function (x) {
-        return ninoDe(x).f === S.fam;
-      });
-    if (sn.length)
-      P.push(
-        '<span class="no">' +
-          esc(nombres(sn)) +
-          (E.no.length
-            ? sn.length > 1
-              ? ' esperan a que alguien lo cubra'
-              : ' espera a que alguien lo cubra'
-            : E.cars.length
-              ? sn.length > 1
-                ? ' aún no tienen sitio'
-                : ' aún no tiene sitio'
-              : ': nadie conduce todavía') +
-          '</span>',
-      );
-    if (fu.length)
-      P.push(
-        '<span class="dim">' +
-          esc(nombres(fu)) +
-          ' no ' +
-          (s === 'l'
-            ? fu.length > 1
-              ? 'van'
-              : 'va'
-            : fu.length > 1
-              ? 'vuelven'
-              : 'vuelve') +
-          '</span>',
-      );
-    if (!yo && E.no.indexOf(S.fam) >= 0)
-      P.push('<span class="dim">Habéis dicho que no podéis</span>');
-    return P.join(' · ');
+  function vPlaza(d) {
+    const key = d.id, x = ninoDe(d.dia), k = key.slice(0,10), s = key[10];
+    if (!x || x.f !== S.fam || !coleOn()) return '<p class="card via-vacio">Volved al colegio para revisar este trayecto.</p>';
+    const v = calculo(key), p = CO().solicitudes?.[key]?.[x.k];
+    let h = `<div class="viajes"><section class="card via-resumen"><p class="via-fecha">${esc(fechaViaje(key))}</p>
+      <h2>${esc(x.n)}</h2><p>${esc(coleN(x.c))}</p><p>${resumen(x,key,v)}</p></section>`;
+    if (libreDe(k) || pasado(k,s)) return h + '<p class="via-nota">Este trayecto ya no está disponible.</p></div>';
+    if (activa(p)) {
+      const espera = p.estado === 'pendiente';
+      return h + `<p class="via-nota">${espera ? 'La solicitud está pendiente. Hasta que os confirmen, os encargáis vosotros.' : 'La otra familia ha confirmado la plaza para este trayecto.'}</p>
+        ${accion(key,x,'retirar',espera ? 'Retirar solicitud' : 'Cancelar plaza','ancha')}</div>`;
+    }
+    if (v.fuera.includes(x.k)) return h + accion(key,x,'volver','Volver a incluir en el viaje','ancha') + '</div>';
+    const destinos = S.data.familias.filter((f) => f.id !== S.fam && v.libres[f.id] > 0);
+    h += '<h2 class="lh">Familias con plazas libres</h2>';
+    h += destinos.length ? `<div class="card via-destinos">${destinos.map((f) =>
+      `<div class="via-fila"><span class="via-persona"><b>${esc(f.nombre)}</b><small>${libres(v.libres[f.id])}</small></span>
+        ${accion(key,x,'pedir','Solicitar','principal',f.id)}</div>`).join('')}</div>
+      <p class="via-nota">Elegid una familia. Seguiréis a cargo hasta que acepte la solicitud.</p>` :
+      '<p class="card via-vacio">Ninguna familia ofrece plazas libres para este trayecto.</p>';
+    if (p) h += accion(key,x,'retirar','Descartar respuesta','ancha');
+    return h + `<div class="via-ausencia">${accion(key,x,'ausente','No viaja en este trayecto','ancha')}
+      ${s === 'l' && !activa(CO().solicitudes?.[k+'r']?.[x.k]) ? accion(key,x,'dia','No viaja en todo el día','ancha') : ''}</div></div>`;
   }
-  function miSemana(W) {
-    var hs = hoyStr(),
-      filas = '';
-    W.forEach(function (k) {
-      var t = diaDe(k),
-        lb = libreDe(k);
-      if (lb) {
-        filas +=
-          '<div class="msr' +
-          (k === hs ? ' hoy' : '') +
-          '"><span class="msd"><b>' +
-          DIAC[t.getDay()] +
-          '</b>' +
-          t.getDate() +
-          '</span><span class="msl dim">' +
-          esc(lb) +
-          '</span></div>';
+
+  function formCoche() {
+    const c = CO(), me = S.fam, p = plzCole(c, me);
+    return `<form class="card fm via-coche" data-f="coche">
+      <h2>Mi coche</h2><p class="hint">Contad todas las plazas para niños, incluidas las de vuestros hijos. Dejad cero si no queréis ofrecer plazas.</p>
+      <label>Plazas para niños<select name="capacidad">${Array.from({length:9}, (_,i) =>
+        `<option value="${i}"${p === i ? ' selected' : ''}>${plazas(i)}</option>`).join('')}</select></label>
+      <p class="hint">La tabla de plazas descuenta a vuestros hijos y los viajes confirmados. Solo llevaréis a otro niño si aceptáis la solicitud.</p>
+      <div class="acts"><button class="btn" type="submit">Guardar</button>
+      <button type="button" data-a="form" data-v="">Cancelar</button></div></form>`;
+  }
+
+  let ocupado = false;
+  async function guardar(fn, texto, fin) {
+    if (ocupado) return false;
+    ocupado = true;
+    try {
+      // No se muestra una confirmación hasta recibir la respuesta del servidor.
+      const ok = await cambia((d) => {
+        if (!d.cole?.on || fn(d.cole, d) === false) return false;
+        marcaU(d);
+      }, 'Colegio', true);
+      if (ok) {
+        fin?.();
+        alerta(texto);
+      }
+      return ok;
+    } finally { ocupado = false; }
+  }
+  function guardarCoche(f) {
+    const me = S.fam, p = +f.elements.capacidad.value;
+    return guardar((c, d) => {
+      c.plz ??= {};
+      c.plz[me] = p;
+      for (const [key, fila] of Object.entries(c.solicitudes || {})) {
+        if (pasado(key.slice(0,10),key[10]) || !Object.values(fila).some((r) => r.para === me && r.estado === 'aceptada')) continue;
+        const v = calculo(key, d);
+        if (!v.ofrece[me] || v.propias[me] + v.reservadas[me] > p)
+          throw Object.assign(Error(), { aviso: 'Hay plazas reservadas. Revisa antes el viaje del ' + fechaViaje(key) + '.' });
+      }
+    }, 'Coche guardado.', () => {
+      if (S.form === 'coche') { S.form = null; pinta(); }
+    });
+  }
+  function cambiarViaje(a) {
+    const { d:key, k:id, id:destino, v:op, i:anterior } = a.dataset;
+    const k = key.slice(0,10), s = key[10], me = S.fam, x = ninoDe(id);
+    const mensajes = {
+      pedir: 'Solicitud enviada. Pendiente de confirmación.',
+      aceptada: 'Plaza confirmada.', rechazada: 'Solicitud rechazada.',
+      cancelada: 'Plaza cancelada.', retirar: 'Volvéis a encargaros vosotros.',
+      ausente: 'No viaja en este trayecto.', dia: 'No viaja ese día.', volver: 'Vuelve a viajar con vosotros.',
+      ofrecer: 'Ya ofrecéis las plazas libres.', cerrar: 'Ya no ofrecéis plazas en este trayecto.',
+    };
+    if (!mensajes[op] || pasado(k,s) || libreDe(k)) return alerta('Revisa el día y la hora del viaje.');
+    const inicial = S.det;
+    const actual = CO().solicitudes?.[key]?.[id];
+    if (actual?.estado === 'aceptada' && !confirm('¿Cancelar la plaza de ' + (x.f === me ? x.n : referencia(x)) +
+        ' para ' + fechaViaje(key) + '? Su familia vuelve a encargarse del viaje.')) return;
+    return guardar((c,d) => {
+      const v = calculo(key, d);
+      if (op === 'ofrecer' || op === 'cerrar') {
+        if (v.reservadas[me] || !v.cap[me]) return false;
+        c.exc ??= {};
+        const e = c.exc[key] ??= {};
+        for (const campo of ['si','no']) e[campo] = (e[campo] || []).filter((f) => f !== me);
+        e[op === 'ofrecer' ? 'si' : 'no'].push(me);
         return;
       }
-      var L = ['l', 'r']
-        .map(function (s) {
-          var x = lineaMia(k, s);
-          return x
-            ? '<button class="msv' +
-                (pasado(k, s) ? ' pas' : '') +
-                '" data-a="cviaje" data-d="' +
-                k +
-                '" data-s="' +
-                s +
-                '"><span class="ar">' +
-                (s === 'l' ? '↑' : '↓') +
-                '</span><span>' +
-                x +
-                '</span></button>'
-            : '';
-        })
-        .join('');
-      if (L)
-        filas +=
-          '<div class="msr' +
-          (k === hs ? ' hoy' : '') +
-          '"><span class="msd"><b>' +
-          DIAC[t.getDay()] +
-          '</b>' +
-          t.getDate() +
-          '</span><span class="msl">' +
-          L +
-          '</span></div>';
-    });
-    if (!filas) return '';
-    return (
-      '<section class="card misem"><p class="k2">Mi semana</p>' +
-      filas +
-      '</section>'
-    );
-  }
-  function horaComun(W, s) {
-    var c = {},
-      mx = '',
-      n = 0;
-    W.forEach(function (k) {
-      var x = hSlot(k, s);
-      c[x] = (c[x] || 0) + 1;
-      if (c[x] > n) {
-        n = c[x];
-        mx = x;
+      if (!x || !d.familias.some((f) => f.id === x.f)) return false;
+      const p = c.solicitudes?.[key]?.[id];
+      if ((p?.id || '') !== anterior || p?.estado !== actual?.estado) return false;
+      if (['aceptada','rechazada','cancelada'].includes(op)) {
+        if (p?.para !== me || p.estado !== (op === 'cancelada' ? 'aceptada' : 'pendiente')) return false;
+        if (op === 'aceptada' && !(v.libres[me] > 0))
+          throw Object.assign(Error(), { aviso: 'Ya no quedan plazas libres en este coche.' });
+        p.estado = op;
+        return;
       }
-    });
-    return mx;
-  }
-  function celdaViaje(k, s, hd) {
-    var E = estSlot(k, s),
-      st = estadoViaje(E),
-      h = '';
-    if (E.h !== hd) h += '<i class="th">' + E.h + '</i>';
-    E.cars.forEach(function (c) {
-      h +=
-        '<span class="drv' +
-        (c.f === S.fam ? ' yo' : '') +
-        (E.si.indexOf(c.f) >= 0 ? ' ex' : '') +
-        '">' +
-        esc(famCod(c.f)) +
-        '<small>' +
-        c.k.length +
-        '/' +
-        c.p +
-        '</small></span>';
-    });
-    if (st === 'cubre') h += '<span class="cub">¿Quién lo cubre?</span>';
-    else if (st === 'nadie')
-      h += '<span class="falta">Falta quien conduzca</span>';
-    else if (st === 'faltan')
-      h +=
-        '<span class="falta">Faltan ' +
-        E.sin.length +
-        (E.sin.length > 1 ? ' plazas' : ' plaza') +
-        '</span>';
-    else if (!E.cars.length) h += '<span class="cue">—</span>';
-    return (
-      '<button class="cel' +
-      (pasado(k, s) ? ' pas' : '') +
-      '" data-a="cviaje" data-d="' +
-      k +
-      '" data-s="' +
-      s +
-      '" aria-label="' +
-      (s === 'l' ? 'Ida' : 'Vuelta') +
-      ' del ' +
-      diaSem(k) +
-      ' ' +
-      diaDe(k).getDate() +
-      '">' +
-      h +
-      '</button>'
-    );
-  }
-  function cuadricula(W) {
-    var hs = hoyStr(),
-      hl = horaComun(W, 'l'),
-      hr = horaComun(W, 'r');
-    var h =
-      '<div class="card cuad cuad2"><div class="cuh"><span></span><span>Ida · ' +
-      hl +
-      '</span><span>Vuelta · ' +
-      hr +
-      '</span></div>';
-    W.forEach(function (k) {
-      var t = diaDe(k),
-        lb = libreDe(k);
-      h +=
-        '<div class="cur' +
-        (k === hs ? ' hoy' : '') +
-        (k < hs ? ' pas' : '') +
-        (lb ? ' lib' : '') +
-        '"><button class="cud" data-a="cdiaop" data-d="' +
-        k +
-        '" aria-label="' +
-        cap(DIA[t.getDay()]) +
-        ' ' +
-        t.getDate() +
-        '"><b>' +
-        DIAC[t.getDay()] +
-        '</b>' +
-        t.getDate() +
-        '</button>' +
-        (lb
-          ? '<span class="cul">' + esc(lb) + '</span>'
-          : celdaViaje(k, 'l', hl) + celdaViaje(k, 'r', hr)) +
-        '</div>';
-    });
-    var cods = (S.data.familias || []).filter(function (f) {
-      return famCod(f.id) !== famC(f.id);
-    });
-    h += '</div>';
-    if (cods.length)
-      h +=
-        '<p class="hint chint">' +
-        cods
-          .map(function (f) {
-            return '<b>' + esc(famCod(f.id)) + '</b> ' + esc(f.nombre);
-          })
-          .join(' · ') +
-        '</p>';
-    return h;
-  }
-
-  /* ----- avisos de «¿Quién lo cubre?» ----- */
-  function porCubrir(dias) {
-    var L = [],
-      D = diasCole(dias);
-    D.forEach(function (k) {
-      ['l', 'r'].forEach(function (s) {
-        if (pasado(k, s)) return;
-        var E = estSlot(k, s);
-        if (
-          estadoViaje(E) === 'cubre' &&
-          E.no.indexOf(S.fam) < 0 &&
-          !E.cars.some(function (c) {
-            return c.f === S.fam;
-          })
-        )
-          L.push({ k: k, s: s, E: E });
-      });
-    });
-    return L;
-  }
-  function alertasCubrir(dias) {
-    if (!S.fam || ADMIN) return '';
-    return porCubrir(dias)
-      .map(function (x) {
-        var E = x.E;
-        return (
-          '<section class="card alcub"><p class="k2">Colegio · buscan quien conduzca</p><h2>' +
-          esc(yLista(E.no.map(famNombre))) +
-          (E.no.length > 1 ? ' no pueden' : ' no puede') +
-          ' el ' +
-          diaSem(x.k) +
-          ' ' +
-          diaDe(x.k).getDate() +
-          '</h2>' +
-          '<p>' +
-          (x.s === 'l' ? 'Ida' : 'Vuelta') +
-          ' · ' +
-          E.h +
-          ' · hace falta sitio para ' +
-          esc(nombres(E.sin)) +
-          '.</p>' +
-          '<button class="btn" data-a="ccubro" data-d="' +
-          x.k +
-          '" data-s="' +
-          x.s +
-          '">Lo cubro yo</button><p class="foot"><a href="#" data-a="cviaje" data-d="' +
-          x.k +
-          '" data-s="' +
-          x.s +
-          '">Ver el viaje</a></p></section>'
-        );
-      })
-      .join('');
-  }
-
-  /* ----- hoja de un viaje ----- */
-  var HV = null;
-  function hojaViaje(k, s, paso) {
-    var o = document.querySelector('.hoja.hv');
-    if (!o) {
-      o = document.createElement('div');
-      o.className = 'hoja hv';
-      document.body.appendChild(o);
-      o.addEventListener('click', function (e) {
-        var t = e.target.closest('[data-h]');
-        if (e.target === o || (t && t.dataset.h === 'x')) {
-          cierraHoja();
-          return;
-        }
-        if (t) {
-          e.preventDefault();
-          accionHoja(t.dataset.h, t);
-        }
-      });
-    }
-    HV = {
-      k: k,
-      s: s,
-      paso: paso || '',
-      p: HV && HV.k === k && HV.s === s && HV.p ? HV.p : plzMia() || 4,
-    };
-    o.innerHTML =
-      '<div class="hojai hvi" role="dialog" aria-label="' +
-      esc(viajeTxt(k, s)) +
-      '">' +
-      htmlViaje() +
-      '</div>';
-  }
-  function cierraHoja() {
-    var o = document.querySelector('.hoja.hv');
-    if (o) o.remove();
-    HV = null;
-  }
-  function htmlViaje() {
-    var k = HV.k,
-      s = HV.s,
-      E = estSlot(k, s),
-      st = estadoViaje(E),
-      dn = diaSem(k),
-      key = k + s,
-      dw = diaDe(k).getDay(),
-      pas = pasado(k, s);
-    var fijo = (condCole(CO())[dw + s] || []).indexOf(S.fam) >= 0,
-      enNo = E.no.indexOf(S.fam) >= 0,
-      enSi = E.si.indexOf(S.fam) >= 0,
-      yo = E.cars.filter(function (c) {
-        return c.f === S.fam;
-      })[0];
-    var h = '<div class="grab"></div><p class="k2">' + viajeTxt(k, s) + '</p>';
-    if (
-      HV.paso === 'plz' ||
-      HV.paso === 'plz-fijo' ||
-      HV.paso === 'plz-cubro'
-    ) {
-      return (
-        h +
-        '<h2>¿Cuántos niños caben en vuestro coche?</h2><p class="hint">Sin contar al conductor. Se pregunta una sola vez; luego se cambia en «Vuestro coche».</p>' +
-        '<div class="step plz"><span>Plazas para niños</span><button type="button" data-h="p-">−</button><b>' +
-        HV.p +
-        '</b><button type="button" data-h="p+">+</button></div>' +
-        '<button class="btn" data-h="' +
-        (HV.paso === 'plz'
-          ? 'plz-ok'
-          : HV.paso === 'plz-fijo'
-            ? 'fijo'
-            : 'cubro') +
-        '">' +
-        (HV.paso === 'plz' ? 'Guardar' : 'Guardar y conducir') +
-        '</button><button class="hojab no" data-h="x">Cancelar</button>'
-      );
-    }
-    if (HV.paso.indexOf('n:') === 0) return h + htmlNino(HV.paso.slice(2), E);
-    if (HV.paso === 'movlista') {
-      var T = E.cars
-        .reduce(function (a, c) {
-          return a.concat(
-            c.k.filter(function (x) {
-              return c.f === S.fam || ninoDe(x).f === S.fam;
-            }),
-          );
-        }, [])
-        .concat(
-          E.sin.filter(function (x) {
-            return ninoDe(x).f === S.fam;
-          }),
-        );
-      if (E.cars.length < 2)
-        return (
-          h +
-          '<h2>Solo hay un coche</h2><p class="sub">En este viaje solo conduce ' +
-          (E.cars[0] && E.cars[0].f === S.fam
-            ? 'vuestra familia'
-            : esc(famNombre((E.cars[0] || {}).f))) +
-          '. Para cambiar a un niño de coche, otra familia tiene que conducir este viaje (con «Conduzco yo» o «Lo cubro yo»).</p><button class="hojab no" data-h="volver">Volver</button>'
-        );
-      return (
-        h +
-        '<h2>¿A quién cambiáis de coche?</h2><p class="sub">Vuestros hijos y los niños que lleváis en este viaje.</p>' +
-        T.map(function (x) {
-          var n = ninoDe(x),
-            va = E.va[x];
-          return (
-            '<button class="hojab" data-h="n:' +
-            x +
-            '">' +
-            esc(n.n) +
-            ' <i class="dim">· ' +
-            (va
-              ? va === S.fam
-                ? 'vuestro coche'
-                : esc(famNombre(va))
-              : 'sin sitio') +
-            '</i></button>'
-          );
-        }).join('') +
-        '<button class="hojab no" data-h="volver">Volver</button>'
-      );
-    }
-    var tit = {
-      ok: 'Todos tienen sitio',
-      faltan:
-        'Faltan ' + E.sin.length + (E.sin.length > 1 ? ' plazas' : ' plaza'),
-      nadie: 'Falta quien conduzca',
-      cubre:
-        yLista(E.no.map(famNombre)) +
-        (E.no.length > 1 ? ' no pueden' : ' no puede') +
-        ' este ' +
-        dn,
-      'nadie-necesita': 'Ningún niño necesita este viaje',
-    }[st];
-    h += '<h2>' + esc(tit) + '</h2>';
-    if (E.sin.length)
-      h +=
-        '<p class="sub">' +
-        esc(nombres(E.sin)) +
-        (E.sin.length > 1
-          ? ' todavía no tienen sitio.'
-          : ' todavía no tiene sitio.') +
-        '</p>';
-    E.cars
-      .slice()
-      .sort(function (a, b) {
-        return (b.f === S.fam) - (a.f === S.fam);
-      })
-      .forEach(function (c) {
-        var me = c.f === S.fam;
-        h +=
-          '<div class="car' +
-          (me ? ' yo' : '') +
-          '"><div class="carh"><span class="carf">' +
-          (me ? 'Vuestro coche' : esc(famNombre(c.f))) +
-          (E.si.indexOf(c.f) >= 0
-            ? ' <i class="dim">· solo este ' + dn + '</i>'
-            : '') +
-          '<small class="carp">' +
-          c.k.length +
-          ' de ' +
-          c.p +
-          ' plazas</small></span></div>' +
-          (c.k.length
-            ? chipsViaje(c.k, me)
-            : '<p class="hint">Sin niños este viaje.</p>') +
-          '</div>';
-      });
-    if (E.fu.length)
-      h +=
-        '<div class="sll"><b>No ' +
-        (s === 'l' ? 'van' : 'vuelven') +
-        ':</b>' +
-        chipsViaje(E.fu, false, true) +
-        '</div>';
-    if (E.sin.length)
-      h +=
-        '<div class="sll sin"><b>Sin sitio:</b>' +
-        chipsViaje(E.sin, false, true) +
-        '</div>';
-    var tocables = E.cars
-      .reduce(function (a, c) {
-        return a.concat(
-          c.k.filter(function (x) {
-            return c.f === S.fam || ninoDe(x).f === S.fam;
-          }),
-        );
-      }, [])
-      .concat(
-        E.sin.filter(function (x) {
-          return ninoDe(x).f === S.fam;
-        }),
-      );
-    if (!pas && tocables.length)
-      h +=
-        '<button class="hojab" data-h="movlista">Cambiar a un niño de coche</button>';
-    if (pas)
-      return (
-        h +
-        '<p class="hint">Este viaje ya pasó.</p><button class="hojab no" data-h="x">Cerrar</button>'
-      );
-    if (yo && !enSi && fijo) {
-      h +=
-        '<button class="btn no" data-h="nopuedo">Este ' +
-        dn +
-        ' no puedo</button><button class="hojab lk" data-h="dejar">Dejar de conducir los ' +
-        dn +
-        '</button>';
-    } else if (enSi) {
-      h +=
-        '<p class="hint">Lo cubrís vosotros solo este ' +
-        dn +
-        '.</p><button class="btn no" data-h="quitasi">Al final no podemos</button>';
-    } else if (enNo) {
-      h +=
-        '<p class="hint">Habéis dicho que este ' +
-        dn +
-        ' no podéis.</p><button class="btn" data-h="sipuedo">Sí podemos este ' +
-        dn +
-        '</button>';
-    } else if (st === 'cubre' || st === 'faltan' || st === 'nadie') {
-      h +=
-        '<button class="btn" data-h="cubro">Lo cubro yo · este ' +
-        dn +
-        '</button><button class="hojab lk" data-h="fijo">Conduzco yo · todos los ' +
-        dn +
-        '</button>';
-    } else {
-      h +=
-        '<button class="btn" data-h="fijo">Conduzco yo · todos los ' +
-        dn +
-        '</button><button class="hojab lk" data-h="cubro">Solo este ' +
-        dn +
-        '</button>';
-    }
-    if (yo)
-      h +=
-        '<button class="hojab lk" data-h="plz">Vuestro coche: ' +
-        (plzMia() || yo.p) +
-        ' plazas · Cambiar</button>';
-    if (misNinos().length)
-      h +=
-        '<p class="hint">También podéis tocar el nombre de vuestros hijos si alguno no ' +
-        (s === 'l' ? 'va' : 'vuelve') +
-        '.</p>';
-    return h + '<button class="hojab no" data-h="x">Cerrar</button>';
-  }
-  function chipsViaje(ks, miCoche, sinTap) {
-    return (
-      '<div class="nks">' +
-      ks
-        .map(function (x) {
-          var n = ninoDe(x);
-          if (!n) return '';
-          var mio = n.f === S.fam,
-            toca = mio || miCoche;
-          return toca
-            ? '<button class="nchip' +
-                (mio ? ' mio' : '') +
-                '" data-h="n:' +
-                x +
-                '">' +
-                esc(n.n) +
-                '<i>' +
-                esc(coleC(n.c)) +
-                '</i></button>'
-            : '<span class="nchip">' +
-                esc(n.n) +
-                '<i>' +
-                esc(coleC(n.c)) +
-                '</i></span>';
-        })
-        .join('') +
-      '</div>'
-    );
-  }
-  function htmlNino(x, E) {
-    var n = ninoDe(x),
-      k = HV.k,
-      s = HV.s,
-      dn = diaSem(k),
-      key = k + s,
-      mio = n.f === S.fam,
-      c = CO() || {},
-      fuera = E.fu.indexOf(x) >= 0,
-      pin = (c.mov && c.mov[key] && c.mov[key][x]) || '',
-      va = E.va[x];
-    var h =
-      '<h2>' +
-      esc(n.n) +
-      '</h2><p class="sub">' +
-      (fuera
-        ? 'Este ' + dn + ' no ' + (s === 'l' ? 'va' : 'vuelve') + '.'
-        : va
-          ? 'Va en ' +
-            (va === S.fam
-              ? 'vuestro coche'
-              : 'el coche de ' + esc(famNombre(va))) +
-            '.'
-          : 'Todavía no tiene sitio.') +
-      '</p>';
-    if (mio) {
-      if (fuera)
-        h +=
-          '<button class="hojab pri" data-h="si:' +
-          x +
-          '">Sí ' +
-          (s === 'l' ? 'va' : 'vuelve') +
-          ' este ' +
-          dn +
-          '</button>';
-      else {
-        h +=
-          '<button class="hojab" data-h="nova:' +
-          x +
-          '">No ' +
-          (s === 'l' ? 'va' : 'vuelve') +
-          ' este ' +
-          dn +
-          '</button><button class="hojab" data-h="novad:' +
-          x +
-          '">No va al colegio este ' +
-          dn +
-          '</button>';
+      if (x.f !== me) return false;
+      if (op === 'pedir') {
+        if (activa(p) || me === destino || v.fuera.includes(id) || !(v.libres[destino] > 0)) return false;
+        c.solicitudes ??= {};
+        const fila = c.solicitudes[key] ??= {};
+        fila[id] = { id: crypto.randomUUID(), para: destino, estado: 'pendiente' };
+        return;
       }
-    }
-    if (!fuera) {
-      E.cars.forEach(function (cr) {
-        if (cr.f === va) return;
-        var hay = cr.k.length < cr.p;
-        h +=
-          '<button class="hojab' +
-          (hay ? '' : ' off') +
-          '" data-h="mov:' +
-          x +
-          ':' +
-          cr.f +
-          '"' +
-          (hay ? '' : ' disabled') +
-          '>Que vaya con ' +
-          (cr.f === S.fam ? 'vosotros' : esc(famNombre(cr.f))) +
-          (hay ? '' : ' (lleno)') +
-          '</button>';
-      });
-      if (pin)
-        h +=
-          '<button class="hojab" data-h="mov:' +
-          x +
-          ':">Que la app decida</button>';
-    }
-    return h + '<button class="hojab no" data-h="volver">Volver</button>';
-  }
-  function guardaCole(fn, msg) {
-    return cambia(function (d) {
-      var c = asegCole(d);
-      if (!c) return false;
-      return fn(c, d);
-    }, 'Colegio').then(function (ok) {
-      if (ok && msg) alerta(msg);
-      if (ok && HV) hojaViaje(HV.k, HV.s, '');
-      return ok;
+      if (op === 'retirar') {
+        if (!p) return false;
+        delete c.solicitudes[key][id];
+        return;
+      }
+      const viajes = op === 'dia' ? [k+'l', k+'r'] : [key];
+      for (const t of viajes) {
+        if (activa(c.solicitudes?.[t]?.[id])) return false;
+        c.nova ??= {};
+        const lista = (c.nova[t] || []).filter((i) => i !== id);
+        if (op !== 'volver') lista.push(id);
+        c.nova[t] = lista;
+      }
+    }, mensajes[op], () => {
+      if (inicial?.t === 'plaza' && S.det === inicial) cerrarDet();
     });
   }
-  function accionHoja(a, el) {
-    var k = HV.k,
-      s = HV.s,
-      key = k + s,
-      dw = diaDe(k).getDay(),
-      dn = diaSem(k),
-      me = S.fam;
-    if (a === 'volver') {
-      hojaViaje(k, s, '');
-      return;
+
+  function resumenDia(key) {
+    const v = calculo(key);
+    const L = misNinos().map((x) => `${esc(x.n)} · ${resumen(x,key,v)}`);
+    for (const id of v.car[S.fam] || []) {
+      const x = ninoDe(id);
+      if (x && x.f !== S.fam) L.push('También lleváis a ' + esc(referencia(x)));
     }
-    if (a === 'p-' || a === 'p+') {
-      HV.p = Math.max(1, Math.min(8, HV.p + (a === 'p+' ? 1 : -1)));
-      var o = document.querySelector('.hvi');
-      if (o) o.innerHTML = htmlViaje();
-      return;
-    }
-    if (a === 'plz') {
-      HV.p = plzMia() || 4;
-      HV.paso = 'plz';
-      document.querySelector('.hvi').innerHTML = htmlViaje();
-      return;
-    }
-    if (a === 'plz-ok') {
-      var p0 = HV.p;
-      guardaCole(
-        function (c) {
-          c.plz[me] = p0;
-        },
-        'Vuestro coche: ' + p0 + ' plazas.',
-      );
-      return;
-    }
-    if (
-      (a === 'fijo' || a === 'cubro') &&
-      !plzMia() &&
-      HV.paso.indexOf('plz') < 0
-    ) {
-      HV.paso = 'plz-' + a;
-      document.querySelector('.hvi').innerHTML = htmlViaje();
-      return;
-    }
-    var pz = HV.paso.indexOf('plz') === 0 ? HV.p : 0;
-    if (a === 'fijo')
-      return guardaCole(
-        function (c) {
-          if (pz) c.plz[me] = pz;
-          var L = (c.cond[dw + s] = c.cond[dw + s] || []);
-          if (L.indexOf(me) < 0) L.push(me);
-          var e = exDe(c, key);
-          e.no = quita(e.no, me);
-          e.si = quita(e.si, me);
-          limpiaEx(c, key);
-        },
-        'Conducís todos los ' + dn + '. Los niños se han repartido solos.',
-      );
-    if (a === 'cubro')
-      return guardaCole(
-        function (c) {
-          if (pz) c.plz[me] = pz;
-          var e = exDe(c, key);
-          e.no = quita(e.no, me);
-          if (e.si.indexOf(me) < 0) e.si.push(me);
-        },
-        'Apuntado: conducís este ' + dn + '.',
-      );
-    if (a === 'nopuedo')
-      return guardaCole(function (c) {
-        var e = exDe(c, key);
-        e.si = quita(e.si, me);
-        if (e.no.indexOf(me) < 0) e.no.push(me);
-      }, 'Avisamos a las familias para que alguien lo cubra.');
-    if (a === 'sipuedo')
-      return guardaCole(
-        function (c) {
-          var e = exDe(c, key);
-          e.no = quita(e.no, me);
-          limpiaEx(c, key);
-        },
-        'Perfecto: este ' + dn + ' conducís vosotros.',
-      );
-    if (a === 'quitasi')
-      return guardaCole(function (c) {
-        var e = exDe(c, key);
-        e.si = quita(e.si, me);
-        limpiaEx(c, key);
-      }, 'Quitado.');
-    if (a === 'dejar') {
-      cierraHoja();
-      return conDeshacer('Ya no conducís los ' + dn, function (d) {
-        var c = asegCole(d);
-        if (!c) return false;
-        c.cond[dw + s] = quita(c.cond[dw + s], me);
-      });
-    }
-    var m = a.split(':');
-    if (m[0] === 'n' || a === 'movlista') {
-      HV.paso = a;
-      document.querySelector('.hvi').innerHTML = htmlViaje();
-      return;
-    }
-    if (m[0] === 'nova' || m[0] === 'novad' || m[0] === 'si') {
-      var x = m[1],
-        keys = m[0] === 'novad' ? [k + 'l', k + 'r'] : [key];
-      return guardaCole(
-        function (c) {
-          keys.forEach(function (kk) {
-            var L = c.nova[kk] || [];
-            L = quita(L, x);
-            if (m[0] !== 'si') L.push(x);
-            if (L.length) c.nova[kk] = L;
-            else delete c.nova[kk];
-          });
-        },
-        m[0] === 'si'
-          ? 'Hecho.'
-          : 'Hecho: no cuenta para ' +
-              (m[0] === 'novad' ? 'ese día' : 'este viaje') +
-              '.',
-      );
-    }
-    if (m[0] === 'mov') {
-      var x2 = m[1],
-        f2 = m[2];
-      return guardaCole(
-        function (c) {
-          var P = c.mov[key] || {};
-          if (f2) P[x2] = f2;
-          else delete P[x2];
-          if (Object.keys(P).length) c.mov[key] = P;
-          else delete c.mov[key];
-        },
-        f2 ? 'Cambiado de coche.' : 'Lo decide la app.',
-      );
+    return L.join('<br>');
+  }
+  function bloqueColeHoy() {
+    if (!coleOn() || ADMIN || !S.fam) return '';
+    const k = diaCole();
+    if (!k) return '';
+    const filas = ['l','r'].map((s) => {
+      const x = resumenDia(k+s);
+      if (!x || pasado(k,s)) return '';
+      return `<span class="chl"><span class="chh">${hSlot(k,s)}</span><span class="cht">${x}</span></span>`;
+    }).join('');
+    return filas ? `<h2 class="lh">Colegio · ${esc(diaRel(k))}</h2><button class="card colhoy" data-a="cviaje" data-d="${k}">
+      ${filas}<span class="chv">Ver los viajes ›</span></button>` : '';
+  }
+  function pendientesCole(P) {
+    if (!coleOn() || !S.fam) return;
+    for (const {key, p, x} of solicitudes()) {
+      let t = '';
+      if (p.para === S.fam && p.estado === 'pendiente') t = 'Solicitud de ' + esc(referencia(x));
+      else if (x.f === S.fam && p.estado === 'rechazada') t = familia(p.para) + ' no puede llevar a ' + esc(x.n);
+      else if (x.f === S.fam && p.estado === 'cancelada') t = familia(p.para) + ' ha cancelado la plaza de ' + esc(x.n);
+      if (t) P.push({ ic: IC.coche, t, s: esc(fechaViaje(key)), cole: [key.slice(0,10), key[10]] });
     }
   }
 
-  /* ----- vuestros hijos en el cuadrante ----- */
+
   function formColHijos() {
     var cifr = S.data.fichas && S.data.fichas[S.fam],
       M = miembros(S.fam);
-    if (cifr && !FICHAS[S.fam])
+    if (cifr && !cifr.m && !FICHAS[S.fam])
       return '<div class="card"><p class="hint">Abriendo la ficha…</p></div>';
     var H = M.map(function (x, i) {
       return { x: x, i: i };
@@ -1284,7 +525,7 @@ export function crearColegio({
           '</select></label>'
         );
       }).join('') +
-      '<p class="hint">Las demás familias del grupo verán su nombre en el cuadrante. Los nombres viajan cifrados.</p>' +
+      '<p class="hint">Las otras familias verán el número de hijo y el colegio. En el coche de otra familia no aparecerá el nombre.</p>' +
       '<div class="acts"><button class="btn" type="submit">Guardar</button><button type="button" data-a="form" data-v="">Cancelar</button></div></form>'
     );
   }
@@ -1325,80 +566,6 @@ export function crearColegio({
       }
     });
   }
-  function diasCole(n) {
-    var L = [],
-      h = new Date();
-    for (var i = 0; L.length < n && i < 40; i++) {
-      var k = ymd(new Date(h.getFullYear(), h.getMonth(), h.getDate() + i));
-      if (!libreDe(k)) L.push(k);
-    }
-    return L;
-  }
-
-  /* ----- Inicio ----- */
-  function bloqueColeHoy() {
-    if (!coleOn() || ADMIN || !S.fam) return '';
-    var k = diaCole();
-    if (!k) return '';
-    var L = [];
-    ['l', 'r'].forEach(function (s) {
-      if (pasado(k, s)) return;
-      var x = lineaMia(k, s);
-      if (x)
-        L.push(
-          '<span class="chl"><span class="chh">' +
-            hSlot(k, s) +
-            '</span><span class="cht">' +
-            x +
-            '</span></span>',
-        );
-    });
-    var al = alertasCubrir(7);
-    if (!L.length) return al;
-    var r = fmtRel(diaDe(k)),
-      tit =
-        r === 'Hoy'
-          ? 'Hoy en el colegio'
-          : r === 'Mañana'
-            ? 'Mañana en el colegio'
-            : 'El ' + diaSem(k) + ' en el colegio';
-    return (
-      al +
-      '<h2 class="lh">' +
-      tit +
-      '</h2><button class="card colhoy" data-a="ircole">' +
-      L.join('') +
-      '<span class="chv">Ver el cuadrante ›</span></button>'
-    );
-  }
-  function pendientesCole(P) {
-    if (!coleOn() || !S.fam) return;
-    var k = diaCole();
-    if (!k) return;
-    ['l', 'r'].forEach(function (s) {
-      if (pasado(k, s)) return;
-      var E = estSlot(k, s),
-        sn = E.sin.filter(function (x) {
-          return ninoDe(x).f === S.fam;
-        });
-      if (sn.length && !E.no.length)
-        P.push({
-          ic: IC.coche,
-          t:
-            esc(nombres(sn)) +
-            (sn.length > 1 ? ' no tienen sitio' : ' no tiene sitio'),
-          s:
-            diaRel(k) +
-            ' · ' +
-            (s === 'l' ? 'Ida' : 'Vuelta') +
-            ' · ' +
-            hSlot(k, s),
-          cole: [k, s],
-        });
-    });
-  }
-
-  /* ----- administración: ajustes del cuadrante ----- */
   function bloqueColeCfg() {
     var c = CO() || {},
       C = coles(),
@@ -1504,10 +671,10 @@ export function crearColegio({
     coleN,
     coles,
     bloqueColeCfg,
-    hojaViaje,
-    accionHoja,
-    diasCole,
-    pasado,
+    diaElegido,
+    cambiarViaje,
+    guardarCoche,
+    vPlaza,
     libreSuelto,
     libreDe,
     hojaElegir,

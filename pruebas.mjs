@@ -172,18 +172,17 @@ test('Si no hay datos o no se reconocen no se configura ni sobrescribe el grupo'
   }
   assert.equal(escrituras, 0);
 });
-test('El reparto del colegio respeta plazas, ausencias y hermanos', () => {
-  const kids = ['a.1', 'b.1', 'b.2', 'c.1'].map((k) => ({ k, f: k[0] })),
-    fams = ['a', 'b', 'c'];
+test('El colegio conserva el coche familiar aunque otros tengan plazas libres', () => {
+  const hijos = ['a.1', 'b.1', 'b.2', 'c.1'].map((k) => ({ k, f: k[0] }));
   const c = { cond: { '1l': ['a', 'c'] }, plz: { a: 1, c: 3 } };
-  const dia = '2026-12-14';
-  const esperado = repartoCole(c, kids, fams, dia, 'l', 1);
-  assert.deepEqual(esperado.car, { a: ['a.1'], c: ['c.1', 'b.1', 'b.2'] });
-  c.exc = { [dia + 'l']: { no: ['c'] } };
-  c.nova = { [dia + 'l']: ['b.1'] };
-  const sinCoche = repartoCole(c, kids, fams, dia, 'l', 1);
-  assert.deepEqual(sinCoche.sin, ['b.2', 'c.1']);
-  assert.deepEqual(sinCoche.fuera, ['b.1']);
+  const rep = () => repartoCole(c, hijos, ['a','b','c'], '2026-12-14', 'l', 1);
+  assert.deepEqual(rep().car, { a: ['a.1'], b: ['b.1', 'b.2'], c: ['c.1'] });
+  assert.equal(rep().libres.c, 2);
+  c.exc = { '2026-12-14l': { no: ['c'] } };
+  c.nova = { '2026-12-14l': ['b.1'] };
+  assert.equal(rep().libres.c, 0);
+  assert.deepEqual(rep().fuera, ['b.1']);
+  assert.deepEqual(rep().car, { a: ['a.1'], b: ['b.2'], c: ['c.1'] });
 });
 test('Los días del calendario son locales, incluso con el cambio de hora', () => {
   for (const fecha of ['2026-03-29', '2026-10-25', '2028-02-29'])

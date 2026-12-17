@@ -13,6 +13,7 @@ export function vigente(ruta, datos) {
   }
   if (ruta.form && typeof ruta.form !== 'string') return false;
   const d = ruta.det;
+  if (d?.t === 'plaza') return !!datos.cole?.on && /^\d{4}-\d\d-\d\d[lr]$/.test(d.id);
   if (d && d.t !== 'agenda' && !existe(d.t, d.id)) return false;
   const [tipo, id] = ruta.form?.split(':') || [];
   return !id || existe(tipo, id);
@@ -22,7 +23,7 @@ function tomar(s) {
   return {
     vista: s.vista, det: s.det || null, form: s.form || null, volverY: s.volverY,
     plSeg: s.plSeg, oraSeg: s.oraSeg, mes: s.mes, diaSel: s.diaSel,
-    colOff: s.colOff, todosAv: s.todosAv, todasEnc: s.todasEnc,
+    colDia: s.colDia, colOff: s.colOff, todosAv: s.todosAv, todasEnc: s.todasEnc,
   };
 }
 
