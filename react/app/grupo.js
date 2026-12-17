@@ -32,6 +32,7 @@ import {
   ST,
   DM,
 } from '../../almacen.js';
+import { confirmarSalida } from './salida.js';
 import { crearNavegacion } from './navegacion.js';
 import { leerSesion, guardarSesion, borrarSesion, leerRuta, guardarRuta } from '../../sesion.js';
 import {
@@ -1769,6 +1770,30 @@ document.addEventListener('click', (e) => {
     return cambiar('tab', () => actuar(a));
   actuar(a);
 });
+async function salirDelDispositivo() {
+  if (!S.token || restaurando) return;
+  if (pendientes) return alerta('Espera a que se guarden los cambios.');
+  revision++;
+  const salida = INDIVIDUAL ? cerrarAcceso() : Promise.resolve();
+  S.token = null;
+  S.data = null;
+  S.fam = null;
+  ['fam', 'cache', 'borr', 'vista', 'visto'].forEach(del);
+  if (DEMO) {
+    try {
+      localStorage.removeItem(DM.k);
+    } catch {}
+  }
+  if (INDIVIDUAL) document.getElementById('root')?.replaceChildren();
+  try {
+    await Promise.all([borrarSesion(), Promise.race([salida, new Promise((r) => setTimeout(r, 2000))])]);
+    location.replace(location.pathname);
+    return true;
+  } catch {
+    alerta('No se pudo borrar la sesión. Inténtalo otra vez.');
+  }
+}
+
 function actuar(a) {
   var A = a.dataset.a,
     id = a.dataset.id;
@@ -2229,34 +2254,8 @@ function actuar(a) {
   }
 
   if (A === 'salir') {
-    if (pendientes) {
-      alerta('Espera a que se guarden los cambios.');
-      return;
-    }
-    if (
-      !confirm(
-        ADMIN
-          ? '¿Salir de la administración en este dispositivo?'
-          : '¿Salir del grupo en este dispositivo?',
-      )
-    )
-      return;
-    revision++;
-    const salida = INDIVIDUAL ? cerrarAcceso() : Promise.resolve();
-    S.token = null;
-    S.data = null;
-    S.fam = null;
-    ['fam', 'cache', 'borr', 'vista', 'visto'].forEach(del);
-    if (DEMO) {
-      try {
-        localStorage.removeItem(DM.k);
-      } catch {}
-    }
-    if (INDIVIDUAL) document.getElementById('root')?.replaceChildren();
-    Promise.all([borrarSesion(), Promise.race([salida, new Promise((r) => setTimeout(r, 2000))])])
-      .then(() => location.replace(location.pathname))
-      .catch(() => alerta('No se pudo borrar la sesión. Inténtalo otra vez.'));
-    return;
+    if (pendientes) return alerta('Espera a que se guarden los cambios.');
+    return confirmarSalida(a, DEMO, salirDelDispositivo);
   }
   if (INDIVIDUAL && (A === 'mifam' || A === 'cambiar-fam')) return;
   if (A === 'mifam') {

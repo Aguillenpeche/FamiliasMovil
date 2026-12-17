@@ -1,0 +1,47 @@
+#salida-app {
+  position: fixed;
+  inset: var(--top) 0 var(--bottom);
+  margin: auto;
+  width: min(350px, calc(100% - 32px));
+  height: fit-content;
+  max-height: calc(100dvh - var(--top) - var(--bottom) - 24px);
+  padding: var(--seccion) 20px 20px;
+  border: 0;
+  border-radius: 25px;
+  text-align: center;
+  font-family: var(--fu);
+  background: var(--card);
+  box-shadow: 0 16px 54px #07172933;
+  animation: none;
+}
+#salida-app::backdrop { background: rgb(7 22 42 / 47%); }
+#salida-app img {
+  display: block;
+  width: clamp(76px, 17dvh, 108px);
+  height: auto;
+  margin: 0 auto var(--campo);
+  border-radius: 23%;
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+  box-shadow: 0 4px 14px #13243a0d;
+}
+#salida-app h2 { margin: 0; font: 800 1.28rem/1.26 var(--fu); letter-spacing: -.03em; text-wrap: balance; }
+#salida-app p {
+  margin: var(--etiqueta) auto var(--seccion);
+  font: 520 .95rem/1.5 var(--fu);
+  text-wrap: balance;
+  color: var(--soft);
+}
+#salida-app div { display: flex; flex-wrap: wrap; gap: var(--relacionados); }
+#salida-app button { min-height: 48px; padding: 12px 8px; flex: 1 1 6em; font-size: 1rem; }
+#salida-app .sec { color: var(--ink); background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+@media (max-height: 430px) {
+  #salida-app { padding: 14px 18px; }
+  #salida-app img { margin-bottom: 10px; }
+  #salida-app p { margin: 6px auto 14px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #salida-app[open] { animation: entrada-salida 200ms ease-out; }
+  #salida-app[open]::backdrop { animation: oscurecer 180ms ease-out; }
+  @keyframes entrada-salida { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+}

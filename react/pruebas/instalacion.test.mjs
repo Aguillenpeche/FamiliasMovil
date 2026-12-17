@@ -26,6 +26,11 @@ test('Familias y Administración se instalan de forma independiente desde la mis
     assert.equal(man.theme_color, '#ffffff');
     assert.equal(man.background_color, '#ffffff');
     assert.ok(man.icons.length >= 2);
+    // El diálogo de salida usa el icono de cada aplicación, también sin conexión.
+    const icono = html.match(/<link rel="icon" href="([^"]+)"/)[1];
+    const recursos = JSON.parse(leer('sw.js').match(/const recursos = (\[.*\]);/)[1]);
+    assert.ok(recursos.includes(icono.replace(/^\.\//, '')));
+    assert.equal(icono.includes('admin'), admin);
     for (const { src } of man.icons) {
       assert.equal(src.includes('admin'), admin);
       assert.ok(existsSync(new URL(src, new URL('../', import.meta.url))));
