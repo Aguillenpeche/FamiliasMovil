@@ -1,0 +1,72 @@
+/* Celebraciones de Inicio y sus dos listados */
+.celebraciones, .celebra-lista {
+  margin: var(--campo) 0;
+  padding: 0 15px;
+  list-style: none;
+  background: var(--card);
+  border-radius: var(--radio);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.cumples { --tono-celebra: #24587b; --fondo-celebra: #e7f1f8; }
+.bodas { --tono-celebra: #815115; --fondo-celebra: #fcf0d7; }
+.noche .cumples { --tono-celebra: #b7dcf3; --fondo-celebra: #23394e; }
+.noche .bodas { --tono-celebra: #f2c67c; --fondo-celebra: #3a3025; }
+.celebraciones .celebrar, .celebra-lista li, .celebra-cab {
+  display: flex;
+  align-items: center;
+  gap: var(--relacionados);
+  width: 100%;
+  color: var(--ink);
+  padding: 13px 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.celebraciones .celebrar {
+  background: none;
+  border: none;
+  text-align: left;
+  min-height: 68px;
+  cursor: pointer;
+}
+.celebraciones .celebrar + .celebrar, .celebra-lista li + li { border-top: 1px solid var(--line); }
+.celebraciones .celebrar:active { opacity: .7; }
+.celebraciones .celebrar:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 10px; }
+.celebra-icono {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--fondo-celebra);
+  color: var(--tono-celebra);
+  font: 800 1rem/1 var(--fu);
+}
+.celebra-icono svg, .celebrar > svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.celebrar > svg { width: 17px; height: 17px; flex: none; color: var(--soft); }
+.celebra-texto { flex: 1; min-width: 0; font: 750 1rem/1.3 var(--fu); letter-spacing: -.012em; }
+.celebra-texto b { display: block; font-weight: 780; }
+.celebra-texto small { display: block; font: 540 .86rem/1.4 var(--fu); margin-top: 3px; color: var(--soft); }
+.celebrar.con-fecha small { font-weight: 720; color: var(--tono-celebra); }
+.celebra-detalle { padding: var(--campo) 0; }
+.celebra-cab { padding: var(--campo); border-radius: var(--radio); background: var(--fondo-celebra); }
+.celebra-cab .celebra-icono { background: var(--card); width: 44px; height: 44px; }
+.celebra-cab p { margin: 0 0 4px; font: 680 .85rem/1.4 var(--fu); color: var(--tono-celebra); }
+.celebra-cab h2 { margin: 0; font: 800 1.17rem/1.33 var(--fu); letter-spacing: -.02em; text-wrap: balance; }
+.celebra-edad { color: var(--tono-celebra); font: 760 .92rem/1.3 var(--fu); font-variant-numeric: tabular-nums; }
+.celebra-detalle h3 { margin: var(--campo) 2px 0; font: 710 .95rem/1.4 var(--fu); }
+.celebra-detalle .hint { margin: var(--campo) 3px 0; font-size: .88rem; line-height: 1.5; }
+.celebra-detalle .hint a { font-weight: 750; color: var(--gold); }
+form.fm.ficha .miem label.compartir-cumple { margin-top: var(--campo); }
+@media (max-width: 360px) {
+  .celebraciones, .celebra-lista { padding-inline: 12px; }
+  .celebraciones .celebrar, .celebra-lista li, .celebra-cab { gap: 9px; }
+}

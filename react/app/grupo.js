@@ -55,6 +55,8 @@ import './coches.css';
 import { crearColegio } from '../../colegio.js';
 import { crearActividades, diaSesion, charlasPorDia, editarCharla, responderCharla } from '../../actividades.js';
 import { crearAgenda } from '../../agenda.js';
+import { resumenCelebraciones, listaCelebracion } from './celebraciones.js';
+import './celebraciones.css';
 import { crearDirectorio } from '../../directorio.js';
 
 var DEV = get('dev') || nid();
@@ -147,6 +149,7 @@ function limpia(d) {
   return d;
 }
 let revision = 0;
+let diaLeido = hoyStr();
 function editando() {
   return !!(
     S.form ||
@@ -171,6 +174,7 @@ async function cargar(forzar = false) {
   if (!S.token || S.cargando || pendientes || (protegerEdicion && editando())) return;
   if (inicial && !forzar && S.error === 'sinconexion' && navigator.onLine === false) return;
   const inicio = revision;
+  const dia = hoyStr(), cambioDia = dia !== diaLeido;
   S.cargando = true;
   try {
     let r;
@@ -185,11 +189,11 @@ async function cargar(forzar = false) {
         pinta();
       });
     } else {
-      r = await ST.leer('datos.json', DEMO ? null : S.token, forzar ? null : S.etag);
+      r = await ST.leer('datos.json', DEMO ? null : S.token, forzar || cambioDia ? null : S.etag);
     }
     if (inicio !== revision || pendientes || (protegerEdicion && editando())) return;
     if (r.no) throw new Error('ausente');
-    if (S.data && (r.igual || (!forzar && S.sha === r.sha))) {
+    if (S.data && (r.igual || (!forzar && !cambioDia && S.sha === r.sha))) {
       if (S.error) {
         S.error = '';
         pinta();
@@ -205,6 +209,7 @@ async function cargar(forzar = false) {
       S.fam = r.familia;
     }
     S.data = datos;
+    diaLeido = dia;
     S.sha = r.sha;
     S.etag = r.etag || null;
     S.error = '';
@@ -506,6 +511,8 @@ function pinta() {
         enc: 'Encuesta',
         plan: 'Plan',
         agenda: 'Agenda',
+        cumples: 'Cumpleaños',
+        bodas: 'Aniversarios de boda',
         charla: 'Charla',
         plaza: 'Plaza de coche',
         cdia: 'Colegio',
@@ -878,8 +885,10 @@ function vTablon() {
     return (a.cerrada ? 1 : 0) - (b.cerrada ? 1 : 0) || b.fecha - a.fecha;
   });
 
-  var h = bannerAvisos() + felicitacionHoy();
-  if (ADMIN) return h + inicioAdmin(L, E);
+  var h = bannerAvisos();
+  if (ADMIN) return h + felicitacionHoy() + inicioAdmin(L, E);
+  const ev = eventosAgenda(), hs = hoyStr();
+  h += resumenCelebraciones(ev, hs);
   h += bloqueColeHoy();
   var P = pendientesFam();
   h +=
@@ -931,9 +940,7 @@ function vTablon() {
         : '');
   else if (S.form !== 'encuesta')
     h += '<p class="hint enc0">Para decidir entre todos un día, un sitio o lo que haga falta.</p>';
-  var ev = eventosAgenda(),
-    hs = hoyStr(),
-    filas = '',
+  var filas = '',
     n = 0;
   var hd = new Date(),
     lim = function (dias) {
@@ -948,7 +955,7 @@ function vTablon() {
     .sort()
     .forEach(function (k) {
       ev[k].forEach(function (e) {
-        if ((e.t === 'c' || e.t === 'b') && k > k30) return;
+        if ((e.t === 'c' || e.t === 'b') && (k === hs || k > k30)) return;
         if (n < 5) {
           filas += filaAgenda(k, e);
           n++;
@@ -1135,6 +1142,7 @@ function vDet() {
   }
   if (d.t === 'plaza') return vPlaza(d);
   if (d.t === 'agenda') return vAgenda();
+  if (d.t === 'cumples' || d.t === 'bodas') return listaCelebracion(d.t, eventosAgenda(), hoyStr());
   if (d.t === 'charla') {
     var cx = porId(S.data.charlas, d.id);
     if (cx) return tarjetaCharla(charlasPorDia(cx).find((c) => c.dia === d.dia) || cx);
@@ -2009,6 +2017,7 @@ function actuar(a) {
   if (A === 'dia') {
     S.diaSel = a.dataset.v;
     S.mes = a.dataset.v.slice(0, 7);
+    if (a.classList.contains('ag') && S.det?.t !== 'agenda') return abrirDet('agenda', '');
     pinta();
     if (a.classList.contains('ag')) window.scrollTo(0, 0);
     return;
@@ -2644,6 +2653,11 @@ function enviar(e, f) {
     var M = leeFicha(f).filter(function (x) {
       return x.n;
     });
+    if (M.some((x) => x.compartirCumple && (!x.f || x.f > hoyStr()))) {
+      btn.disabled = false;
+      alerta('Indica la fecha de cada cumpleaños que quieras compartir o elige «Privado».');
+      return false;
+    }
     S.fichaEd = null;
     S.fichaSucia = false;
     return guardaFicha(M, 'Ficha guardada.');
@@ -3023,7 +3037,7 @@ const { vPlanes, vAgenda, proximos, eventosAgenda, filaAgenda, tarjetaPlan, tota
     vColegio,
     porId,
     fechasTurno,
-    miembros,
+    miembros: (id) => S.data?.fichas?.[id]?.m || miembros(id),
     GRUPO,
     etiquetaAviso,
     tarjetaAviso,

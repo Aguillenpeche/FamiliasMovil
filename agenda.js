@@ -233,37 +233,50 @@ export function crearAgenda({
         add(k, { t: 'o', x: t, h: t.tipo === 'dias' ? '' : t.desde });
       });
     });
-    (S.data.familias || []).forEach(function (f) {
-      if (!/^\d\d-\d\d$/.test(f.boda || '')) return;
-      [y0 - 1, y0, y0 + 1].forEach(function (y) {
-        add(y + '-' + f.boda, { t: 'b', x: f, h: '' });
-      });
-    });
-    (S.data.familias || []).forEach(function (f) {
-      miembros(f.id).forEach(function (m) {
-        var mm = /^(\d{4})-(\d\d-\d\d)$/.exec(m.f || '');
-        if (!mm || !m.n) return;
-        [y0 - 1, y0, y0 + 1].forEach(function (y) {
-          if (y < +mm[1]) return;
-          add(y + '-' + mm[2], {
-            t: 'c',
-            x: {
-              nombre: m.n,
-              fam: f.nombre,
-              hijo: m.r === 'h',
-              cumple: y - +mm[1],
-            },
-            h: '',
-          });
+    const anios = new Set([y0 - 1, y0, y0 + 1]);
+    if (S.mes && /^\d{4}-\d{2}$/.test(S.mes)) anios.add(Number(S.mes.slice(0,4)));
+    function anual(md, evento) {
+      if (!/^\d{2}-\d{2}$/.test(md)) return;
+      for (const y of anios) {
+        const k = y + '-' + md;
+        const fecha = new Date(k + 'T12:00Z');
+        if (!Number.isFinite(fecha.getTime()) || fecha.toISOString().slice(0,10) !== k) continue;
+        const e = evento(y, k);
+        if (e) add(k, e);
+      }
+    }
+    const familias = new Map((S.data.familias || []).map((f) => [f.id, f]));
+    for (const f of familias.values()) {
+      if (f.boda) anual(f.boda, () => ({ t: 'b', x: f, h: '' }));
+      for (const m of miembros(f.id)) {
+        const n = /^(\d{4})-(\d{2}-\d{2})$/.exec(m.f || '');
+        if (!n || !m.n) continue;
+        anual(n[2], (y) => y < Number(n[1]) ? null : {
+          t: 'c', h: '',
+          x: { nombre: m.n, fam: f.nombre, hijo: m.r === 'h', cumple: y - Number(n[1]) },
         });
-      });
-    });
+      }
+    }
+    const hoy = hoyStr();
+    for (const c of S.data.cumplesGrupo || []) {
+      const f = familias.get(c.familia);
+      if (!f || f.id === S.fam || !c.nombre) continue;
+      anual(c.md, (_, k) => ({
+        t: 'c', h: '',
+        x: { nombre: c.nombre, fam: f.nombre, compartido: true,
+          cumple: k === hoy && c.hoy === hoy && Number.isInteger(c.edad) ? c.edad : null },
+      }));
+    }
     Object.keys(ev).forEach(function (k) {
       ev[k].sort(function (a, b) {
-        return (a.h || '00:00') < (b.h || '00:00') ? -1 : 1;
+        return (a.h || '00:00').localeCompare(b.h || '00:00');
       });
     });
     return ev;
+  }
+  function edadAgenda(x) {
+    return (x.hijo || x.compartido) && Number.isInteger(x.cumple) && x.cumple > 0
+      ? ' · cumple ' + x.cumple + (x.cumple === 1 ? ' año' : ' años') : '';
   }
   function detalleAgenda(e) {
     // Agrupar solo cuando las dos sesiones caen en el mismo día.
@@ -292,7 +305,7 @@ export function crearAgenda({
             : esc(e.x.titulo),
       sub =
         e.t === 'c'
-          ? esc(e.x.fam) + (e.x.hijo ? ' · cumple ' + e.x.cumple : '')
+          ? esc(e.x.fam) + edadAgenda(e.x)
           : e.t === 'o'
             ? 'Turnos de oración' + (e.x.lugar ? ' · ' + esc(e.x.lugar) : '')
             : e.t === 'p'
@@ -402,7 +415,7 @@ export function crearAgenda({
             esc(e.x.nombre) +
             '</h2><p class="tx">' +
             esc(e.x.fam) +
-            (e.x.hijo ? ' · cumple ' + e.x.cumple + ' años' : '') +
+            edadAgenda(e.x) +
             '</p></article>'
           : e.t === 'p'
             ? tarjetaPlan(e.x, false)

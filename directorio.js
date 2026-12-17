@@ -52,6 +52,9 @@ export function crearDirectorio({
                   fCorta(x.f)
                 : 'cumple el ' + fCorta(x.f))
             : '') +
+          (INDIVIDUAL && x.compartirCumple && x.f
+            ? (x.compartirCumple === 'edad' ? ' · Compartido con edad' : ' · Compartido sin edad')
+            : '') +
           (x.r === 'h' && x.c && coleOn() && coleN(x.c)
             ? ' · ' + esc(coleN(x.c))
             : '') +
@@ -65,7 +68,7 @@ export function crearDirectorio({
     var M =
       S.fichaEd ||
       miembros(S.fam).map(function (x) {
-        return { n: x.n, r: x.r, f: x.f, id: x.id, c: x.c };
+        return { n: x.n, r: x.r, f: x.f, id: x.id, c: x.c, compartirCumple: x.compartirCumple };
       });
     if (!M.length)
       M = [
@@ -133,6 +136,12 @@ export function crearDirectorio({
             '" value="' +
             esc(x.c || '') +
             '">') +
+        (INDIVIDUAL && !ADMIN
+          ? '<label class="compartir-cumple">Cumpleaños en el grupo<select name="compartir' + i + '">' +
+            '<option value="">Privado</option>' +
+            '<option value="dia"' + (x.compartirCumple === 'dia' ? ' selected' : '') + '>Nombre y fecha sin edad</option>' +
+            '<option value="edad"' + (x.compartirCumple === 'edad' ? ' selected' : '') + '>Nombre, fecha y edad</option>' +
+            '</select></label>' : '') +
         '</div>';
     });
     h +=
@@ -141,7 +150,7 @@ export function crearDirectorio({
       'Añadir hijo o hija</button><button type="button" data-a="miem-mas" data-v="p">' +
       IC.mas +
       'Añadir adulto</button></div>' +
-      (INDIVIDUAL ? '<p class="hint">Tu familia y Administración pueden abrir la ficha. El cuadrante escolar usa identificadores y los avisos de cumpleaños siguen activos.</p>' : '<p class="hint">La ficha se guarda cifrada en el grupo.</p>') +
+      (INDIVIDUAL ? '<p class="hint">Solo vuestra familia y Administración pueden abrir la ficha. Si compartís un cumpleaños, el grupo verá el primer nombre, la familia, el día y el mes. Si incluís la edad, solo se mostrará ese día y permitirá deducir el año de nacimiento. Podéis volver a «Privado» cuando queráis.</p>' : '<p class="hint">La ficha se guarda cifrada en el grupo.</p>') +
       '<div class="acts"><button class="btn" type="submit">Guardar la ficha</button>' +
       (miembros(S.fam).length
         ? '<button type="button" data-a="ficha-cancelar">Cancelar</button>'
@@ -238,6 +247,8 @@ export function crearDirectorio({
         f: fm.elements['f' + i].value,
         id: (fm.elements['id' + i] || {}).value || '',
         c: (fm.elements['c' + i] || {}).value || '',
+        ...(fm.elements['compartir' + i]?.value
+          ? { compartirCumple: fm.elements['compartir' + i].value } : {}),
       });
     return M;
   }

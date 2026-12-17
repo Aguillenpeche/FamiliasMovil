@@ -17,6 +17,12 @@ Las imágenes de `app/public/arranque-blanco-*.png` llevan su tamaño en píxele
 
 En `app/espaciado.css` las separaciones crecen con el tamaño de letra. Con letra normal se reservan 8 px entre la etiqueta y su control, 12 px entre elementos relacionados, 16 px entre campos y 24 px entre secciones. Al añadir un formulario, deja que la cuadrícula gestione los huecos entre filas, incluidos los campos opcionales.
 
+## Cumpleaños y aniversarios de boda
+
+En **Inicio**, pulsa **Cumpleaños** o **Aniversarios de boda** para ver quién celebra hoy. Cuando no hay nadie, verás las próximas fechas de los siguientes 30 días. Los matrimonios se identifican con el nombre de la familia.
+
+En **Mi familia → Ficha de la familia → Editar**, elige **Cumpleaños en el grupo** para cada persona y guarda la ficha. Todos empiezan en **Privado**. Si compartes el cumpleaños, las demás familias verán el primer nombre, la familia, el día y el mes en su agenda. La opción con edad la muestra solo el día del cumpleaños y permite deducir el año de nacimiento. Puedes volver a **Privado** en cualquier momento. Tu familia sigue viendo sus propios cumpleaños.
+
 ## Actualizaciones
 
 Cuando hay una versión nueva lista, al abrir la app o volver a ella puedes elegir **Actualizar ahora** o **Más tarde**. Si lo dejas para más tarde, seguirás usando la misma versión aunque cierres la app. Se te volverá a preguntar al abrirla. La primera instalación no muestra este aviso. Familias y Administración comparten la versión cuando se abren en el mismo navegador y comparten el almacenamiento. Los datos del grupo se sincronizan por separado.
