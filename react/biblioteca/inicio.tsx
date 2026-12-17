@@ -6,7 +6,7 @@ import "./orden.css";
 import {Portadas,usePortada} from "./portadas";
 import {Visor,descargarArchivo} from "./Visor";
 import {Instalar,instalada} from "./Instalar";
-import {GuiaInstalacion} from "./GuiaInstalacion";
+import {GuiaInstalacion,iconoApp} from "./GuiaInstalacion";
 
 type Edicion={formato:string;bytes:number};
 type Recurso={formatos?:Edicion[];id:string;titulo:string;descripcion:string;tipo:"app"|"libro";icono:string;enlace:string;formato:string;bytes:number;portada:boolean;tema?:string;revision?:number};
@@ -34,7 +34,7 @@ const claveFoto=(o:Recurso,ciclo:number)=>o.portada?o.id+":"+(o.revision??ciclo)
 function Cubierta({o,album,ciclo,obtener,abrir}:{o:Recurso;album:Portadas;ciclo:number;
   obtener:(o:Recurso,parte:string,signal:AbortSignal)=>Promise<Blob>;abrir:()=>void}){
   const {marco,src}=usePortada(album,claveFoto(o,ciclo),signal=>obtener(o,"portada",signal));
-  const foto=src||(!o.portada&&o.icono?"./iconos/"+o.icono+".png":"");
+  const foto=src||(!o.portada&&o.icono?iconoApp(o.icono):"");
   const cubierta=<span ref={marco} className="marco-foto" aria-hidden="true">
     {foto?<img className="foto" src={foto} decoding="async" alt=""/>:
       <span className="foto inicial">{o.titulo.slice(0,1)}</span>}

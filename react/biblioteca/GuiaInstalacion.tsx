@@ -1,13 +1,18 @@
 import React,{useState} from "react";
 import "./guia.css";
 
+const iconos:Record<string,string>=import.meta.env.ICONOS_APPS??{};
+export function iconoApp(nombre:string){
+  return iconos[nombre]??"./iconos/"+nombre+".png";
+}
+
 function PortadaGuia(){
   return <summary>
     <span className="guia-paisaje" aria-hidden="true">
       <img className="guia-pueblo" src="../pueblo.svg" alt="" />
       <span className="guia-telefono">
         {["misal","oraciones","circulo","cesta"].map(icono=>
-          <img key={icono} src={"./iconos/"+icono+".png"} width="40" height="40" alt=""/>)}
+          <img key={icono} src={iconoApp(icono)} width="48" height="48" alt=""/>)}
       </span>
       <svg className="guia-estrellas" viewBox="0 0 160 110" fill="#ffda98">
         <path d="M17 23q0 8-7 9 7 0 7 9 1-9 7-9-6-1-7-9M35 10q0 5-4 5 4 0 4 5 1-5 5-5-4 0-5-5M148 55q0 7-6 7 6 1 6 8 1-7 7-8-6 0-7-7"/>
