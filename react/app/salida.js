@@ -1,4 +1,3 @@
-import { ADMIN } from '../../almacen.js';
 import { alVolverDelPanel } from './navegacion.js';
 import './salida.css';
 
@@ -19,15 +18,6 @@ export function confirmarSalida(origen, demo, salir) {
       <button type="button" class="btn">Salir</button>
     </div>`;
   const titulo = panel.querySelector('h2');
-  const icono = ADMIN && document.querySelector('link[rel="icon"]');
-  if (icono) {
-    const imagen = new Image(104, 104);
-    imagen.alt = '';
-    imagen.draggable = false;
-    imagen.onerror = () => imagen.remove();
-    imagen.src = icono.href;
-    titulo.before(imagen);
-  }
   titulo.textContent = demo ? '¿Salir de la demostración?' : '¿Cerrar sesión?';
   const texto = panel.querySelector('p');
   texto.textContent = demo
