@@ -1,3 +1,4 @@
+import { ADMIN } from '../../almacen.js';
 import { alVolverDelPanel } from './navegacion.js';
 import './salida.css';
 
@@ -11,18 +12,23 @@ export function confirmarSalida(origen, demo, salir) {
   panel.setAttribute('aria-describedby', 'salida-texto');
   panel.innerHTML = `
     <span class="color-estado-dialogo" aria-hidden="true"></span>
-    <img alt="" width="104" height="104" draggable="false">
     <h2 id="salida-titulo"></h2>
     <p id="salida-texto" role="status"></p>
     <div>
       <button type="button" class="btn sec" autofocus>Cancelar</button>
       <button type="button" class="btn">Salir</button>
     </div>`;
-  const icono = document.querySelector('link[rel="icon"]');
-  const imagen = panel.querySelector('img');
-  imagen.onerror = () => imagen.remove();
-  imagen.src = icono.href;
-  panel.querySelector('h2').textContent = demo ? '¿Salir de la demostración?' : '¿Cerrar sesión?';
+  const titulo = panel.querySelector('h2');
+  const icono = ADMIN && document.querySelector('link[rel="icon"]');
+  if (icono) {
+    const imagen = new Image(104, 104);
+    imagen.alt = '';
+    imagen.draggable = false;
+    imagen.onerror = () => imagen.remove();
+    imagen.src = icono.href;
+    titulo.before(imagen);
+  }
+  titulo.textContent = demo ? '¿Salir de la demostración?' : '¿Cerrar sesión?';
   const texto = panel.querySelector('p');
   texto.textContent = demo
     ? 'Se borrarán los datos de prueba de este dispositivo.'
