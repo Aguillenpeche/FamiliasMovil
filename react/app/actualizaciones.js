@@ -94,7 +94,7 @@ export function vigilarActualizaciones(registro, nombre) {
   };
   const ocupada = () => document.hidden || ofrecida || enUso || editando?.isConnected ||
     document.activeElement?.matches('input, textarea, [contenteditable=true]') ||
-    document.querySelector('.pagina-grupo, dialog[open], #ajustes, [role=dialog]:not([hidden])') ||
+    document.querySelector('form[data-pendiente], .est.guardando, .pagina-grupo, dialog[open], #ajustes, [role=dialog]:not([hidden])') ||
     document.querySelector('#query')?.value || window.speechSynthesis?.speaking;
   async function comprobar() {
     const actual = registro.active;

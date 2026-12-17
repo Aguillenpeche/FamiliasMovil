@@ -1,5 +1,6 @@
 import { cambiar } from './transiciones';
 import { prepararFechas } from './fechas';
+import { crearEdicionPeriodo } from './periodo.js';
 import { actualizar } from '../../sincronizacion.js';
 import { IC } from '../../iconos.js';
 import { copiasGrupo } from './copiasGrupo.js';
@@ -153,9 +154,15 @@ function editando() {
     document.querySelector('.pagina-grupo,.hoja,dialog[open],form[data-pendiente],main form:focus-within')
   );
 }
-document.addEventListener('input', (e) => {
-  if (e.target.form && e.target.form.dataset.f !== 'entrar') e.target.form.dataset.pendiente = '1';
-});
+const periodo = ADMIN ? crearEdicionPeriodo(() => navegacion?.programar()) : null;
+function registrarCambio(e) {
+  const f = e.target.form;
+  if (!f || f.dataset.f === 'entrar') return;
+  if (periodo && f.dataset.f === 'libre') periodo.leer(f);
+  else if (e.type === 'input') f.dataset.pendiente = '1';
+}
+document.addEventListener('input', registrarCambio);
+document.addEventListener('change', registrarCambio);
 async function cargar(forzar = false) {
   // Al abrir no hay formularios del grupo que proteger. El aviso de actualización
   // o el panel Aa pueden estar abiertos al empezar o al terminar la petición.
@@ -433,6 +440,7 @@ const navegacion = desdeTienda ? null : crearNavegacion(S, {
   guardar(ruta) {
     if (DEMO) return set('vista', JSON.stringify(ruta));
     if (S.form === 'charla' && BORR['charla:']) ruta.charla = BORR['charla:'];
+    if (periodo?.borrador()) ruta.sinColegio = periodo.borrador();
     guardarRuta(S.token, ruta);
   },
 });
@@ -459,6 +467,7 @@ function pinta() {
     retomada = true;
     y = navegacion.iniciar(posicionInicial) || 0;
     if (S.form === 'charla' && posicionInicial?.charla) BORR['charla:'] = posicionInicial.charla;
+    periodo?.recuperar(posicionInicial?.sinColegio);
     posicionInicial = null;
   } else if (!inside && retomada) {
     navegacion.reiniciar();
@@ -537,6 +546,7 @@ function pinta() {
   main = document.getElementById('contenido');
   ponBorradores();
   teclados();
+  periodo?.montar(main.querySelector('form[data-f=libre]'));
   prepararFechas(main);
   window.scrollTo(0, y);
 }
@@ -2435,6 +2445,21 @@ function enviar(e, f) {
       return el ? (el.type === 'checkbox' ? el.checked : String(el.value).trim()) : '';
     };
 
+  if (F === 'libre' && periodo) {
+    return periodo.guardar(f, ({ d: desde, h: hasta, t: motivo }) => {
+      const [ld, lh] = [desde, hasta || desde].sort();
+      const lt = motivo.trim().slice(0, 40) || 'Sin colegio';
+      return cambia(function (d) {
+        if (!d.cole?.on) return false;
+        d.cole.lib ??= [];
+        d.cole.lib.push({ d: ld, h: lh, t: lt });
+        marcaU(d);
+      }, null, true);
+    }).then(function (ok) {
+      if (ok) alerta('Periodo añadido.');
+      return ok;
+    });
+  }
   var btn = f.querySelector('[type=submit]');
   if (btn) {
     btn.disabled = true;
@@ -2746,29 +2771,6 @@ function enviar(e, f) {
       d.cole.h = HH;
     }).then(function (ok) {
       if (ok) alerta(v('on') ? 'Cuadrante del colegio guardado.' : 'Cuadrante desactivado.');
-      return ok;
-    });
-  }
-  if (F === 'libre') {
-    var ld = v('d'),
-      lh = v('h') || ld,
-      lt = v('t').slice(0, 40) || 'Sin colegio';
-    if (!ld) return;
-    if (lh < ld) {
-      var tmp = ld;
-      ld = lh;
-      lh = tmp;
-    }
-    return cambia(function (d) {
-      if (!d.cole) return false;
-      d.cole.lib = d.cole.lib || [];
-      d.cole.lib.push({ d: ld, h: lh, t: lt });
-      marcaU(d);
-    }).then(function (ok) {
-      if (ok) {
-        estado('');
-        alerta('Periodo añadido.');
-      }
       return ok;
     });
   }

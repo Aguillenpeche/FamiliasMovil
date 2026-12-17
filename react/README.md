@@ -49,6 +49,12 @@ Al cambiar tu propia contraseña debes indicar la actual. Se mantiene la sesión
 
 El tablón, las intenciones, los planes y las actividades son compartidos dentro del grupo. Cada familia ve su ficha completa. Administración puede revisar todas las fichas. Para organizar los viajes al colegio, las demás familias reciben identificadores y etiquetas de los alumnos del cuadrante. Evita escribir información sensible en los textos compartidos.
 
+## Días sin colegio
+
+En **Administración → Ajustes → Días sin colegio**, indica la fecha inicial y, si son varios días, la final. Ambas se incluyen en el periodo. Al pulsar **Añadir**, el formulario se vacía cuando se confirma el guardado, siempre que no hayas empezado a escribir el periodo siguiente. Si no se puede guardar, puedes reintentarlo sin repetir los datos.
+
+La app conserva las dos fechas y el motivo como borrador en la navegación cifrada de la sesión de Administración. El borrador se queda en el dispositivo y se descarta al cerrar sesión. Una confirmación pendiente o el fin del plazo de **Deshacer** respetan la edición en curso.
+
 ## Viajes al colegio
 
 En **Planes → Colegio**, cada familia lleva a sus hijos de forma predeterminada. En **Mi coche** se indica la capacidad total para niños. Cada día muestra por separado las plazas libres de ida y vuelta. El guion indica falta de datos o un trayecto que ya ha pasado.

@@ -76,7 +76,11 @@ function convertir(n: Node, i: number, version: number): ReactNode {
   )
     return desplegable(n.firstElementChild, i);
   if (!permitidos.has(tag) || n.id === 'inst') return null;
-  const props: Record<string, unknown> = { key: tag === 'form' ? `form-${i}-${version}` : i };
+  // Las confirmaciones de otros cambios no deben desmontar los controles
+  // de fecha ni cerrar el teclado mientras se escribe un periodo.
+  const key = tag !== 'form' ? i : n.getAttribute('data-f') === 'libre'
+    ? 'dias-sin-colegio' : `form-${i}-${version}`;
+  const props: Record<string, unknown> = { key };
   for (const { name, value } of Array.from(n.attributes)) {
     if (atributos.has(name) || /^aria-[a-z-]+$|^data-(a|d|f|h|i|id|k|s|t|v|yo)$/.test(name))
       props[name] = value;
