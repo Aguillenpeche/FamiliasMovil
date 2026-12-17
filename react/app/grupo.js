@@ -31,7 +31,8 @@ import {
   ST,
   DM,
 } from '../../almacen.js';
-import { leerSesion, guardarSesion, borrarSesion } from '../../sesion.js';
+import { crearNavegacion } from './navegacion.js';
+import { leerSesion, guardarSesion, borrarSesion, leerRuta, guardarRuta } from '../../sesion.js';
 import {
   esc,
   nid,
@@ -147,7 +148,7 @@ let revision = 0;
 function editando() {
   return !!(
     S.form ||
-    S.fichaSucia ||
+    (S.fichaSucia && document.querySelector('form[data-f=ficha]')) ||
     document.querySelector('.pagina-grupo,.hoja,dialog[open],form[data-pendiente],main form:focus-within')
   );
 }
@@ -424,6 +425,16 @@ var TIT = {
 
 /* ---------- pintar ---------- */
 const desdeTienda = INDIVIDUAL && !ADMIN && (location.pathname.endsWith('/tienda.html') || location.pathname.endsWith('/biblioteca.html'));
+let retomada = false, posicionInicial;
+const navegacion = desdeTienda ? null : crearNavegacion(S, {
+  secciones: TABS.map(([id]) => id),
+  mostrar: pinta,
+  guardar(ruta) {
+    if (DEMO) return set('vista', JSON.stringify(ruta));
+    if (S.form === 'charla' && BORR['charla:']) ruta.charla = BORR['charla:'];
+    guardarRuta(S.token, ruta);
+  },
+});
 let main, publicar;
 let version = 0;
 function famNombre(id) {
@@ -440,9 +451,18 @@ function pinta() {
   if (ff && S.fichaSucia && !S.fichaNoLeer) S.fichaEd = leeFicha(ff);
   S.fichaNoLeer = false;
 
-  const y = window.scrollY;
+  let y = window.scrollY;
   const data = S.data;
   const inside = Boolean(S.token && data && (ADMIN || S.fam));
+  if (inside && navegacion && !retomada) {
+    retomada = true;
+    y = navegacion.iniciar(posicionInicial) || 0;
+    if (S.form === 'charla' && posicionInicial?.charla) BORR['charla:'] = posicionInicial.charla;
+    posicionInicial = null;
+  } else if (!inside && retomada) {
+    navegacion.reiniciar();
+    retomada = false;
+  }
   const view = !S.token
     ? 'acceso'
     : !data
@@ -465,6 +485,8 @@ function pinta() {
   };
   const html = inside && !desdeTienda ? (S.det ? vDet() : (sections[S.vista] || vTablon)()) : '';
   if (inside && !desdeTienda) {
+    FORMV[S.vista] = S.form;
+    navegacion.registrar(y);
     iniciaVisto();
     if (!ADMIN && ['tablon', 'oracion', 'planes'].includes(S.vista)) marcarVisto(S.vista);
   }
@@ -1614,12 +1636,13 @@ try {
 }
 function guardaBorr() {
   if (!INDIVIDUAL) set('borr', JSON.stringify(BORR));
+  if (S.form === 'charla') navegacion?.programar();
 }
 function claveBorr(f) {
   if (!f) return null;
   var F = f.dataset.f;
   if (
-    /^(entrar|config|claves|ficha|grupo|coche|pedir|colhijos|colecfg|libre|charla|turnoor)$/.test(F)
+    /^(entrar|config|claves|ficha|grupo|coche|pedir|colhijos|colecfg|libre|turnoor)$/.test(F)
   )
     return null;
   return F + ':' + ((f.elements.id && f.elements.id.value) || '');
@@ -2236,6 +2259,7 @@ function actuar(a) {
     return;
   }
   if (A === 'cambiar-fam') {
+    del('vista');
     S.fam = null;
     del('fam');
     pinta();
@@ -3113,6 +3137,8 @@ export async function iniciar(render) {
   function navegarAviso(hv) {
     if (ADMIN && !TABS.some((t) => t[0] === hv)) hv = 'tablon';
     S.det = null;
+    S.form = null;
+    S.volverY = null;
     S.vista = 'tablon';
     if (hv === 'colegio') {
       S.vista = 'planes';
@@ -3131,7 +3157,14 @@ export async function iniciar(render) {
     )
       S.vista = hv;
   }
+  if (navegacion && !location.hash && S.token) {
+    if (DEMO) {
+      try { posicionInicial = JSON.parse(get('vista')); } catch { /* sin posición */ }
+    } else posicionInicial = await leerRuta(S.token);
+  }
   navegarAviso(location.hash.slice(1));
+  if (navegacion && location.hash && !DEMO)
+    history.replaceState(null, '', location.pathname + location.search);
   if (!DEMO && navigator.serviceWorker) {
     navigator.serviceWorker.addEventListener('message', (e) => {
       if (e.data?.type !== 'abrir') return;

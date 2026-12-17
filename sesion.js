@@ -27,14 +27,26 @@ function operar(modo, trabajo) {
     };
   });
 }
-export async function leerSesion() {
+export function leerSesion() {
+  return leerCifrado(P, P);
+}
+// La navegación es independiente de la credencial. Un desplazamiento en otra
+// pestaña nunca vuelve a guardar una sesión que ya se ha cerrado.
+const RUTA = P + 'ruta';
+export function leerRuta(token) {
+  return token ? leerCifrado(RUTA, RUTA + ':' + token) : null;
+}
+export function guardarRuta(token, ruta) {
+  if (!DEMO && token) return guardarCifrado(RUTA, RUTA + ':' + token, ruta);
+}
+async function leerCifrado(clave, contexto) {
   if (DEMO) return null;
   try {
-    const registro = await operar('readonly', (s) => s.get(P));
+    const registro = await operar('readonly', (s) => s.get(clave));
     if (!registro) return null;
     const { key, iv, contenido } = registro;
     const plano = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv, additionalData: TE.encode(P) },
+      { name: 'AES-GCM', iv, additionalData: TE.encode(contexto) },
       key,
       contenido,
     );
@@ -45,6 +57,9 @@ export async function leerSesion() {
 }
 export function guardarSesion(token, data) {
   if (DEMO || !token) return;
+  return guardarCifrado(P, P, { token, data });
+}
+function guardarCifrado(clave, contexto, valor) {
   cola = cola
     .then(async () => {
       const key = await crypto.subtle.generateKey(
@@ -54,13 +69,14 @@ export function guardarSesion(token, data) {
       );
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const contenido = await crypto.subtle.encrypt(
-        { name: 'AES-GCM', iv, additionalData: TE.encode(P) },
+        { name: 'AES-GCM', iv, additionalData: TE.encode(contexto) },
         key,
-        TE.encode(JSON.stringify({ token, data })),
+        TE.encode(JSON.stringify(valor)),
       );
-      await operar('readwrite', (s) => s.put({ key, iv, contenido }, P));
+      await operar('readwrite', (s) => s.put({ key, iv, contenido }, clave));
     })
     .catch(() => {
+      if (clave === RUTA) return;
       if (!fallo) window.dispatchEvent(new Event('sinmemoria'));
       fallo = true;
     });
@@ -69,5 +85,8 @@ export function guardarSesion(token, data) {
 export async function borrarSesion() {
   if (DEMO || !('indexedDB' in window)) return;
   await cola;
-  await operar('readwrite', (s) => s.delete(P));
+  await operar('readwrite', (s) => {
+    s.delete(RUTA);
+    return s.delete(P);
+  });
 }
