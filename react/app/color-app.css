@@ -1,0 +1,27 @@
+/* Color propio de Familias: terracota, el mismo del icono. */
+:root,
+html.claro,
+html.blanco {
+  --app: #ad5530;
+  --gold: #ad5530;
+  --gold-l: #e7a47f;
+  --dorado: #e9ab86;
+  --accent: #ad5530;
+}
+html.noche {
+  --app: #eea886;
+  --gold: #eea886;
+  --gold-l: #eea886;
+  --dorado: #d98a62;
+  --accent: #eea886;
+}
+/* Logotipo: las casas en el color de la app y las ventanas en oro. */
+.bar .bt.marca svg.barrio {
+  color: var(--app);
+}
+.bar .bt.marca svg.barrio g {
+  fill: #c99a3e;
+}
+html.noche .bar .bt.marca svg.barrio g {
+  fill: #e6bd6a;
+}

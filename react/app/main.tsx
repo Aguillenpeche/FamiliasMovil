@@ -16,6 +16,7 @@ import { alMostrar } from './transiciones';
 import { prepararContenido } from './plantillas';
 import { Aplicacion, type Pantalla } from './pantallas';
 import './espaciado.css';
+import './color-app.css';
 
 const invitacion = INDIVIDUAL && !ADMIN && location.hash.startsWith('#invitacion=')
   ? location.hash.slice('#invitacion='.length) : '';

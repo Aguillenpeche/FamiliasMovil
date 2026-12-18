@@ -8,7 +8,7 @@ const files = [
   'admin.html',
   'manifest.webmanifest',
   'manifest-admin.webmanifest',
-  'blanco-192.png',
+  'terracota-192.png',
   ...readdirSync('dist/assets').map((file) => 'assets/' + file),
   ...readdirSync('..')
     .filter((f) => /^(?:badge-96|icon-(?:admin-)?(?:180|192|512|maskable-512)|icon-admin-casas-(?:180|192|512|maskable-512))\.png$/.test(f))

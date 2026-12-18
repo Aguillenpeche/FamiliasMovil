@@ -6,8 +6,8 @@ export function accesoBiblioteca(){
   const acceso=readFileSync("biblioteca.html","utf8")
     .replace(/^[ \t]*<link rel="apple-touch-startup-image"[^>]+>\n?/gm,"")
     .replaceAll("./assets/","../react/assets/")
-    .replaceAll("./blanco-180.png","./biblioteca-180.png")
-    .replaceAll("./blanco-192.png","./biblioteca-192.png")
+    .replaceAll("./terracota-180.png","./biblioteca-180.png")
+    .replaceAll("./terracota-192.png","./biblioteca-192.png")
     .replace(/(name="apple-mobile-web-app-title" content=")[^"]+/, "$1Biblioteca")
     .replace("<title>Familias del grupo</title>","<title>Entrar en la Biblioteca</title>");
   if(!acceso.includes('data-individual="1"')||!acceso.includes('src="../react/assets/main-')||!acceso.includes('data-mode="familias"'))
