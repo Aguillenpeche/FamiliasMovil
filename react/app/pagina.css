@@ -49,12 +49,12 @@ body:has(#paginas:not(:empty)) {
 }
 @media (prefers-reduced-motion: no-preference) {
   .pagina-grupo .pagina-contenido {
-    animation: entrar-pagina-grupo 0.21s ease-out;
+    animation: entrar-pagina-grupo 0.13s ease-out;
   }
   @keyframes entrar-pagina-grupo {
     from {
-      opacity: 0.25;
-      transform: translateX(14px);
+      opacity: 0.94;
+      transform: translateX(5px);
     }
   }
 }

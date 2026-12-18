@@ -4,7 +4,6 @@ import { alVolverDelPanel } from './navegacion.js';
 import { Hoja } from './Hoja';
 import { ADMIN, DEMO, get, set } from '../../almacen.js';
 import { apple } from './fechas';
-import { Presencia } from './transiciones';
 import { temaInicial, temas } from './temas.js';
 
 const tamanos = ['Normal', 'Grande', 'Muy grande'];
@@ -78,7 +77,7 @@ export function usePreferencias() {
     </button>
   );
   const modal = (
-    <Presencia>
+    <>
       {panel && (
         <Hoja
           id="opciones"
@@ -157,7 +156,7 @@ export function usePreferencias() {
           )}
         </Hoja>
       )}
-    </Presencia>
+    </>
   );
   return { mostrar: () => abrir('aspecto'), boton, modal };
 }

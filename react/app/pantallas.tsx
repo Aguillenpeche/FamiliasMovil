@@ -8,7 +8,6 @@ import { entrar, copias } from './grupo.js';
 import { Copias } from './Copias.jsx';
 import { Pagina, AspectoPagina } from './Pagina';
 import './copias.css';
-import { Indicador } from './transiciones';
 import { Icono } from './plantillas';
 import { usePreferencias } from './preferencias';
 
@@ -102,7 +101,7 @@ function Cabecera({
     </header>
   );
 }
-function BarraInferior({ m, oculta }: { m: Pantalla; oculta: boolean }) {
+function BarraInferior({ m }: { m: Pantalla }) {
   return (
     <nav
       className="tabs"
@@ -123,7 +122,6 @@ function BarraInferior({ m, oculta }: { m: Pantalla; oculta: boolean }) {
           <b className="nb">{t.count > 9 ? '9+' : t.count || ''}</b>
         </a>
       ))}
-      <Indicador active={m.section} focus={oculta} />
     </nav>
   );
 }
@@ -430,7 +428,7 @@ export function Aplicacion({
         )}
         {!formulario && ['familia', 'ajustes'].includes(m.view) && boton}
       </main>
-      {m.inside && <BarraInferior m={m} oculta={!!formulario} />}
+      {m.inside && <BarraInferior m={m} />}
       </div>
       </AspectoPagina.Provider>
       {modal}

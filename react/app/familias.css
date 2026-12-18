@@ -416,10 +416,10 @@ html:has(dialog[open]) {
   .opciones button,
   .row {
     transition:
-      background-color 0.19s,
-      color 0.21s,
-      transform 0.2s ease-out,
-      opacity 0.18s;
+      background-color 0.1s,
+      color 0.1s,
+      transform 0.1s ease-out,
+      opacity 0.1s;
   }
   .rapidos button:active,
   .btn:active,
@@ -428,10 +428,10 @@ html:has(dialog[open]) {
     transform: scale(0.97);
   }
   .hoja {
-    animation: oscurecer 0.22s ease-out;
+    animation: oscurecer 0.12s ease-out;
   }
   .hojai {
-    animation: mostrar-panel 0.29s var(--curva);
+    animation: mostrar-panel 0.14s var(--curva);
   }
   .aa:active {
     transform: scale(0.95);

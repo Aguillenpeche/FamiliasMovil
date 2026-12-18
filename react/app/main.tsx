@@ -4,6 +4,7 @@ import { vigilarActualizaciones } from './actualizaciones.js';
 import '../../base.css';
 import '../../movil.css';
 import './familias.css';
+import './transiciones.css';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { ActivarFamilia } from './Claves';

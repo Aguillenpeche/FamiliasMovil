@@ -458,7 +458,7 @@ function famNombre(id) {
   })[0];
   return f ? f.nombre : '';
 }
-function pinta() {
+function pinta(destinoY) {
   if (!publicar) return;
   reiniciarNinos();
   sincronizaFichas();
@@ -556,7 +556,7 @@ function pinta() {
   teclados();
   periodo?.montar(main.querySelector('form[data-f=libre]'));
   prepararFechas(main);
-  window.scrollTo(0, y);
+  window.scrollTo(0, Number.isFinite(destinoY) ? destinoY : y);
 }
 /* ---------- ayudas de fecha, calendario y compartir ---------- */
 
@@ -654,7 +654,9 @@ function maxT(tab) {
 }
 function marcarVisto(tab) {
   if (!(tab in PREV)) PREV[tab] = VISTO[tab] || Date.now();
-  VISTO[tab] = Math.max(VISTO[tab] || 0, maxT(tab));
+  const marca = Math.max(VISTO[tab] || 0, maxT(tab));
+  if (VISTO[tab] === marca) return;
+  VISTO[tab] = marca;
   set('visto', JSON.stringify(VISTO));
 }
 function iniciaVisto() {
@@ -1620,8 +1622,7 @@ function aniversarios(soloTabla) {
 function abrirDet(t, id, foco, dia) {
   S.det = { t: t, id: id, dia, prev: S.det || null, y: window.scrollY };
   S.form = null;
-  pinta();
-  window.scrollTo(0, 0);
+  pinta(0);
   if (foco) {
     var el = document.getElementById('sl-' + foco);
     if (el)
@@ -1640,8 +1641,7 @@ function cerrarDet() {
   var y = S.det ? S.det.y : 0;
   S.det = (S.det && S.det.prev) || null;
   S.form = null;
-  pinta();
-  window.scrollTo(0, y || 0);
+  pinta(y || 0);
 }
 
 /* ---------- acciones ---------- */
@@ -1751,8 +1751,7 @@ function ir(v) {
   S.vista = v;
   S.form = FORMV[v] || null;
   S.volverY = null;
-  pinta();
-  window.scrollTo(0, otra && !S.form ? posiciones.get(v) || 0 : 0);
+  pinta(otra && !S.form ? posiciones.get(v) || 0 : 0);
 }
 
 document.addEventListener('click', (e) => {
@@ -1761,6 +1760,10 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   if (restaurando) return;
   const { a: action, v } = a.dataset;
+  if (action === 'ir' && v === S.vista && !S.det && !S.form && a.closest('nav.tabs')) {
+    window.scrollTo(0, 0);
+    return;
+  }
   if (action === 'form') return cambiar(v ? 'forward' : 'back', () => actuar(a));
   if (['det', 'mifam', 'nueva-familia', 'ir-ficha', 'colhijos-ir'].includes(action))
     return cambiar('forward', () => actuar(a));
