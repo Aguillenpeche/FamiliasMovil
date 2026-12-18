@@ -11,7 +11,7 @@ function PortadaGuia(){
     <span className="guia-paisaje" aria-hidden="true">
       <img className="guia-pueblo" src="../pueblo.svg" alt="" />
       <span className="guia-telefono">
-        {["misal","oraciones","circulo","cesta"].map(icono=>
+        {["misal","oraciones","mental","familias","circulo","cesta"].map(icono=>
           <img key={icono} src={iconoApp(icono)} width="48" height="48" alt=""/>)}
       </span>
       <svg className="guia-estrellas" viewBox="0 0 160 110" fill="#ffda98">
