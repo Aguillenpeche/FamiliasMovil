@@ -3,9 +3,13 @@
 - [Familias](https://aguillenpeche.github.io/FamiliasMovil/react/) abre el tablón, el calendario, la oración, las charlas, los planes y la ficha familiar.
 - [Administración](https://aguillenpeche.github.io/FamiliasMovil/react/admin.html) gestiona el grupo, los avisos, las familias y los ajustes.
 
-Ambas entradas se sirven desde GitHub Pages. Los enlaces anteriores siguen disponibles. En el teléfono se puede instalar cada entrada desde su propio enlace. Pulsa **Instalar en el móvil** para ver los pasos. El menú **Aa** permite ajustar el tamaño de letra y elegir entre **Blanco**, **Claro** (marfil) y **Noche**. Las instalaciones nuevas y las que usaban Azul pasan a Blanco. Se conservan las preferencias de quienes eligieron Claro o Noche. Las transiciones respetan la opción de reducir movimiento del dispositivo.
+Ambas entradas se sirven desde GitHub Pages. Los enlaces anteriores siguen disponibles. En el teléfono se puede instalar cada entrada desde su propio enlace. Pulsa **Instalar en el móvil** para ver los pasos.
+
+En **Aa → Color de fondo**, elige **Auto** para que la aplicación siga el aspecto del dispositivo. Con el modo claro usa **Blanco** y con el oscuro usa **Noche**. También puedes dejar fijo **Blanco**, **Claro** (marfil) o **Noche**. Familias y Administración recuerdan por separado el fondo y el tamaño de letra en cada dispositivo. Las instalaciones nuevas y las que usaban Azul empiezan en Blanco. Al actualizar se conserva tu elección. Las transiciones respetan la opción de reducir movimiento del dispositivo.
 
 ## Inicio y espaciado
+
+En la tarjeta de acceso y en la de Inicio se ve una familia de camino al pueblo en Familias y la plaza con el tablón de avisos en Administración. Con el fondo **Noche** aparecen las mismas escenas al anochecer. Las cuatro escenas se descargan juntas con la aplicación.
 
 Desde la versión 2.1.3, si hay una sesión guardada, Familias y Administración empiezan a consultar el grupo antes de pintar la pantalla. Puedes abrir **Aa** o dejar el aviso de actualización en pantalla mientras se completa la carga.
 

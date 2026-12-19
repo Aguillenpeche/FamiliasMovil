@@ -4,7 +4,7 @@ import { alVolverDelPanel } from './navegacion.js';
 import { Hoja } from './Hoja';
 import { ADMIN, DEMO, get, set } from '../../almacen.js';
 import { apple } from './fechas';
-import { temaInicial, temas } from './temas.js';
+import { temaEfectivo, temaInicial, temas } from './temas.js';
 
 const tamanos = ['Normal', 'Grande', 'Muy grande'];
 type Panel = 'aspecto' | 'instalar' | null;
@@ -32,11 +32,28 @@ export function usePreferencias() {
   }, [abierto]);
   useLayoutEffect(() => {
     const root = document.documentElement;
-    for (const t of temas) root.classList.toggle(t.id, t === tema);
+    const sistema = tema.id === 'auto' ? window.matchMedia?.('(prefers-color-scheme: dark)') : null;
     const color = document.querySelector<HTMLMetaElement>('meta[name=theme-color]');
-    if (color && color.content !== tema.color) color.content = tema.color;
-    document.querySelector('meta[name=color-scheme]')?.setAttribute('content', tema.id === 'noche' ? 'dark' : 'light');
+    const esquema = document.querySelector<HTMLMetaElement>('meta[name=color-scheme]');
+    function aplicar() {
+      const fondo = temaEfectivo(tema, !!sistema?.matches);
+      for (const t of temas) root.classList.toggle(t.id, t === fondo);
+      if (color && color.content !== fondo.color) color.content = fondo.color;
+      const modo = fondo.id === 'noche' ? 'dark' : 'light';
+      if (esquema && esquema.content !== modo) esquema.content = modo;
+    }
+    aplicar();
     set('tema', tema.id);
+    if (!sistema) return;
+    // Al volver a una PWA suspendida, iOS puede haber cambiado de modo.
+    sistema.addEventListener('change', aplicar);
+    window.addEventListener('pageshow', aplicar);
+    document.addEventListener('visibilitychange', aplicar);
+    return () => {
+      sistema.removeEventListener('change', aplicar);
+      window.removeEventListener('pageshow', aplicar);
+      document.removeEventListener('visibilitychange', aplicar);
+    };
   }, [tema]);
   useLayoutEffect(() => {
     document.documentElement.dataset.tamano = String(tam);
@@ -104,15 +121,16 @@ export function usePreferencias() {
               </fieldset>
               <fieldset>
                 <legend>Color de fondo</legend>
-                <div className="opciones">
+                <div className="opciones fondos">
                   {temas.map((t) => (
                     <button
                       type="button"
                       key={t.id}
+                      aria-label={t.id === 'auto' ? 'Auto, según el modo claro u oscuro del dispositivo' : undefined}
                       aria-pressed={t === tema}
                       onClick={() => elegirTema(t)}
                     >
-                      <i style={{ background: t.color }} />
+                      <i aria-hidden="true" style={{ background: t.color }} />
                       {t.nombre}
                     </button>
                   ))}

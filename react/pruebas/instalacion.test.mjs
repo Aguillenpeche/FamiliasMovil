@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { temas, temaInicial } from '../app/temas.js';
+import { temas, temaEfectivo, temaInicial } from '../app/temas.js';
 const base = 'https://ejemplo.invalid/FamiliasMovil/react/';
 const archivo = (nombre) => new URL('../dist/' + nombre, import.meta.url);
 const leer = (nombre) => readFileSync(archivo(nombre), 'utf8');
@@ -39,13 +39,33 @@ test('Familias y Administración se instalan de forma independiente desde la mis
 });
 
 test('Blanco sustituye a Azul y se mantienen las preferencias Claro y Noche', () => {
-  assert.deepEqual(temas.map((t) => t.nombre), ['Blanco', 'Claro', 'Noche']);
+  assert.deepEqual(temas.map((t) => t.nombre), ['Auto', 'Blanco', 'Claro', 'Noche']);
   for (const id of [null, 'azul', 'blanco', 'desconocido']) {
     assert.equal(temaInicial(id).id, 'blanco');
     assert.equal(temaInicial(id).color, '#ffffff');
   }
   assert.equal(temaInicial('claro').color, '#faf6ef');
   assert.equal(temaInicial('noche').color, '#0e151f');
+});
+
+test('Auto sigue al dispositivo y las tres elecciones manuales permanecen fijas', () => {
+  const auto = temaInicial('auto');
+  for (const oscuro of [false, true, false]) {
+    assert.equal(temaEfectivo(auto, oscuro), temaInicial(oscuro ? 'noche' : 'blanco'));
+    assert.equal(auto.id, 'auto');
+    for (const id of ['blanco', 'claro', 'noche']) {
+      assert.equal(temaEfectivo(temaInicial(id), oscuro), temaInicial(id));
+    }
+  }
+});
+
+test('La imagen de las dos portadas forma parte de la versión instalada', () => {
+  const recursos = JSON.parse(leer('sw.js').match(/const recursos = (\[.*\]);/)[1]);
+  const imagenes = recursos.filter((ruta) => /^assets\/portadas-[\w-]+\.webp$/.test(ruta));
+  assert.equal(imagenes.length, 1);
+  assert.ok(existsSync(archivo(imagenes[0])));
+  const css = leer(recursos.find((ruta) => ruta.endsWith('.css')));
+  assert.ok(css.includes(imagenes[0].split('/').pop()));
 });
 
 test('Tras el arranque se abre la app directamente, sin otra pantalla con el logotipo', () => {

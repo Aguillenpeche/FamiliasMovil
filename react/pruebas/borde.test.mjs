@@ -73,7 +73,8 @@ test('El panel de aspecto anima solo la ventana y mantiene el color del tema', (
   assert.match(css, /dialog::backdrop,\s*\.hoja\s*\{\s*top:\s*env\(safe-area-inset-top, 0px\)/);
   assert.match(css, /#color-estado,\s*dialog > \.color-estado-dialogo\s*\{\s*background-color: var\(--paper/);
   const preferencias = leer('preferencias.tsx');
-  assert.match(preferencias, /color\.content !== tema\.color/);
+  assert.match(preferencias, /color\.content !== fondo\.color\) color\.content = fondo\.color/);
+  assert.match(preferencias, /set\('tema', tema\.id\)/);
   assert.match(preferencias, /\}, \[tema\]\);/);
   assert.match(preferencias, /\}, \[tam\]\);/);
 });

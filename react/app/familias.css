@@ -230,6 +230,9 @@ main {
 .instalar {
   padding: 7px;
 }
+#opciones .fondos {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 #opciones .version-app {
   display: block;
   margin-top: 14px;
@@ -238,14 +241,43 @@ main {
   line-height: 1.4;
   text-align: center;
 }
+/* Una sola descarga con las escenas de Familias y Administración, de día
+   y de noche. El pequeño recorte evita que asome otra fila al redondear. */
+.entrada .panorama,
+.portada::before {
+  aspect-ratio: 3.24;
+  background: var(--banner) url('./portadas.webp') center .2% / 100% 404% no-repeat;
+}
+html[data-mode='admin'] .portada::before,
+html[data-mode='admin'] .entrada .panorama {
+  background-position-y: 33.4%;
+}
+html.noche .entrada .panorama,
+html.noche .portada::before {
+  background-position-y: 66.6%;
+}
+html.noche[data-mode='admin'] .entrada .panorama,
+html.noche[data-mode='admin'] .portada::before {
+  background-position-y: 99.8%;
+}
 .eleccion,
 .portada {
-  padding: 22px clamp(13px, 4.6vw, 22px) 19px;
+  --margen-portada: clamp(13px, 4.6vw, 22px);
+  padding: 22px var(--margen-portada) 19px;
   margin: var(--campo) 0;
   text-align: center;
   border-radius: 22px;
   background: var(--banner);
   box-shadow: inset 0 0 0 1px var(--line2);
+}
+.portada {
+  overflow: hidden;
+  padding-block: 0 var(--campo);
+}
+.portada::before {
+  content: '';
+  display: block;
+  margin: 0 calc(-1 * var(--margen-portada)) var(--campo);
 }
 .eleccion h1,
 .portada h1 {
@@ -256,6 +288,9 @@ main {
 }
 .eleccion h1 {
   font-size: clamp(22px, min(1.85rem, 7.3vw), 34px);
+}
+.portada h1 {
+  margin-block: var(--etiqueta) 0;
 }
 .eleccion .rotulo {
   text-wrap: balance;
@@ -277,7 +312,7 @@ main {
 }
 .rapidos {
   gap: 10px;
-  margin-top: 19px;
+  margin-top: var(--campo);
 }
 .rapidos button {
   background: var(--card);
@@ -400,7 +435,7 @@ html:has(dialog[open]) {
     width: 17px;
   }
   .portada {
-    padding-inline: 10px;
+    --margen-portada: 10px;
   }
   .tabs a {
     font-size: 10px;

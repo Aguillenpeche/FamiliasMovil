@@ -1,7 +1,7 @@
 {
   "name": "familias-movil-react",
   "private": true,
-  "version": "2.7.5",
+  "version": "2.7.6",
   "type": "module",
   "engines": {
     "node": ">=22.12"
