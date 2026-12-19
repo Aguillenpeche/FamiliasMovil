@@ -597,3 +597,46 @@ body[data-view="invitacion"] .alta-familia {
   line-height: 1.4;
   font-weight: 700;
 }
+
+.entrada .via-grupo, .cambiar-via {
+  font: 650 .95rem/1.35 var(--fu);
+  color: var(--ink2);
+  width: 100%;
+  min-height: 46px;
+  margin: 10px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: none;
+  padding: 3px 1px;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.via-grupo .interruptor-via {
+  display: block;
+  flex: 0 0 44px;
+  box-sizing: border-box;
+  height: 26px;
+  padding: 3px;
+  border-radius: 20px;
+  background: var(--soft);
+}
+.interruptor-via::after {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+}
+.via-grupo[aria-checked=true] .interruptor-via { background: var(--gold); }
+.via-grupo[aria-checked=true] .interruptor-via::after { transform: translateX(18px); }
+.via-grupo:disabled { opacity: .65; }
+.cambiar-via { justify-content: center; color: var(--gold); text-align: center; text-underline-offset: 3px; }
+@media (prefers-reduced-motion:no-preference) {
+  .interruptor-via::after { transition: transform .16s ease; }
+  .via-grupo .interruptor-via { transition: background-color .16s ease; }
+}

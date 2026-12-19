@@ -1,5 +1,20 @@
-import { ADMIN, DEMO, descifra, unb64 } from '../../almacen.js';
-const url = 'https://familias-el-berrueco.pages.dev/api/grupo';
+import { ADMIN, DEMO, descifra, unb64, get, set, del } from '../../almacen.js';
+const directa = 'https://familias-el-berrueco.pages.dev/api/grupo';
+const alternativa = 'https://familias-acceso-agp.netlify.app/api/grupo';
+// La selección solo elige entre dos destinos fijos. No se admiten direcciones externas.
+export const admiteVia = !DEMO && !/\/(?:biblioteca|tienda)\.html$/i.test(location.pathname);
+const solicitada = new URLSearchParams(location.search).get('via');
+let usarEnlace = admiteVia && get('via') === 'alternativa';
+export function elegirVia(activa) {
+  if (!admiteVia) return;
+  usarEnlace = activa === true;
+  if (usarEnlace) set('via', 'alternativa');
+  else del('via');
+}
+if (solicitada === 'alternativa' || solicitada === 'directa') elegirVia(solicitada === 'alternativa');
+export const viaAlternativa = () => usarEnlace;
+export const otraVia = () => (ADMIN ? './entrar-admin.html' : './entrar.html') +
+  '?via=' + (usarEnlace ? 'directa' : 'alternativa');
 let permiso = null;
 let dev = '';
 let fin = 0,
@@ -31,12 +46,13 @@ export async function pedir(accion, datos = {}, token = permiso, signal) {
   const alta = !ADMIN && !token && !!datos.invitacion &&
     ['ver-invitacion', 'disponible', 'aceptar'].includes(accion);
   if (DEMO || (!token && accion !== 'entrar' && !alta)) throw Error();
-  const r = await fetch(url, {
+  const enlace = usarEnlace;
+  const r = await fetch(enlace ? alternativa : directa, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'X-Familias': '2',
-      ...(token ? { 'X-Sesion': token } : {}),
+      ...(token ? enlace ? { Authorization: 'Bearer ' + token } : { 'X-Sesion': token } : {}),
     },
     body: JSON.stringify({ ...datos, accion, admin: ADMIN, dev }),
     credentials: 'omit',
@@ -45,6 +61,9 @@ export async function pedir(accion, datos = {}, token = permiso, signal) {
     referrerPolicy: 'no-referrer',
     signal: signal ?? AbortSignal.timeout?.(35000),
   });
+  // Un portal de red o una página de protección no pueden invalidar la sesión.
+  if (enlace && r.status !== 429 && !r.headers.get('content-type')?.includes('application/json'))
+    throw Object.assign(Error('Sin respuesta del grupo'), { status: 502 });
   if (!r.ok) {
     // El código de estado también importa si la respuesta no trae JSON.
     if (r.status === 401 && token && token === permiso) expirar();
@@ -127,7 +146,7 @@ export async function autenticar(codigo) {
 export function mensajeAcceso(e) {
   if (e?.status === 429) return 'Se han hecho varios intentos. Espera unos minutos antes de volver a entrar.';
   if (e?.status === 401) return 'Revisa la contraseña de ' + (ADMIN ? 'Administración.' : 'tu familia.');
-  if (e?.status >= 500) return 'El servicio de Familias no está disponible en este momento. Inténtalo en unos minutos.';
+  if (e?.status >= 500) return 'El servicio no ha respondido. Cambia de conexión y pulsa Entrar.';
   if (e?.aviso) return e.aviso;
   if (e?.name === 'SyntaxError') return 'La sesión ha llegado incompleta o caducada. Vuelve a pulsar Entrar.';
   if (navigator.onLine === false) return 'Sin conexión. Vuelve a pulsar Entrar cuando tengas internet.';

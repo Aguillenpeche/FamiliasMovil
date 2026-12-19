@@ -43,6 +43,10 @@ Las convocatorias anteriores que ya reunían dos sesiones conservan las fechas, 
 
 ## Grupo y acceso
 
+Desde la versión 2.7.5, el interruptor **Conexión alternativa** permite acceder a Familias y Administración cuando el teléfono no alcanza el servidor directamente. Las entradas [Familias](./entrar.html?via=alternativa) y [Administración](./entrar-admin.html?via=alternativa) lo activan desde la primera solicitud. Si prefieres volver a la conexión directa, desactívalo en la pantalla de acceso o abre la misma entrada con `?via=directa`. Se recuerda la elección de cada aplicación en ese navegador. Una instalación independiente puede tener sus propios ajustes.
+
+Con la opción activa, las solicitudes se transmiten por HTTPS a `familias-acceso-agp.netlify.app/api/grupo` y de ahí al servidor habitual. El servidor de origen sigue comprobando las contraseñas y los permisos. El intermediario no lleva una base de datos ni registra el contenido de las solicitudes en el código de la función. Cada envío tiene un único destino y no se repiten automáticamente las contraseñas ni los cambios. Esta ruta necesita que el servicio de origen esté operativo.
+
 Esta versión requiere la activación del servidor. Las direcciones de Familias y Administración se mantienen, incluidas las entradas de la raíz, que llevan a la aplicación React. El grupo sigue en `Aguillenpeche/familias-datos`. El servidor consulta el grupo, comprueba los permisos y conserva las fichas cifradas. La aplicación necesita conexión para abrir el grupo y guardar cambios. El dispositivo guarda una sesión cifrada con caducidad y los ajustes de pantalla.
 
 - **Mi familia → Mi contraseña** permite cambiar la contraseña de la propia familia.

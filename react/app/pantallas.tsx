@@ -1,4 +1,5 @@
 import { AbrirTienda, esBiblioteca, accesoTienda } from './Tienda';
+import { admiteVia, elegirVia, viaAlternativa, otraVia } from './acceso.js';
 import { normalizar } from './opciones.js';
 import { conectarEntrada } from './toque-acceso.js';
 import { flushSync } from 'react-dom';
@@ -128,6 +129,7 @@ function BarraInferior({ m }: { m: Pantalla }) {
   );
 }
 function Acceso({ instalar, avisoInicial }: { instalar: ReactNode; avisoInicial: string }) {
+  const [alternativa, marcarVia] = useState(viaAlternativa);
   const [visible, mostrar] = useState(false);
   const [ocupado, esperar] = useState(false);
   const [error, avisar] = useState(avisoInicial);
@@ -217,6 +219,21 @@ function Acceso({ instalar, avisoInicial }: { instalar: ReactNode; avisoInicial:
                 <path d="M4 12h16m-6-6 6 6-6 6" />
               </svg>
             </button>
+            {INDIVIDUAL && admiteVia && (
+              <button type="button" className="via-grupo" role="switch" aria-checked={alternativa}
+                disabled={ocupado} onClick={() => {
+                  elegirVia(!alternativa);
+                  marcarVia(!alternativa);
+                  avisar('');
+                  const url = new URL(location.href);
+                  if (url.searchParams.has('via')) {
+                    url.searchParams.set('via', alternativa ? 'directa' : 'alternativa');
+                    history.replaceState(history.state, '', url.href);
+                  }
+                }}>
+                <span>Conexión alternativa</span><span className="interruptor-via" aria-hidden="true" />
+              </button>
+            )}
             <p id="ayuda">
               {INDIVIDUAL && ADMIN ? (
                 <a className="recuperacion" href="https://familias-el-berrueco.pages.dev/panel#cuenta" target="_blank" rel="noopener noreferrer">
@@ -340,6 +357,12 @@ function Portada({ m }: { m: Pantalla }) {
     </section>
   );
 }
+function CambiarConexion() {
+  if (!INDIVIDUAL || !admiteVia) return null;
+  return <a className="cambiar-via" href={otraVia()}>
+    {viaAlternativa() ? 'Usar la conexión habitual' : 'Usar la conexión alternativa'}
+  </a>;
+}
 function Cargando({ error }: { error: string }) {
   if (!error || error === 'reconectando')
     return (
@@ -347,6 +370,7 @@ function Cargando({ error }: { error: string }) {
         <span className={error ? undefined : 'espera-breve'}>
           {error ? 'Volviendo a conectar…' : 'Conectando…'}
         </span>
+        {error && <CambiarConexion />}
       </p>
     );
   const mensajes: Record<string, string> = {
@@ -366,6 +390,7 @@ function Cargando({ error }: { error: string }) {
       <button className="btn" data-a="actualizar">
         Reintentar
       </button>
+      {error !== 'permiso' && error !== 'sinconexion' && <CambiarConexion />}
       <button className="instalar" data-a="salir">
         Volver a entrar
       </button>
