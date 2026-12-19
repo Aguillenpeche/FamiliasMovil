@@ -70,10 +70,29 @@ if (import.meta.env.PROD && !DEMO && !accesoTienda && navigator.serviceWorker &&
     .catch(() => {});
 }
 async function abrir() {
-  // En algunos navegadores, un CSS fallido también tiene una hoja vacía.
-  if (import.meta.env.PROD && !getComputedStyle(document.documentElement).getPropertyValue('--fu')) {
-    document.getElementById('reintentar')?.classList.add('fallo');
-    return;
+  // En WebKit el módulo puede ejecutarse mientras se descarga la hoja del body.
+  // El camino habitual (estilos ya aplicados) no espera a ninguna otra descarga.
+  if (import.meta.env.PROD) {
+    const conEstilo = () => !!getComputedStyle(document.documentElement).getPropertyValue('--fu');
+    if (!conEstilo() && document.readyState !== 'complete') {
+      await new Promise<void>((listo) => {
+        const hoja = document.querySelector<HTMLLinkElement>('link[rel="stylesheet"]');
+        function terminar() {
+          hoja?.removeEventListener('load', terminar);
+          hoja?.removeEventListener('error', terminar);
+          window.removeEventListener('load', terminar);
+          listo();
+        }
+        hoja?.addEventListener('load', terminar);
+        hoja?.addEventListener('error', terminar);
+        window.addEventListener('load', terminar);
+      });
+    }
+    // Una hoja sin reglas (p. ej. por un error de red) tampoco sirve.
+    if (!conEstilo()) {
+      document.getElementById('reintentar')?.classList.add('fallo');
+      return;
+    }
   }
   if (invitacion) {
     document.title = 'Crea tu contraseña · Familias';
