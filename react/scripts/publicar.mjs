@@ -19,6 +19,10 @@ for (const file of [
   copyFileSync('dist/' + file, file);
 // La primera visita del invitado debe poder abrirse aunque aún tenga en caché la versión 2.0.
 copyFileSync('dist/index.html', 'invitacion.html');
+// Accesos de recuperación servidos por la red aunque la PWA conserve otra versión.
+// Son las mismas páginas y usan las mismas comprobaciones de sesión.
+copyFileSync('dist/index.html', 'entrar.html');
+copyFileSync('dist/admin.html', 'entrar-admin.html');
 for (const file of readdirSync('assets')) {
   if (
     !next.includes(file) &&
