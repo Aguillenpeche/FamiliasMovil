@@ -1,8 +1,9 @@
 # Familias Móvil
 
 Dos aplicaciones instalables para el mismo grupo, con una única fuente de datos.
-
-- [Familias](https://aguillenpeche.github.io/FamiliasMovil/) incluye el tablón, las encuestas, la agenda, los turnos de oración, las charlas, los planes y los viajes al colegio.
+    
+- [Familias]
+- (https://aguillenpeche.github.io/FamiliasMovil/) incluye el tablón, las encuestas, la agenda, los turnos de oración, las charlas, los planes y los viajes al colegio.
 - [Administración](https://aguillenpeche.github.io/FamiliasMovil/admin.html) gestiona los avisos, las familias, la revisión de contenido, las copias y los ajustes.
 
 ## Instalar en el móvil
