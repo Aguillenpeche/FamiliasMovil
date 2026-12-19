@@ -580,3 +580,20 @@ body[data-view="invitacion"] .alta-familia {
 .alta-familia h1 { margin: 0; color: var(--gold); font-size: 1rem; }
 .alta-familia h2 { margin: 0; color: var(--ink); font-size: 1.5rem; text-transform: none; letter-spacing: -.025em; }
 .alta-familia .btn { display: grid; place-items: center; text-decoration: none; }
+
+/* El texto y la flecha forman un único control, incluso con el teclado abierto. */
+.entrada .btn.entrar > * {
+  pointer-events: none;
+}
+.entrada .btn.entrar {
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.entrada .campo-clave:has(#clave[aria-invalid="true"]) {
+  box-shadow: inset 0 0 0 2px var(--red);
+}
+.entrada #error-clave:not(:empty) {
+  display: block;
+  line-height: 1.4;
+  font-weight: 700;
+}

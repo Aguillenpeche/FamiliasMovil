@@ -1,7 +1,8 @@
 import { AbrirTienda, esBiblioteca, accesoTienda } from './Tienda';
 import { normalizar } from './opciones.js';
-import { escucharToque } from './toque-acceso.js';
-import { useLayoutEffect, useState, useRef, type SyntheticEvent, type ReactNode } from 'react';
+import { conectarEntrada } from './toque-acceso.js';
+import { flushSync } from 'react-dom';
+import { useLayoutEffect, useState, useRef, type ReactNode } from 'react';
 import { Claves, MiContrasena } from './Claves';
 import { ADMIN, DEMO, INDIVIDUAL } from '../../almacen.js';
 import { IC } from '../../iconos.js';
@@ -134,33 +135,31 @@ function Acceso({ instalar, avisoInicial }: { instalar: ReactNode; avisoInicial:
   const input = useRef<HTMLInputElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
-    if (boton.current) return escucharToque(boton.current, () => void enviar());
+    if (input.current && boton.current)
+      return conectarEntrada(input.current, boton.current, () => void enviar());
   }, []);
-  async function enviar(e?: SyntheticEvent) {
-    e?.preventDefault();
-    e?.stopPropagation();
-    // El toque y el envío desde el teclado pueden preceder al siguiente render.
+  async function enviar() {
     const campo = input.current;
-    if (enviando.current || !campo) return;
+    if (!campo || enviando.current) return;
     const clave = campo.value;
     if (!clave.trim()) {
-      avisar('Introduce tu contraseña.');
-      campo.focus();
+      flushSync(() => avisar('Introduce tu contraseña.'));
+      campo.focus({ preventScroll: true });
+      campo.scrollIntoView({ block: 'center', behavior: 'instant' });
       return;
     }
     enviando.current = true;
-    esperar(true);
-    avisar('');
     try {
-      const peticion = entrar(clave);
+      // Pintar la respuesta al toque antes de cerrar el teclado o pedir la sesión.
+      flushSync(() => { esperar(true); avisar(''); });
       campo.blur();
-      const aviso = await peticion;
-      if (aviso) avisar(aviso);
+      const aviso = await entrar(clave);
+      if (aviso && campo.isConnected) avisar(aviso);
     } catch {
-      avisar('No se ha podido abrir el grupo. Vuelve a intentarlo.');
+      if (campo.isConnected) avisar('No se ha podido abrir el grupo. Vuelve a intentarlo.');
     } finally {
       enviando.current = false;
-      if (input.current) esperar(false);
+      if (campo.isConnected) esperar(false);
     }
   }
   return (
@@ -170,7 +169,7 @@ function Acceso({ instalar, avisoInicial }: { instalar: ReactNode; avisoInicial:
         <div className="interior">
           <p className="rotulo">{ADMIN ? 'Administración' : esBiblioteca ? 'Biblioteca de Familias' : accesoTienda ? 'Tienda de Familias' : 'Acceso al grupo'}</p>
           <h1 id="saludo">{ADMIN ? 'Panel del grupo' : accesoTienda && !esBiblioteca ? 'El Berrueco' : 'Bienvenidos'}</h1>
-          <form data-f="entrar" noValidate onSubmit={enviar} aria-busy={ocupado}>
+          <form data-f="entrar" method="post" noValidate aria-busy={ocupado}>
             <label htmlFor="clave">{ADMIN ? 'Contraseña de Administración' : INDIVIDUAL ? 'Contraseña de tu familia' : 'Clave del grupo'}</label>
             <div className="campo-clave">
               <svg viewBox="0 0 24 24" aria-hidden="true" className="trazo">
@@ -181,7 +180,6 @@ function Acceso({ instalar, avisoInicial }: { instalar: ReactNode; avisoInicial:
                 ref={input}
                 type={visible ? 'text' : 'password'}
                 id="clave"
-                name="code"
                 placeholder={INDIVIDUAL ? 'Escribe tu contraseña' : 'XXXX-XXXX'}
                 required
                 readOnly={ocupado}
@@ -192,9 +190,6 @@ function Acceso({ instalar, avisoInicial }: { instalar: ReactNode; avisoInicial:
                 enterKeyHint="go"
                 aria-describedby="ayuda error-clave"
                 aria-invalid={!!error}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.nativeEvent.isComposing && !e.repeat) void enviar(e);
-                }}
                 onInput={(e) => {
                   if ((e.nativeEvent as InputEvent).inputType === 'insertText' && !enviando.current) avisar('');
                 }}
@@ -213,10 +208,10 @@ function Acceso({ instalar, avisoInicial }: { instalar: ReactNode; avisoInicial:
                 </svg>
               </button>
             </div>
-            <p role="alert" id="error-clave">
+            <p role="alert" id="error-clave" aria-atomic="true">
               {error}
             </p>
-            <button ref={boton} type="submit" className="btn entrar" onClick={enviar} disabled={ocupado}>
+            <button ref={boton} type="button" className="btn entrar" disabled={ocupado}>
               <span aria-live="polite">{ocupado ? 'Entrando…' : 'Entrar'}</span>
               <svg className="trazo" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 12h16m-6-6 6 6-6 6" />
