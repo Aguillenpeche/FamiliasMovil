@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from "react";
+import {createPortal} from "react-dom";
 import {createRoot} from "react-dom/client";
 import "./estilo.css";
 import {Orden,useOrden,Temas,porTemas,temaDe,normalizar} from "./Orden";
@@ -50,7 +51,7 @@ function LogoBizum(){
 }
 function BotonBizum({abrir}:{abrir:()=>void}){
   return <button className="colaborar" type="button" aria-haspopup="dialog" onClick={abrir}>
-    Colaborar con <LogoBizum/>
+    <span>Colaborar con</span><LogoBizum/>
   </button>;
 }
 function Donativo({numero,entrar,cerrar}:{numero?:string;entrar:()=>void;cerrar:()=>void}){
@@ -70,6 +71,7 @@ function Donativo({numero,entrar,cerrar}:{numero?:string;entrar:()=>void;cerrar:
     }catch{
       const seleccion=window.getSelection();
       if(seleccion && telefono.current){
+        telefono.current.classList.add("copiable");
         seleccion.removeAllRanges();
         seleccion.selectAllChildren(telefono.current);
       }
@@ -249,37 +251,46 @@ function Biblioteca(){
   const {secciones,temas,valor,total}=porTemas(ordenar(filtradas,filtro==="Todo"),tema,normalizar(busca));
   const hayApps=secciones.some(g=>g.obras.some(o=>o.tipo==="app"));
   const salir=()=>{const t=token.current;cerrar("Has salido de la biblioteca.");void solicitud(t,"",{accion:"salir"}).catch(()=>avisar("Se ha cerrado esta pestaña. Si compartes el dispositivo, sal también de Familias."))};
+  const libros=fondo?.obras.filter(o=>o.tipo==="libro").length||0;
+  const apps=(fondo?.obras.length||0)-libros;
   return <div className={"web "+(fondo?"dentro":"fuera")}>
-    <header><img className="marca" src="./marca.svg" alt="El Berrueco" width="56" height="70"/>
-      {fondo?<div className="acciones">
-        {fondo.bizum&&<BotonBizum abrir={()=>verApoyo(true)}/>}
-        <button className="salir" onClick={salir}>Salir</button>
-      </div>:<Instalar/>}</header>
+    {fondo&&createPortal(<button type="button" className="salir" onClick={salir}>Salir</button>,document.getElementById("acciones-barra")!)}
     {!conectada&&<p role="status" className="sin-red">Sin conexión. Para acceder a la colección necesitas internet.</p>}
-    {!fondo?<main className="inicio">
-      <div className="saludo">
-        <h1>Biblioteca de<br/>las familias<span>.</span></h1>
-        <p>Libros y aplicaciones para las familias del grupo. Entra con tu cuenta habitual para acceder gratis a la colección.</p>
-        {espera?<p role="status">Comprobando el acceso…</p>:<button className="primario" disabled={!conectada} onClick={()=>abrir()}>Entrar con Familias</button>}
-        {aviso&&<p role="status">{aviso}</p>}
-        {!espera&&<div className="apoyo">
-          <BotonBizum abrir={()=>verApoyo(true)}/>
-          <p>Tu donativo nos ayuda a seguir creando libros y aplicaciones para las familias.</p>
-        </div>}
+    {!fondo?<main className="inicio-sala">
+      <section className="ficha-inicio" aria-labelledby="saludo">
+        <div className="arco">
+          <h1 id="saludo">Libros y<br/>aplicaciones</h1>
+        </div>
+        <div className="contenido-acceso">
+          <h2>Biblioteca de las familias</h2>
+          <p>Entra con tu cuenta de Familias para leer los libros y acceder a las aplicaciones del grupo.</p>
+          {espera?<p role="status">Comprobando el acceso…</p>:<button className="primario" disabled={!conectada} onClick={()=>abrir()}>Entrar con Familias <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>}
+          {aviso&&<p className="aviso" role="status">{aviso}</p>}
+          {!espera&&<div className="apoyo"><BotonBizum abrir={()=>verApoyo(true)}/></div>}
+        </div>
+      </section>
+      <Instalar/>
+    </main>:<main className="coleccion envoltorio">
+      <div className="arco">
+        <h1>La colección</h1>
+        <p>{libros} {libros===1?"libro":"libros"} · {apps} {apps===1?"app":"apps"}</p>
       </div>
-      <div className="pueblo"><img src="../pueblo.svg" alt="" /></div>
-    </main>:<main className="coleccion">
-      <div className="titulo"><div className="titulo-app"><h1>Biblioteca<span>.</span></h1><Instalar compacto/></div>
-        <input type="search" value={busca} onChange={e=>buscar(e.target.value)} placeholder="Buscar por título o tema" aria-label="Buscar en la biblioteca"/></div>
       <div className="herramientas">
-      <nav aria-label="Colección">{["Todo","Libros","Aplicaciones"].map(f=><button key={f} onClick={()=>{filtrar(f);if(tema!=="*")elegirTema("")}} aria-pressed={filtro===f}>{f}</button>)}</nav>
-      <div className="ordenar"><span role="status">{total} {total===1?"resultado":"resultados"}</span>
+      <nav className="segmentos" aria-label="Colección">{["Todo","Libros","Aplicaciones"].map(f=><button key={f} onClick={()=>{filtrar(f);if(tema!=="*")elegirTema("")}} aria-pressed={filtro===f}>{f}</button>)}</nav>
+      <label className="buscador">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        <input type="search" value={busca} onChange={e=>buscar(e.target.value)} placeholder="Título o tema" aria-label="Buscar en la biblioteca"/>
+      </label>
+      <div className="ordenar">
         <Temas temas={temas} valor={valor} cambiar={elegirTema}/>
         <Orden orden={orden} cambiar={cambiar} todo={filtro==="Todo"}/>
       </div></div>
-      {aviso&&<p role="alert">{aviso}</p>}
-      {!total&&<p className="vacio">{busca?"No hay resultados para esa búsqueda.":filtro==="Libros"?"Los libros aparecerán aquí en cuanto se publiquen.":"Todavía no hay publicaciones en esta sección."}</p>}
-      <div className="obras">{secciones.map(g=><React.Fragment key={g.nombre}>
+      <div className="cuenta"><span role="status">{total} {total===1?"resultado":"resultados"}</span>
+        {fondo.bizum&&<BotonBizum abrir={()=>verApoyo(true)}/>}</div>
+      {aviso&&<p className="aviso" role="alert">{aviso}</p>}
+      {!total&&<p className="vacio">{busca||valor&&valor!=="*"?"No hay resultados para esa búsqueda.":filtro==="Libros"?"Los libros aparecerán aquí en cuanto se publiquen.":"Todavía no hay publicaciones en esta sección."}
+        {(busca||valor)&&<button type="button" onClick={()=>{buscar("");elegirTema("")}}>Quitar filtros</button>}</p>}
+      <div className="obras paso" key={filtro}>{secciones.map(g=><React.Fragment key={g.nombre}>
         {g.nombre&&<h2 className="grupo-tema">{g.nombre}<b>{g.obras.length}</b></h2>}
         {g.obras.map(o=><article key={o.id} className={o.tipo}>
           <Cubierta o={o} album={album} ciclo={ciclo.current} obtener={obtener} abrir={()=>leer(o.id)}/>
@@ -293,6 +304,7 @@ function Biblioteca(){
         </article>)}
       </React.Fragment>)}</div>
       {hayApps&&<GuiaInstalacion/>}
+      <div className="pie-sala"><Instalar/></div>
     </main>}
     {seleccionado&&<Visor key={seleccionado.id} titulo={seleccionado.titulo}
       obtener={signal=>obtener(seleccionado,seleccionado.formatos?"pdf":"libro",signal)} cerrar={()=>leer("")}/>}

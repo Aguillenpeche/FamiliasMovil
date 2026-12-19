@@ -8,7 +8,7 @@ export function incluirEstilos(archivo,destino=archivo){
   const estilos=[];
   html=html.replace(/<link\b[^>]*>/gi,etiqueta=>{
     if (/\brel="preload"/i.test(etiqueta)&&/\bas="style"/i.test(etiqueta)) return "";
-    if (!/\brel="stylesheet"/i.test(etiqueta)) return etiqueta;
+    if (etiqueta.includes("sala-v1.css") || !/\brel="stylesheet"/i.test(etiqueta)) return etiqueta;
     const ruta=etiqueta.match(/\bhref="\.\/assets\/([\w-]+\.css)"/i)?.[1];
     if (!ruta) throw Error("No se reconoce la hoja de estilos de "+archivo);
     const css=readFileSync(resolve(dirname(archivo),"assets",ruta),"utf8")

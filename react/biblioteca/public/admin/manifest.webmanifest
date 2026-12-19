@@ -1,0 +1,30 @@
+{
+  "id": "./",
+  "name": "Administración de Biblioteca",
+  "short_name": "Biblioteca Admin",
+  "description": "Gestiona los libros y aplicaciones de la biblioteca de las familias.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "categories": [
+    "books",
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "./estante-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./estante-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

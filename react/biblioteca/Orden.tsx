@@ -5,6 +5,7 @@ const opciones=[
   ["az","Título de A a Z"],["za","Título de Z a A"],
   ["libro","Libros primero"],["app","Aplicaciones primero"]
 ];
+const etiquetas:Record<string,string>={ultimos:"Recientes",primeros:"Antiguos",az:"A a Z",za:"Z a A",libro:"Libros antes",app:"Apps antes"};
 const alfabeto=new Intl.Collator("es",{numeric:true,sensitivity:"base"});
 type Ficha={titulo:string;tipo:string};
 
@@ -29,7 +30,7 @@ export function Orden({orden,cambiar,todo}:{orden:string;cambiar:(o:string)=>voi
     <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.85">
       <path d="M7 20V4m-4 4 4-4 4 4M17 4v16m-4-4 4 4 4-4"/>
     </svg>
-    <span aria-hidden="true">{texto}</span>
+    <span aria-hidden="true">{etiquetas[valor]??texto}</span>
     <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m3 6 5 5 5-5"/></svg>
     <select value={valor} aria-label="Ordenar la colección" onChange={e=>cambiar(e.target.value)}>
       {lista.map(([v,t])=><option key={v} value={v}>{t}</option>)}
