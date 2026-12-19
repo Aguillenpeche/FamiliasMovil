@@ -1,6 +1,7 @@
 # Familias para el móvil
 
 - [Familias](https://aguillenpeche.github.io/FamiliasMovil/react/) abre el tablón, el calendario, la oración, las charlas, los planes y la ficha familiar.
+- 
 - [Administración](https://aguillenpeche.github.io/FamiliasMovil/react/admin.html) gestiona el grupo, los avisos, las familias y los ajustes.
 
 Ambas entradas se sirven desde GitHub Pages. Los enlaces anteriores siguen disponibles. En el teléfono se puede instalar cada entrada desde su propio enlace. Pulsa **Instalar en el móvil** para ver los pasos.
