@@ -18,7 +18,7 @@
   let letra = guardado('letra', letras);
   const barra = document.getElementById('barra-bib');
   barra.innerHTML = `<div class="barra-interior">
-    <img width="38" height="38" src="./estante-180.png" alt="">
+    <img width="38" height="38" src="./morado-180.png" alt="">
     <div class="nombre-sala">Biblioteca${panel ? '<small>Administración</small>' : ''}</div>
     <div id="acciones-barra"></div>
     <button class="aa" type="button" aria-label="Aspecto y tamaño de letra" aria-haspopup="dialog">Aa</button>

@@ -24,8 +24,8 @@ const carpeta=resolve("../biblioteca");
 const html=readFileSync(resolve(carpeta,"index.html"),"utf8");
 const js=html.match(/<script[^>]+src="(\.\/assets\/index-[\w-]+\.js)"/)?.[1];
 if(!js||!html.includes('rel="manifest"'))throw Error("Falta el inicio de la Biblioteca");
-const publicos=["./",js,"./manifest.webmanifest","./sala-v1.js","./sala-v1.css","./lectura-v1.webp","./bizum.svg",
-  "./estante-180.png","./estante-192.png","./estante-512.png",
+const publicos=["./",js,"./manifest.webmanifest","./sala-v1.js","./sala-v1.css","./lectura-v2.webp","./bizum.svg",
+  "./morado-180.png","./morado-192.png","./morado-512.png","./morado-adaptable-512.png",
   "../pueblo.svg","../manrope.woff2"];
 const plantilla=readFileSync("scripts/servicio-biblioteca.js","utf8");
 const resumen=createHash("sha256").update(plantilla);
