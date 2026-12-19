@@ -21,6 +21,12 @@ function expirar() {
   limpiar();
   invalidar();
 }
+function programarFin() {
+  const pendiente = fin * 1000 - Date.now();
+  if (pendiente <= 0) return expirar();
+  // El navegador admite un máximo de 2^31 - 1 ms por temporizador.
+  temporizador = setTimeout(programarFin, Math.min(pendiente, 2147483647));
+}
 export async function pedir(accion, datos = {}, token = permiso, signal) {
   const alta = !ADMIN && !token && !!datos.invitacion &&
     ['ver-invitacion', 'disponible', 'aceptar'].includes(accion);
@@ -98,13 +104,34 @@ export function recordar(token, hasta) {
   limpiar();
   permiso = token;
   fin = hasta;
-  temporizador = setTimeout(expirar, fin * 1000 - Date.now());
+  programarFin();
   return true;
 }
 export async function autenticar(codigo) {
-  const r = await pedir('entrar', { codigo }, null);
-  if (!recordar(r.sesion, r.fin) || (!ADMIN && !r.familia)) throw Error();
-  return r;
+  const control = new AbortController();
+  const limite = setTimeout(() => control.abort(), 18000);
+  try {
+    const r = await pedir('entrar', { codigo }, null, control.signal);
+    if (control.signal.aborted) throw control.signal.reason;
+    if ((!ADMIN && !r?.familia) || !recordar(r?.sesion, r?.fin))
+      throw new SyntaxError('Sesión incompleta');
+    return r;
+  } catch (e) {
+    if (control.signal.aborted)
+      throw Object.assign(Error(), { aviso: 'El servidor tarda en responder. Vuelve a pulsar Entrar.' });
+    throw e;
+  } finally {
+    clearTimeout(limite);
+  }
+}
+export function mensajeAcceso(e) {
+  if (e?.status === 429) return 'Se han hecho varios intentos. Espera unos minutos antes de volver a entrar.';
+  if (e?.status === 401) return 'Revisa la contraseña de ' + (ADMIN ? 'Administración.' : 'tu familia.');
+  if (e?.status >= 500) return 'El servicio de Familias no está disponible en este momento. Inténtalo en unos minutos.';
+  if (e?.aviso) return e.aviso;
+  if (e?.name === 'SyntaxError') return 'La sesión ha llegado incompleta o caducada. Vuelve a pulsar Entrar.';
+  if (navigator.onLine === false) return 'Sin conexión. Vuelve a pulsar Entrar cuando tengas internet.';
+  return 'No se ha podido conectar. Comprueba tu conexión e inténtalo otra vez.';
 }
 export const resumenSesion = () => ({ version: 2, fin });
 export async function cerrarAcceso() {

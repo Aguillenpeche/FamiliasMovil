@@ -6,6 +6,7 @@ import { IC } from '../../iconos.js';
 import { copiasGrupo } from './copiasGrupo.js';
 import {
   autenticar,
+  mensajeAcceso,
   abrirGrupo,
   servidor,
   recordar,
@@ -62,16 +63,31 @@ import { crearDirectorio } from '../../directorio.js';
 
 var DEV = get('dev') || nid();
 set('dev', DEV);
+const avisoCaducidad = 'La sesión ha caducado. Vuelve a entrar con tu contraseña.';
+let recuperandoSesion = false;
 if (INDIVIDUAL) {
   Object.assign(ST, servidor);
   prepararAcceso(DEV, () => {
+    const alAbrir = !S.data;
     revision++;
     S.data = null;
     S.fam = null;
     S.token = null;
-    document.getElementById('root')?.replaceChildren();
     ['fam', 'cache', 'borr', 'vista', 'visto', 'push'].forEach(del);
-    borrarSesion().finally(() => location.replace(location.pathname));
+    if (alAbrir) {
+      // Al fallar la primera lectura aún no hay fichas en pantalla. Volver al
+      // formulario sin recargar la misma sesión ni perder el motivo del rechazo.
+      posicionInicial = null;
+      S.cargando = false;
+      S.error = recuperandoSesion ? avisoCaducidad : 'El servidor no ha aceptado la nueva sesión. Vuelve a pulsar Entrar.';
+      void borrarSesion().catch(() => {});
+      pinta();
+      return;
+    }
+    // Si ya se había mostrado el grupo, descargar toda la aplicación privada.
+    document.getElementById('root')?.replaceChildren();
+    try { sessionStorage.setItem(P + 'caducada', '1'); } catch {}
+    borrarSesion().catch(() => {}).finally(() => location.replace(location.pathname));
   });
 }
 
@@ -219,11 +235,21 @@ async function cargar(forzar = false) {
       S.det = null;
       del('fam');
     }
-    guardarDatos();
     pinta();
+    guardarDatos();
+    recuperandoSesion = false;
     estado('');
   } catch (e) {
     if (inicio !== revision) return;
+    if (inicial && S.data) {
+      // Un fallo al preparar la primera pantalla tampoco debe dejar «Conectando…».
+      S.data = S.sha = S.etag = null;
+      S.det = S.form = posicionInicial = null;
+      S.vista = 'tablon';
+      S.error = 'incompleto';
+      pinta();
+      return;
+    }
     S.error = e.permiso ? 'permiso' : 'red';
     if (inicial && !e.permiso) {
       if (navigator.onLine === false) S.error = 'sinconexion';
@@ -2843,6 +2869,7 @@ export async function entrar(code) {
   try {
     if (INDIVIDUAL) {
       const r = await autenticar(code);
+      recuperandoSesion = false;
       S.fam = r.familia;
       S.token = r.sesion;
       S.error = '';
@@ -2872,8 +2899,7 @@ export async function entrar(code) {
     await cargar(true);
     return '';
   } catch (e) {
-    if (e?.aviso) return e.aviso;
-    return 'No se ha podido conectar. Comprueba tu conexión e inténtalo otra vez.';
+    return mensajeAcceso(e);
   }
 }
 function cambiarClaves(cf, ca, token) {
@@ -3134,8 +3160,17 @@ export async function iniciar(render) {
     const sesion = await leerSesion();
     if (INDIVIDUAL) {
       const tok = sesion?.token?.startsWith('individual:') ? sesion.token.slice(11) : '';
-      if (sesion?.data?.version === 2 && recordar(tok, sesion.data.fin)) S.token = tok;
+      let caducada = false;
+      try {
+        caducada = sessionStorage.getItem(P + 'caducada') === '1';
+        sessionStorage.removeItem(P + 'caducada');
+      } catch {}
+      if (!caducada && sesion?.data?.version === 2 && recordar(tok, sesion.data.fin)) {
+        recuperandoSesion = true;
+        S.token = tok;
+      }
       else {
+        if (caducada || sesion) S.error = avisoCaducidad;
         if (sesion) await borrarSesion().catch(() => {});
         ['fam', 'cache', 'borr', 'vista', 'visto', 'push'].forEach(del);
       }

@@ -1,6 +1,6 @@
 import { AbrirTienda, esBiblioteca, accesoTienda } from './Tienda';
 import { normalizar } from './opciones.js';
-import { useState, useRef, type FormEvent, type ReactNode } from 'react';
+import { useState, useRef, type SyntheticEvent, type ReactNode } from 'react';
 import { Claves, MiContrasena } from './Claves';
 import { ADMIN, DEMO, INDIVIDUAL } from '../../almacen.js';
 import { IC } from '../../iconos.js';
@@ -125,22 +125,36 @@ function BarraInferior({ m }: { m: Pantalla }) {
     </nav>
   );
 }
-function Acceso({ instalar }: { instalar: ReactNode }) {
+function Acceso({ instalar, avisoInicial }: { instalar: ReactNode; avisoInicial: string }) {
   const [visible, mostrar] = useState(false);
   const [ocupado, esperar] = useState(false);
-  const [error, avisar] = useState('');
+  const [error, avisar] = useState(avisoInicial);
+  const enviando = useRef(false);
   const input = useRef<HTMLInputElement>(null);
-  async function enviar(e: FormEvent<HTMLFormElement>) {
+  async function enviar(e: SyntheticEvent) {
     e.preventDefault();
     e.stopPropagation();
-    if (ocupado || !input.current) return;
+    // El toque y el envío desde el teclado pueden preceder al siguiente render.
+    const campo = input.current;
+    if (enviando.current || !campo) return;
+    const clave = campo.value;
+    if (!clave.trim()) {
+      avisar('Introduce tu contraseña.');
+      campo.focus();
+      return;
+    }
+    enviando.current = true;
     esperar(true);
     avisar('');
-    const aviso = await entrar(input.current.value);
-    if (aviso) {
-      avisar(aviso);
-      esperar(false);
-      input.current?.focus();
+    campo.blur();
+    try {
+      const aviso = await entrar(clave);
+      if (aviso) avisar(aviso);
+    } catch {
+      avisar('No se ha podido abrir el grupo. Vuelve a intentarlo.');
+    } finally {
+      enviando.current = false;
+      if (input.current) esperar(false);
     }
   }
   return (
@@ -150,7 +164,7 @@ function Acceso({ instalar }: { instalar: ReactNode }) {
         <div className="interior">
           <p className="rotulo">{ADMIN ? 'Administración' : esBiblioteca ? 'Biblioteca de Familias' : accesoTienda ? 'Tienda de Familias' : 'Acceso al grupo'}</p>
           <h1 id="saludo">{ADMIN ? 'Panel del grupo' : accesoTienda && !esBiblioteca ? 'El Berrueco' : 'Bienvenidos'}</h1>
-          <form data-f="entrar" autoComplete="off" onSubmit={enviar} aria-busy={ocupado}>
+          <form data-f="entrar" noValidate onSubmit={enviar} aria-busy={ocupado}>
             <label htmlFor="clave">{ADMIN ? 'Contraseña de Administración' : INDIVIDUAL ? 'Contraseña de tu familia' : 'Clave del grupo'}</label>
             <div className="campo-clave">
               <svg viewBox="0 0 24 24" aria-hidden="true" className="trazo">
@@ -172,10 +186,11 @@ function Acceso({ instalar }: { instalar: ReactNode }) {
                 enterKeyHint="go"
                 aria-describedby="ayuda error-clave"
                 aria-invalid={!!error}
-                onInput={() => avisar('')}
+                onInput={(e) => { if (e.currentTarget.value && !enviando.current) avisar(''); }}
               />
               <button
                 type="button"
+                disabled={ocupado}
                 aria-label={visible ? 'Ocultar clave' : 'Mostrar clave'}
                 aria-pressed={visible}
                 onClick={() => mostrar(!visible)}
@@ -190,8 +205,8 @@ function Acceso({ instalar }: { instalar: ReactNode }) {
             <p role="alert" id="error-clave">
               {error}
             </p>
-            <button type="submit" className="btn entrar" disabled={ocupado}>
-              <span>{ocupado ? 'Entrando…' : 'Entrar'}</span>
+            <button type="submit" className="btn entrar" onClick={enviar} disabled={ocupado}>
+              <span aria-live="polite">{ocupado ? 'Entrando…' : 'Entrar'}</span>
               <svg className="trazo" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 12h16m-6-6 6 6-6 6" />
               </svg>
@@ -412,7 +427,7 @@ export function Aplicacion({
             )}
           </div>
         )}
-        {m.view === 'acceso' && <Acceso instalar={boton} />}
+        {m.view === 'acceso' && <Acceso instalar={boton} avisoInicial={m.error} />}
         {m.view === 'cargando' && <Cargando error={m.error} />}
         {m.view === 'elegir' && <Elegir m={m} />}
         {m.view === 'tablon' && !formulario && <Portada m={m} />}
