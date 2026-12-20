@@ -25,7 +25,7 @@ const html=readFileSync(resolve(carpeta,"index.html"),"utf8");
 const js=html.match(/<script[^>]+src="(\.\/assets\/index-[\w-]+\.js)"/)?.[1];
 if(!js||!html.includes('rel="manifest"'))throw Error("Falta el inicio de la Biblioteca");
 const publicos=["./",js,"./manifest.webmanifest","./sala-v1.js","./sala-v1.css","./lectura-v3.webp","./bizum.svg",
-  "./cuero-180.png","./cuero-192.png","./cuero-512.png","./cuero-adaptable-512.png",
+  "./libro-180.png","./libro-192.png","./libro-512.png","./libro-adaptable-512.png",
   "../pueblo.svg","../manrope.woff2"];
 const plantilla=readFileSync("scripts/servicio-biblioteca.js","utf8");
 const resumen=createHash("sha256").update(plantilla);
