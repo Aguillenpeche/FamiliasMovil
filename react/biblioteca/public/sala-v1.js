@@ -107,7 +107,6 @@ document.body.insertAdjacentHTML('afterbegin', `<div id="apertura" hidden role="
   }
   pintar();
   sistema.addEventListener('change', pintar);
-  html.dataset.abriendo = '';
   inicio.hidden = false;
   let reloj, comienzo, preparada = false;
   const reintento = inicio.querySelector('a');
@@ -122,9 +121,6 @@ document.body.insertAdjacentHTML('afterbegin', `<div id="apertura" hidden role="
     document.removeEventListener('visibilitychange', terminar);
     window.removeEventListener('keydown', terminar, true);
     inicio.remove();
-    html.dataset.mostrando = '';
-    delete html.dataset.abriendo;
-    setTimeout(() => { delete html.dataset.mostrando; }, 250);
   }
   function revelar() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) return terminar();

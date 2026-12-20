@@ -139,7 +139,7 @@ dialog::backdrop{background:#07172caa;top:env(safe-area-inset-top)}
  .arco::before{max-width:400px}
 }
 
-/* Apertura común. El símbolo se desvanece en su sitio antes de aparecer en la cabecera. */
+/* Primero desaparece el símbolo central. Después se revela toda la interfaz a la vez. */
 #apertura[hidden], #apertura [hidden] { display:none !important }
 #apertura {
   --sello-color:#7a4e32; --sello-oro:#c99a3e;
@@ -169,10 +169,8 @@ dialog::backdrop{background:#07172caa;top:env(safe-area-inset-top)}
 html:not([data-sala=panel]) #apertura small { display:none }
 html[data-sala=panel] #apertura { --sello-color:var(--tinta) }
 #apertura a { color:inherit; font:650 16px/1.3 system-ui,sans-serif; padding:12px; touch-action:manipulation }
-html[data-abriendo] :is(#barra-bib .logo-sala, #barra-bib .nombre-sala) { opacity:0 !important; pointer-events:none; animation:none !important }
 @media (prefers-reduced-motion:no-preference) {
   @keyframes apagar-identidad { to { opacity:0 } }
   #apertura.salida .identidad-inicial { animation:apagar-identidad 150ms ease-out both }
-  #apertura.salida { opacity:0; transition:opacity 235ms ease-in-out 50ms; pointer-events:none }
-  html[data-mostrando] :is(#barra-bib .logo-sala, #barra-bib .nombre-sala) { transition:opacity 190ms ease-out }
+  #apertura.salida { opacity:0; transition:opacity 135ms ease-in-out 150ms; pointer-events:none }
 }

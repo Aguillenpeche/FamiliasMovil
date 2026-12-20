@@ -81,6 +81,8 @@ test('Tras el arranque se abre la app directamente, sin otra pantalla con el log
     assert.match(html, /rel="stylesheet"/);
     // Después de la pantalla de arranque no hay una segunda pantalla con el logotipo.
     assert.doesNotMatch(html, /id="marca-inicial"/);
+    assert.match(html, /opacity 135ms ease-in-out 150ms/);
+    assert.doesNotMatch(html, /html\[data-(?:abriendo|mostrando)\]/);
     assert.doesNotMatch(html, /background-image:|id="inicio"|<script>/);
     const reintento = '<div id="root"><a id="reintentar" href="">Reintentar</a></div>';
     assert.ok(html.includes(reintento));

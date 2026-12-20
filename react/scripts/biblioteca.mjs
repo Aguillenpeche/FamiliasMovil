@@ -27,11 +27,11 @@ const carpeta=resolve("../biblioteca");
 const html=readFileSync(resolve(carpeta,"index.html"),"utf8");
 const js=html.match(/<script[^>]+src="(\.\/assets\/index-[\w-]+\.js)"/)?.[1];
 if(!js||!html.includes('rel="manifest"'))throw Error("Falta el inicio de la Biblioteca");
-const publicos=["./",js,"./manifest.webmanifest","./sala-v1.js","./sala-v1.css","./lectura-v3.webp","./bizum.svg",
+const publicos=["./",js,"./manifest.webmanifest","./sala-v1.js?inicio=2","./sala-v1.css?inicio=2","./lectura-v3.webp","./bizum.svg",
   "./libro-180.png","./libro-192.png","./libro-512.png","./libro-adaptable-512.png",
   "../pueblo.svg","../manrope.woff2"];
 const plantilla=readFileSync("scripts/servicio-biblioteca.js","utf8");
 const resumen=createHash("sha256").update(plantilla);
-for(const ruta of publicos)resumen.update(ruta).update(readFileSync(resolve(carpeta,ruta==="./"?"index.html":ruta)));
+for(const ruta of publicos)resumen.update(ruta).update(readFileSync(resolve(carpeta,ruta==="./"?"index.html":ruta.split("?")[0])));
 const worker=plantilla.replace("__PUBLICOS__",JSON.stringify(publicos)).replace("__VERSION__",resumen.digest("hex").slice(0,16));
 writeFileSync(resolve(carpeta,"sw.js"),worker);
