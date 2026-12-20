@@ -18,6 +18,7 @@
   let letra = guardado('letra', letras);
   const barra = document.getElementById('barra-bib');
   barra.innerHTML = `<div class="barra-interior">
+    <svg class="logo-sala" width="34" height="34" viewBox="50 42 76 94" aria-hidden="true"><g fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M58 50h50a8 8 0 0 1 8 8v70H66a8 8 0 0 1-8-8z" stroke="var(--tinta)"/><path d="M58 120a8 8 0 0 0 8 8h50" stroke="var(--tinta)"/><path d="M96 50v34l8-7 8 7V50" fill="#e0ad55" stroke="#e0ad55" stroke-width="4"/></g></svg>
     <div class="nombre-sala">Biblioteca${panel ? '<small>Administración</small>' : ''}</div>
     <div id="acciones-barra"></div>
     <button class="aa" type="button" aria-label="Aspecto y tamaño de letra" aria-haspopup="dialog">Aa</button>

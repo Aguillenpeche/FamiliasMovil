@@ -54,6 +54,7 @@ p{color:var(--sub);overflow-wrap:anywhere}
 #barra-bib{position:fixed;inset:0 0 auto;z-index:20;padding:env(safe-area-inset-top) var(--g) 0;background:var(--papel);border-bottom:1px solid var(--linea);height:var(--h)}
 .barra-interior{height:61px;max-width:var(--ancho);margin:auto;display:flex;align-items:center;gap:10px}
 .barra-interior img{border-radius:23%}
+.logo-sala{flex:none;display:block}
 .nombre-sala{font:800 clamp(18px,5vw,21px)/1.16 var(--fu);letter-spacing:-.036em;flex:1;min-width:0}
 .nombre-sala small{display:block;font:650 12px/1.2 var(--fu);letter-spacing:0;color:var(--gris);margin-top:2px}
 .aa,.cerrar-aa{display:grid;place-items:center;min-width:42px;width:42px;min-height:42px;border-radius:50%;border:1px solid var(--linea);font:800 16px/1 var(--fu);letter-spacing:-.03em}
