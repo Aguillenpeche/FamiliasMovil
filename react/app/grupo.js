@@ -184,6 +184,8 @@ function registrarCambio(e) {
 document.addEventListener('input', registrarCambio);
 document.addEventListener('change', registrarCambio);
 async function cargar(forzar = false) {
+  // El servidor valida la sesión al expedir el pase. Biblioteca no necesita fichas.
+  if (soloBiblioteca) return;
   // Al abrir no hay formularios del grupo que proteger. El aviso de actualización
   // o el panel Aa pueden estar abiertos al empezar o al terminar la petición.
   const inicial = INDIVIDUAL && !S.data;
@@ -466,6 +468,7 @@ var TIT = {
 /* ---------- pintar ---------- */
 const desdeTienda = INDIVIDUAL && !ADMIN && (location.pathname.endsWith('/tienda.html') || location.pathname.endsWith('/biblioteca.html'));
 let retomada = false, posicionInicial;
+const soloBiblioteca = desdeTienda && !DEMO && location.pathname.endsWith('/biblioteca.html');
 const navegacion = desdeTienda ? null : crearNavegacion(S, {
   secciones: TABS.map(([id]) => id),
   mostrar: pinta,
@@ -2876,6 +2879,7 @@ export async function entrar(code) {
       S.etag = null;
       S.sha = null;
       S.aviso = '';
+      if (soloBiblioteca) guardarDatos();
       pinta();
       await cargar(true);
       return '';
@@ -3157,7 +3161,9 @@ export async function iniciar(render) {
       : await import(/* @vite-ignore */ rutaDemo);
     await semillaDemo(cifraFicha, ymd, parseLocal);
   } else {
-    const sesion = await leerSesion();
+    const sesion = soloBiblioteca
+      ? await Promise.race([leerSesion(), new Promise(resolve => setTimeout(() => resolve(undefined), 1800))])
+      : await leerSesion();
     if (INDIVIDUAL) {
       const tok = sesion?.token?.startsWith('individual:') ? sesion.token.slice(11) : '';
       let caducada = false;
@@ -3171,8 +3177,11 @@ export async function iniciar(render) {
       }
       else {
         if (caducada || sesion) S.error = avisoCaducidad;
-        if (sesion) await borrarSesion().catch(() => {});
-        ['fam', 'cache', 'borr', 'vista', 'visto', 'push'].forEach(del);
+        if (sesion) {
+          const borrado = borrarSesion().catch(() => {});
+          if (!soloBiblioteca) await borrado;
+        }
+        if (!soloBiblioteca) ['fam', 'cache', 'borr', 'vista', 'visto', 'push'].forEach(del);
       }
     } else if (sesion?.token) {
       S.token = sesion.token;

@@ -1,9 +1,14 @@
-import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
+import {readFileSync,writeFileSync,mkdirSync,copyFileSync,readdirSync} from "node:fs";
 import {incluirEstilos} from "./estilos-biblioteca.mjs";
-// Usar siempre el acceso publicado de Familias. Se conserva la ventana del pase.
-export function accesoBiblioteca(){
-  incluirEstilos("index.html","biblioteca.html");
+// El acceso comparte el código de Familias, sin repetir su pantalla de arranque.
+export function accesoBiblioteca(carpeta="dist"){
+  incluirEstilos(carpeta+"/index.html","biblioteca.html");
+  mkdirSync("assets",{recursive:true});
+  for (const f of readdirSync(carpeta+"/assets")) {
+    if (!f.endsWith(".css")) copyFileSync(carpeta+"/assets/"+f, "assets/"+f);
+  }
   const entrada=readFileSync("biblioteca.html","utf8")
+    .replace(readFileSync("scripts/inicio.html","utf8").trim(),"")
     .replace(/^[ \t]*<link rel="apple-touch-startup-image"[^>]+>\n?/gm,"")
     .replace(/(name="apple-mobile-web-app-title" content=")[^"]+/, "$1Biblioteca")
     .replace("<title>Familias del grupo</title>","<title>Entrar en la Biblioteca</title>")
@@ -20,6 +25,7 @@ export function accesoBiblioteca(){
       .entrada .interior::before{content:"";display:block;width:60px;height:60px;margin:0 auto 1rem;border-radius:22%;background:center/cover url(../biblioteca/libro-180.png)}
       .entrada .btn.entrar{background:var(--dorado);color:var(--frente)}
     </style></head>`);
+  if(entrada.includes("apertura.js"))throw Error("El acceso no debe volver a mostrar el arranque de Familias");
   if(!entrada.includes('data-individual="1"')||!entrada.includes('src="./assets/main-')||!entrada.includes('data-mode="familias"'))
     throw Error("Revisa la página de acceso de Familias");
   mkdirSync("../biblioteca",{recursive:true});

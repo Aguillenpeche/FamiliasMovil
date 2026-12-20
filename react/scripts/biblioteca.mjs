@@ -10,6 +10,9 @@ const rutasIconos=Object.fromEntries(readdirSync(iconos).filter(f=>f.endsWith(".
   const version=createHash("sha256").update(readFileSync(resolve(iconos,f))).digest("hex").slice(0,12);
   return [f.slice(0,-4),"./iconos/"+f+"?v="+version];
 }));
+// Generar el acceso de esta versión sin cambiar las páginas publicadas de Familias.
+const acceso=resolve("dist/biblioteca-acceso");
+await build({configFile:resolve("vite.config.ts"),build:{outDir:acceso}});
 // La biblioteca no comparte el arranque ni el servicio sin conexión de la aplicación.
 // Conserva el panel y los recursos de páginas que el navegador aún puede tener en caché.
 await build({
@@ -19,7 +22,7 @@ await build({
 });
 incluirEstilos(resolve("../biblioteca/index.html"));
 
-accesoBiblioteca();
+accesoBiblioteca(acceso);
 const carpeta=resolve("../biblioteca");
 const html=readFileSync(resolve(carpeta,"index.html"),"utf8");
 const js=html.match(/<script[^>]+src="(\.\/assets\/index-[\w-]+\.js)"/)?.[1];

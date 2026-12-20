@@ -12,15 +12,10 @@ import {GuiaInstalacion,iconoApp} from "./GuiaInstalacion";
 type Edicion={formato:string;bytes:number};
 type Recurso={formatos?:Edicion[];id:string;titulo:string;descripcion:string;tipo:"app"|"libro";icono:string;enlace:string;formato:string;bytes:number;portada:boolean;tema?:string;revision?:number};
 type Fondo={obras:Recurso[];bizum:string;fin:number};
-const url="https://familias-el-berrueco.pages.dev/api/biblioteca";
+import {aplicarVia,solicitud} from "./red.js";
+aplicarVia();
 const llave="biblioteca.eb.1", temporal=llave+".inicio";
 const hex=(bytes:Uint8Array)=>Array.from(bytes,n=>n.toString(16).padStart(2,"0")).join("");
-function solicitud(token:string,sufijo="",accion?:unknown,signal?:AbortSignal){
-  return fetch(url+sufijo,{signal,method:accion?"POST":"GET",mode:"cors",cache:"no-store",credentials:"omit",
-    redirect:"error",referrerPolicy:"no-referrer",keepalive:!!accion,
-    headers:{"X-Biblioteca":"1",...(token?{"X-EB-Sesion":token}:{}),...(accion?{"Content-Type":"application/json"}:{})},
-    body:accion?JSON.stringify(accion):undefined});
-}
 async function entrar(){
   const prueba=hex(crypto.getRandomValues(new Uint8Array(32)));
   const reto=hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(prueba))));
@@ -197,7 +192,11 @@ function Biblioteca(){
       }
     }catch{
       if(!navigator.onLine){esperar(false);return}
-      if(turno===secuencia.current)cerrar("No se pudo consultar la biblioteca. Comprueba tu conexión y vuelve a entrar.")}
+      if(turno===secuencia.current){
+        esperar(false);
+        avisar("No se ha podido actualizar la colección. Comprueba tu conexión.");
+      }
+    }
   }
   useEffect(()=>{
     async function iniciar(){
@@ -208,7 +207,7 @@ function Biblioteca(){
           const pase=hash.slice(6),prueba=sessionStorage.getItem(temporal);
           sessionStorage.removeItem(temporal);
           if(!prueba||!/^[a-f0-9]{64}$/.test(pase))throw Error();
-          const r=await solicitud("","",{accion:"canjear",pase,prueba});
+          const r=await solicitud("",{accion:"canjear",pase,prueba});
           if(!r.ok)throw Error();
           const datos=await r.json();
           if(!/^[a-f0-9]{64}$/.test(datos.token))throw Error();
@@ -230,7 +229,7 @@ function Biblioteca(){
   },[]);
   async function obtener(o:Recurso,parte:string,signal?:AbortSignal){
     const t=token.current;
-    const r=await solicitud(t,"?id="+encodeURIComponent(o.id)+"&parte="+parte,undefined,signal);
+    const r=await solicitud(t,{accion:"archivo",id:o.id,parte},signal);
     if(r.status===401 && t===token.current)cerrar("Vuelve a entrar con tu cuenta de Familias.");
     if(!r.ok)throw Error();
     const blob=await r.blob();
@@ -246,15 +245,16 @@ function Biblioteca(){
     }catch{if(token.current)avisar("No se ha podido descargar el libro. Actualiza la página para comprobar si sigue disponible.")}
     finally{descargar("")}
   }
+  const reintentar=()=>{esperar(true);avisar("");void actualizar()};
   const seleccionado=fondo?.obras.find(o=>o.id===libro&&tienePDF(o));
   const filtradas=fondo?.obras.filter(o=>filtro==="Todo"||filtro===(o.tipo==="app"?"Aplicaciones":"Libros"))||[];
   const {secciones,temas,valor,total}=porTemas(ordenar(filtradas,filtro==="Todo"),tema,normalizar(busca));
   const hayApps=secciones.some(g=>g.obras.some(o=>o.tipo==="app"));
-  const salir=()=>{const t=token.current;cerrar("Has salido de la biblioteca.");void solicitud(t,"",{accion:"salir"}).catch(()=>avisar("Se ha cerrado esta pestaña. Si compartes el dispositivo, sal también de Familias."))};
+  const salir=()=>{const t=token.current;cerrar("Has salido de la biblioteca.");void solicitud(t,{accion:"salir"}).catch(()=>avisar("Se ha cerrado esta pestaña. Si compartes el dispositivo, sal también de Familias."))};
   const libros=fondo?.obras.filter(o=>o.tipo==="libro").length||0;
   const apps=(fondo?.obras.length||0)-libros;
   return <div className={"web "+(fondo?"dentro":"fuera")}>
-    {fondo&&createPortal(<button type="button" className="salir" onClick={salir}>Salir</button>,document.getElementById("acciones-barra")!)}
+    {token.current&&createPortal(<button type="button" className="salir" onClick={salir}>Salir</button>,document.getElementById("acciones-barra")!)}
     {!conectada&&<p role="status" className="sin-red">Sin conexión. Para acceder a la colección necesitas internet.</p>}
     {!fondo?<main className="inicio-sala">
       <section className="ficha-inicio" aria-labelledby="saludo">
@@ -264,7 +264,9 @@ function Biblioteca(){
         <div className="contenido-acceso">
           <h2>Biblioteca de las familias</h2>
           <p>Entra con tu cuenta de Familias para leer los libros y acceder a las aplicaciones del grupo.</p>
-          {espera?<p role="status">Comprobando el acceso…</p>:<button className="primario" disabled={!conectada} onClick={()=>abrir()}>Entrar con Familias <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>}
+          {espera?<p role="status">Comprobando el acceso…</p>:token.current?
+            <button type="button" className="primario" disabled={!conectada} onClick={reintentar}>Reintentar</button>
+            :<button className="primario" disabled={!conectada} onClick={()=>abrir()}>Entrar con Familias <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>}
           {aviso&&<p className="aviso" role="status">{aviso}</p>}
           {!espera&&<div className="apoyo"><BotonBizum abrir={()=>verApoyo(true)}/></div>}
         </div>
@@ -287,7 +289,7 @@ function Biblioteca(){
       </div></div>
       <div className="cuenta"><span role="status">{total} {total===1?"resultado":"resultados"}</span>
         {fondo.bizum&&<BotonBizum abrir={()=>verApoyo(true)}/>}</div>
-      {aviso&&<p className="aviso" role="alert">{aviso}</p>}
+      {aviso&&<p className="aviso" role="alert">{aviso} <button type="button" disabled={!conectada||espera} onClick={reintentar}>Actualizar</button></p>}
       {!total&&<p className="vacio">{busca||valor&&valor!=="*"?"No hay resultados para esa búsqueda.":filtro==="Libros"?"Los libros aparecerán aquí en cuanto se publiquen.":"Todavía no hay publicaciones en esta sección."}
         {(busca||valor)&&<button type="button" onClick={()=>{buscar("");elegirTema("")}}>Quitar filtros</button>}</p>}
       <div className="obras paso" key={filtro}>{secciones.map(g=><React.Fragment key={g.nombre}>

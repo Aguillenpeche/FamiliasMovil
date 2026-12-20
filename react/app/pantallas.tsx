@@ -1,5 +1,5 @@
 import { AbrirTienda, esBiblioteca, accesoTienda } from './Tienda';
-import { admiteVia, elegirVia, viaAlternativa, otraVia } from './acceso.js';
+import { admiteVia, elegirVia, viaAlternativa, viaPreparada, otraVia } from './acceso.js';
 import { normalizar } from './opciones.js';
 import { conectarEntrada } from './toque-acceso.js';
 import { flushSync } from 'react-dom';
@@ -137,6 +137,7 @@ function Acceso({ instalar, avisoInicial }: { instalar: ReactNode; avisoInicial:
   const input = useRef<HTMLInputElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
+    if (esBiblioteca) void viaPreparada.then(() => marcarVia(viaAlternativa()));
     if (input.current && boton.current)
       return conectarEntrada(input.current, boton.current, () => void enviar());
   }, []);
@@ -156,6 +157,7 @@ function Acceso({ instalar, avisoInicial }: { instalar: ReactNode; avisoInicial:
       flushSync(() => { esperar(true); avisar(''); });
       campo.blur();
       const aviso = await entrar(clave);
+      if (esBiblioteca) marcarVia(viaAlternativa());
       if (aviso && campo.isConnected) avisar(aviso);
     } catch {
       if (campo.isConnected) avisar('No se ha podido abrir el grupo. Vuelve a intentarlo.');
@@ -428,7 +430,7 @@ export function Aplicacion({
   contenido: ReactNode;
 }) {
   const { mostrar, boton, modal } = usePreferencias();
-  if (accesoTienda && m.inside) return <main id="contenido"><AbrirTienda /></main>;
+  if (accesoTienda && (m.inside || (esBiblioteca && m.view === 'cargando'))) return <main id="contenido"><AbrirTienda /></main>;
   return (
     <>
       <AspectoPagina.Provider value={mostrar}>

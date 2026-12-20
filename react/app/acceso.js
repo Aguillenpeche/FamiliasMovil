@@ -1,20 +1,37 @@
 import { ADMIN, DEMO, descifra, unb64, get, set, del } from '../../almacen.js';
+import { comprobarDirecta, conPlazo, guardarVia, viaGuardada } from '../biblioteca/red.js';
 const directa = 'https://familias-el-berrueco.pages.dev/api/grupo';
 const alternativa = 'https://familias-acceso-agp.netlify.app/api/grupo';
 // La selección solo elige entre dos destinos fijos. No se admiten direcciones externas.
-export const admiteVia = !DEMO && !/\/(?:biblioteca|tienda)\.html$/i.test(location.pathname);
+const biblioteca = !DEMO && !ADMIN && location.pathname.endsWith('/biblioteca.html');
+export const admiteVia = !DEMO && !location.pathname.endsWith('/tienda.html');
 const solicitada = new URLSearchParams(location.search).get('via');
-let usarEnlace = admiteVia && get('via') === 'alternativa';
+let usarEnlace = admiteVia && (biblioteca ? viaGuardada() : get('via') === 'alternativa');
+let elegida = false;
 export function elegirVia(activa) {
   if (!admiteVia) return;
   usarEnlace = activa === true;
-  if (usarEnlace) set('via', 'alternativa');
+  elegida = true;
+  if (biblioteca) guardarVia(usarEnlace);
+  else if (usarEnlace) set('via', 'alternativa');
   else del('via');
 }
 if (solicitada === 'alternativa' || solicitada === 'directa') elegirVia(solicitada === 'alternativa');
 export const viaAlternativa = () => usarEnlace;
-export const otraVia = () => (ADMIN ? './entrar-admin.html' : './entrar.html') +
-  '?via=' + (usarEnlace ? 'directa' : 'alternativa');
+export const otraVia = () => (biblioteca ? './biblioteca.html' : ADMIN ? './entrar-admin.html' : './entrar.html') +
+  '?via=' + (usarEnlace ? 'directa' : 'alternativa') + (biblioteca ? location.hash : '');
+export const viaPreparada = biblioteca && !usarEnlace && !elegida
+  ? comprobarDirecta(directa).then(disponible => { if (!disponible && !elegida) elegirVia(true); })
+  : Promise.resolve();
+async function enviarBiblioteca(enlace, opciones) {
+  try {
+    return await conPlazo(enlace ? alternativa : directa, opciones, 9500);
+  } catch (error) {
+    // Solo se cambia la vía del siguiente intento. No repetir credenciales ni pases.
+    if (!opciones.signal?.aborted && navigator.onLine !== false) elegirVia(!enlace);
+    throw Object.assign(error, {aviso:'No se ha podido conectar. Vuelve a pulsar Entrar.'});
+  }
+}
 let permiso = null;
 let dev = '';
 let fin = 0,
@@ -46,8 +63,9 @@ export async function pedir(accion, datos = {}, token = permiso, signal) {
   const alta = !ADMIN && !token && !!datos.invitacion &&
     ['ver-invitacion', 'disponible', 'aceptar'].includes(accion);
   if (DEMO || (!token && accion !== 'entrar' && !alta)) throw Error();
+  if (biblioteca) await viaPreparada;
   const enlace = usarEnlace;
-  const r = await fetch(enlace ? alternativa : directa, {
+  const opciones = {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -59,8 +77,9 @@ export async function pedir(accion, datos = {}, token = permiso, signal) {
     cache: 'no-store',
     redirect: 'error',
     referrerPolicy: 'no-referrer',
-    signal: signal ?? AbortSignal.timeout?.(35000),
-  });
+    signal: signal ?? (biblioteca ? undefined : AbortSignal.timeout?.(35000)),
+  };
+  const r = biblioteca ? await enviarBiblioteca(enlace, opciones) : await fetch(enlace ? alternativa : directa, opciones);
   // Un portal de red o una página de protección no pueden invalidar la sesión.
   if (enlace && r.status !== 429 && !r.headers.get('content-type')?.includes('application/json'))
     throw Object.assign(Error('Sin respuesta del grupo'), { status: 502 });
