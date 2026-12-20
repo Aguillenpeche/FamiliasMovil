@@ -11,7 +11,6 @@ import { ActivarFamilia } from './Claves';
 import { ADMIN, DEMO, INDIVIDUAL } from '../../almacen.js';
 import { configurarGestos } from '../../gestos.js';
 import { iniciar } from './grupo.js';
-import { apple } from './fechas';
 import { alMostrar } from './transiciones';
 import { prepararContenido } from './plantillas';
 import { Aplicacion, type Pantalla } from './pantallas';
@@ -26,13 +25,6 @@ const root = createRoot(contenedor);
 configurarGestos(document);
 const nombre = ADMIN ? 'Administración de familias' : 'Familias del grupo';
 
-// Tras la pantalla de arranque del iPhone se muestra directamente la aplicación,
-// sin una segunda pantalla con el logotipo.
-function mostrarAplicacion() {
-  document.getElementById('marca-inicial')?.remove();
-  contenedor.inert = false;
-}
-
 function presentar(m: Pantalla) {
   const { titulo, contenido } = prepararContenido(m.html, m.form, m.version);
   const anterior = document.body.dataset.view;
@@ -42,28 +34,11 @@ function presentar(m: Pantalla) {
   document.title = m.inside ? `${titulo || m.title} · ${nombre}` : nombre;
   // El controlador restaura el desplazamiento, los borradores y el foco tras cada cambio.
   flushSync(() => root.render(<Aplicacion m={m} formulario={titulo} contenido={contenido} />));
-  if (anterior === 'carga') mostrarAplicacion();
-  else if (anterior !== 'cargando') {
+  if (anterior !== 'carga' && anterior !== 'cargando') {
     alMostrar(document.body.dataset.view, anterior);
   }
 }
 if (import.meta.env.PROD && !DEMO && !accesoTienda && navigator.serviceWorker && window.isSecureContext) {
-  // Preparar únicamente las dos orientaciones del dispositivo, también al actualizar.
-  if (apple) {
-    const prepararInicio = () => {
-      if (!navigator.serviceWorker.controller) return;
-      const width = screen.width * devicePixelRatio;
-      const height = screen.height * devicePixelRatio;
-      for (const tam of [`${width}x${height}`, `${height}x${width}`]) {
-        const enlace = document.querySelector<HTMLLinkElement>(
-          `link[rel="apple-touch-startup-image"][href="arranque-blanco-${tam}.png"]`,
-        );
-        if (enlace) fetch(enlace.href, { credentials: 'omit' }).catch(() => {});
-      }
-    };
-    navigator.serviceWorker.addEventListener('controllerchange', prepararInicio);
-    prepararInicio();
-  }
   navigator.serviceWorker
     .register('./sw.js', { scope: './', updateViaCache: 'none' })
     .then((reg) => vigilarActualizaciones(reg, ADMIN ? 'Administración' : 'Familias'))
@@ -99,14 +74,11 @@ async function abrir() {
     document.body.dataset.view = 'invitacion';
     document.body.classList.add('sin-tabs');
     flushSync(() => root.render(<ActivarFamilia invitacion={invitacion} />));
-    mostrarAplicacion();
     return;
   }
   await iniciar(presentar);
 }
 abrir().catch(() => {
-  document.getElementById('marca-inicial')?.remove();
-  contenedor.inert = false;
   document.body.dataset.view = 'error';
   root.render(
     <main>

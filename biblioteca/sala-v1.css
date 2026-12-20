@@ -138,3 +138,41 @@ dialog::backdrop{background:#07172caa;top:env(safe-area-inset-top)}
  .arco,.inicio-sala .arco{min-height:110px;padding-block:12px}
  .arco::before{max-width:400px}
 }
+
+/* Apertura común. El símbolo se desvanece en su sitio antes de aparecer en la cabecera. */
+#apertura[hidden], #apertura [hidden] { display:none !important }
+#apertura {
+  --sello-color:#7a4e32; --sello-oro:#c99a3e;
+  position:fixed; inset:0; z-index:100000; display:block; margin:0; padding:0;
+  background:#fff; color:#13243a; touch-action:none; user-select:none;
+  -webkit-user-select:none; -webkit-touch-callout:none; text-align:center;
+}
+#apertura[data-aspecto=claro] { background:#faf6ef; color:#28241e }
+#apertura[data-aspecto=noche] {
+  --sello-color:#e0b994; --sello-oro:#e6bd6a;
+  background:#0e151f; color:#f2eee6; color-scheme:dark;
+}
+#apertura .identidad-inicial {
+  height:clamp(85%,var(--alto-inicial,100%),115%); display:grid;
+  place-content:center; justify-items:center; gap:18px;
+}
+#apertura svg {
+  display:block; color:var(--sello-color); width:min(24vmin,120px);
+  height:min(28vmin,140px); max-width:none;
+}
+#apertura .nombre-inicial {
+  font:800 min(9vmin,44px)/1.12 var(--fu,Manrope,system-ui,sans-serif);
+  letter-spacing:-.036em; white-space:nowrap; text-transform:none;
+}
+#apertura b { color:var(--sello-color); font:inherit; letter-spacing:inherit }
+#apertura small { display:block; color:var(--sello-color); margin-top:8px; font:650 min(4.8vmin,22px)/1.2 var(--fu,Manrope,system-ui,sans-serif); letter-spacing:-.02em }
+html:not([data-sala=panel]) #apertura small { display:none }
+html[data-sala=panel] #apertura { --sello-color:var(--tinta) }
+#apertura a { color:inherit; font:650 16px/1.3 system-ui,sans-serif; padding:12px; touch-action:manipulation }
+html[data-abriendo] :is(#barra-bib .logo-sala, #barra-bib .nombre-sala) { opacity:0 !important; pointer-events:none; animation:none !important }
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes apagar-identidad { to { opacity:0 } }
+  #apertura.salida .identidad-inicial { animation:apagar-identidad 150ms ease-out both }
+  #apertura.salida { opacity:0; transition:opacity 235ms ease-in-out 50ms; pointer-events:none }
+  html[data-mostrando] :is(#barra-bib .logo-sala, #barra-bib .nombre-sala) { transition:opacity 190ms ease-out }
+}

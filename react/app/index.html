@@ -23,7 +23,6 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="180x180" href="./terracota-180.png" />
     <link rel="icon" href="./terracota-192.png" />
-    <!-- imagenes-ios -->
     <style>
       /* iOS toma el color del borde de un elemento fijo. Debe permanecer
          al cambiar de cabecera. Al estar vacío, el recorte al texto evita
@@ -50,16 +49,6 @@
         padding: 0;
         min-height: 100dvh;
       }
-      #marca-inicial {
-        position: fixed;
-        inset: 0;
-        z-index: 10000;
-        display: grid;
-        place-items: center;
-        touch-action: none;
-        background: #fff;
-      }
-      #marca-inicial > svg { display: block; width: min(100vmin, 505.6px); height: auto; }
       #reintentar {
         position: fixed;
         z-index: 10001;
@@ -80,9 +69,10 @@
     <script type="module" src="./main.tsx"></script>
   </head>
   <body class="sin-tabs" data-view="carga">
+    <!-- inicio -->
     <!-- estilos-app -->
     <div id="color-estado" aria-hidden="true"></div>
     <div id="root"><a id="reintentar" href="">Reintentar</a></div>
-    <noscript><style>#marca-inicial{display:none}</style>Activa JavaScript para entrar en la aplicación.</noscript>
+    <noscript>Activa JavaScript para entrar en la aplicación.</noscript>
   </body>
 </html>

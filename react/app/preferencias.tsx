@@ -19,7 +19,7 @@ const instalada = () =>
   !!(navigator as Navigator & { standalone?: boolean }).standalone;
 
 export function usePreferencias() {
-  const [tema, elegirTema] = useState(() => temaInicial(get('tema')));
+  const [tema, elegirTema] = useState(() => temaInicial(get('tema') ?? 'auto'));
   const [tam, elegirTam] = useState(() =>
     [1, 2].includes(Number(get('letra'))) ? Number(get('letra')) : 0,
   );

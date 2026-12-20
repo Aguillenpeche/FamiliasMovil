@@ -6,6 +6,7 @@ const files = [
   './',
   'index.html',
   'admin.html',
+  'apertura.js',
   'manifest.webmanifest',
   'manifest-admin.webmanifest',
   'terracota-192.png',

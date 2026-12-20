@@ -9,6 +9,7 @@ for (const f of next) copyFileSync('dist/assets/' + f, 'assets/' + f);
 for (const file of [
   'index.html',
   'admin.html',
+  'apertura.js',
   'manifest.webmanifest',
   'manifest-admin.webmanifest',
   'sw.js',

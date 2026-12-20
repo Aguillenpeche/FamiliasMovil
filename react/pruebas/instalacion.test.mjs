@@ -101,34 +101,26 @@ test('El color de la barra persiste al cambiar de página sin desplazar el menú
   }
 });
 
-test('Cada tamaño de iPhone y iPad tiene una única imagen estática por orientación', () => {
+test('Una sola apertura para ambos accesos y compatibilidad con los iconos antiguos', () => {
   const archivos = readdirSync(archivo('')).filter((f) => f.startsWith('arranque-blanco-')).sort();
   for (const pagina of ['index.html', 'admin.html']) {
     const html = leer(pagina);
-    const head = html.slice(0, html.indexOf('<script'));
-    const enlaces = [...head.matchAll(/<link rel="apple-touch-startup-image" media="([^"]+)" href="([^"]+)">/g)];
-    assert.deepEqual(enlaces.map((m) => m[2]).sort(), archivos);
-    const medidas = new Map(enlaces.map(([, media, png]) => [media, png]));
-    assert.equal(medidas.size, archivos.length);
-    assert.equal(
-      medidas.get('screen and (device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)'),
-      'arranque-blanco-1179x2556.png',
-    );
-    for (const requerido of ['960x2079', '750x1334', '828x1792', '1242x2688', '2048x2732'])
-      assert.ok(archivos.includes('arranque-blanco-' + requerido + '.png'));
-    for (const [media, nombre] of medidas) {
-      const match = /^screen and \(device-width:(\d+)px\) and \(device-height:(\d+)px\) and \(-webkit-device-pixel-ratio:(\d)\) and \(orientation:(portrait|landscape)\)$/.exec(media);
-      assert.ok(match, media);
-      const [, ancho, alto, escala, orientacion] = match;
-      const vertical = orientacion === 'portrait';
-      const w = Number(vertical ? ancho : alto) * Number(escala);
-      const h = Number(vertical ? alto : ancho) * Number(escala);
-      assert.equal(nombre, `arranque-blanco-${w}x${h}.png`);
-      const opuesta = media.replace(orientacion, vertical ? 'landscape' : 'portrait');
-      assert.equal(medidas.get(opuesta), `arranque-blanco-${h}x${w}.png`);
-      const png = readFileSync(archivo(nombre));
-      assert.deepEqual(readFileSync(archivo(`arranque-${w}x${h}.png`)), png);
-      assert.deepEqual(readFileSync(archivo(`inicio/${w / escala}x${h / escala}@${escala}x.png`)), png);
+    assert.doesNotMatch(html, /apple-touch-startup-image/);
+    assert.equal(html.split('id="apertura"').length, 2);
+    assert.ok(html.indexOf('id="apertura"') < html.indexOf('id="root"'));
+    assert.ok(html.includes('src="./apertura.js"'));
+    assert.ok(leer('sw.js').includes('apertura.js'));
+    assert.match(leer('apertura.js'), /prefers-reduced-motion/);
+  }
+  const pantallas = JSON.parse(readFileSync('scripts/pantallas.json', 'utf8'));
+  assert.equal(archivos.length, 2 * pantallas.length);
+  for (const requerido of ['1179x2556', '960x2079', '750x1334', '828x1792', '1242x2688', '2048x2732'])
+    assert.ok(archivos.includes('arranque-blanco-' + requerido + '.png'));
+  for (const [ancho, alto, escala] of pantallas) {
+    for (const [w,h] of [[ancho*escala, alto*escala], [alto*escala, ancho*escala]]) {
+      const png = readFileSync(archivo('arranque-blanco-' + w + 'x' + h + '.png'));
+      assert.deepEqual(readFileSync(archivo('arranque-' + w + 'x' + h + '.png')), png);
+      assert.deepEqual(readFileSync(archivo('inicio/' + w/escala + 'x' + h/escala + '@' + escala + 'x.png')), png);
       assert.equal(png.toString('hex', 0, 8), '89504e470d0a1a0a');
       assert.equal(png.readUInt32BE(16), w);
       assert.equal(png.readUInt32BE(20), h);

@@ -81,3 +81,78 @@
   },eventos);
   document.addEventListener('dragstart',e=>{if(e.target.closest?.('img,a'))cancelar(e)},eventos);
 })();
+
+// La pantalla de apertura queda fuera de las dos raíces de React.
+document.body.insertAdjacentHTML('afterbegin', `<div id="apertura" hidden role="status" aria-label="Abriendo">
+  <div class="identidad-inicial">
+    <svg  viewBox="50 42 76 94" aria-hidden="true"><g fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M58 50h50a8 8 0 0 1 8 8v70H66a8 8 0 0 1-8-8z" stroke="currentColor"/><path d="M58 120a8 8 0 0 0 8 8h50" stroke="currentColor"/><path d="M96 50v34l8-7 8 7V50" fill="#e0ad55" stroke="#e0ad55" stroke-width="4"/></g></svg>
+    <div class="nombre-inicial">Biblioteca<small>Administración</small></div>
+    <a hidden href="" class="reintento-inicial">Volver a intentar</a>
+  </div>
+</div>`);
+(() => {
+  const html = document.documentElement;
+  const inicio = document.getElementById('apertura');
+  if (!inicio) return;
+  let tema;
+  try { tema = localStorage.getItem((html.dataset.sala === 'panel' ? 'biblioteca.panel.' : 'biblioteca.lectura.') + 'fondo'); } catch {}
+  const sistema = matchMedia('(prefers-color-scheme: dark)');
+  const elegido = String(tema || 'auto').toLowerCase();
+  function pintar() {
+    const fondo = ['claro', 'blanco', 'noche'].includes(elegido)
+      ? elegido : sistema.matches ? 'noche' : 'blanco';
+    inicio.dataset.aspecto = fondo;
+    const meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.content = fondo === 'noche' ? '#0e151f' : fondo === 'claro' ? '#faf6ef' : '#ffffff';
+  }
+  pintar();
+  sistema.addEventListener('change', pintar);
+  html.dataset.abriendo = '';
+  inicio.hidden = false;
+  let reloj, comienzo, preparada = false;
+  const reintento = inicio.querySelector('a');
+  const aviso = setTimeout(() => { reintento.hidden = false; }, 10000);
+  const cambios = new MutationObserver(comprobar);
+  cambios.observe(document.body, { childList: true, subtree: true });
+  function terminar() {
+    clearTimeout(reloj);
+    clearTimeout(aviso);
+    cambios.disconnect();
+    sistema.removeEventListener('change', pintar);
+    document.removeEventListener('visibilitychange', terminar);
+    window.removeEventListener('keydown', terminar, true);
+    inicio.remove();
+    html.dataset.mostrando = '';
+    delete html.dataset.abriendo;
+    setTimeout(() => { delete html.dataset.mostrando; }, 250);
+  }
+  function revelar() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) return terminar();
+    inicio.addEventListener('transitionend', (e) => {
+      if (e.target === inicio && e.propertyName === 'opacity') terminar();
+    });
+    inicio.classList.add('salida');
+    reloj = setTimeout(terminar, 390);
+  }
+  // Esperar al primer contenido de la interfaz, nunca a los datos del usuario.
+  function comprobar() {
+    if (preparada || !document.querySelector('#biblioteca>:not(.inicio-biblioteca), #raiz>:not(.espera-panel)')) return;
+    if (comienzo === undefined && !document.hidden) return;
+    preparada = true;
+    cambios.disconnect();
+    clearTimeout(aviso);
+    reintento.hidden = true;
+    if (document.hidden) return terminar();
+    inicio.addEventListener('click', terminar);
+    window.addEventListener('keydown', terminar, true);
+    document.addEventListener('visibilitychange', terminar);
+    reloj = setTimeout(revelar, Math.max(0, 800 - (performance.now() - comienzo)));
+  }
+  requestAnimationFrame(() => {
+    if (!inicio.isConnected) return;
+    comienzo = performance.now();
+    inicio.style.setProperty('--alto-inicial', inicio.clientHeight + 'px');
+    comprobar();
+  });
+  comprobar();
+})();
