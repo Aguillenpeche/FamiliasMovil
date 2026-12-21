@@ -10,6 +10,7 @@ import {
   runTransaction, writeBatch,
 } from 'firebase/firestore/lite';
 import { validar, visible, aplicar, publicoDe, exige } from './nube-logica.js';
+import { AVP } from '../../almacen.js';
 
 export const configuracion = {
   apiKey: 'AIzaSyCkbp490RM5LcONwe0KBjryqdUTCKgjQUE',
@@ -410,6 +411,37 @@ async function invitacion(op, p) {
   return { ok: true };
 }
 
+// Avisos: la suscripción del móvil se guarda cifrada con la clave pública del grupo.
+// Solo el proceso de avisos de GitHub, que tiene la clave privada, puede abrirla.
+async function sobreAviso(obj) {
+  const pub = await crypto.subtle.importKey('spki', Uint8Array.from(atob(AVP.rsaPub), (x) => x.charCodeAt(0)),
+    { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
+  const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  return {
+    i: b64(iv),
+    c: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, utf.encode(JSON.stringify(obj)))),
+    k: b64(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pub, await crypto.subtle.exportKey('raw', k))),
+  };
+}
+async function aviso(u, p) {
+  exige(typeof p.dev === 'string' && /^[a-z0-9_-]{1,80}$/i.test(p.dev));
+  const clave = hex(await crypto.subtle.digest('SHA-256', utf.encode(u.id + '/' + p.dev))).slice(0, 40);
+  if (!p.sub) {
+    await deleteDoc(ref('avisos', clave)).catch(() => {});
+    return { ok: true };
+  }
+  const sub = p.sub;
+  exige(typeof sub?.endpoint === 'string' && sub.endpoint.startsWith('https://') && sub.keys?.auth && sub.keys?.p256dh);
+  const sobre = await sobreAviso({
+    dev: p.dev, fam: u.familia, admin: u.admin,
+    sub: { endpoint: sub.endpoint, keys: { auth: sub.keys.auth, p256dh: sub.keys.p256dh }, expirationTime: null },
+    t: Date.now(),
+  });
+  await setDoc(ref('avisos', clave), { uid: u.uid, sobre: JSON.stringify(sobre), t: ahora() });
+  return { ok: true };
+}
+
 export async function pedirNube(accion, datos = {}) {
   try {
     if (accion === 'entrar') return await entrar(datos);
@@ -424,7 +456,7 @@ export async function pedirNube(accion, datos = {}) {
     if (accion === 'vigente') return { fin: finDe(u.admin) };
     if (accion === 'leer') return await leer(u, datos);
     if (accion === 'guardar') return await guardar(u, datos);
-    if (accion === 'aviso') return { ok: true };
+    if (accion === 'aviso') return await aviso(u, datos);
     if (accion === 'disponible') return { disponible: !!validarClave(datos.nueva) };
     if (accion === 'contrasena') {
       if (u.admin && datos.id && datos.id !== 'A') {
