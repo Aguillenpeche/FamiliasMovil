@@ -1,8 +1,40 @@
 // La Biblioteca en Firebase: el catálogo y los archivos viven en Firestore y
 // solo los leen las cuentas del grupo. Responde igual que el servidor anterior,
 // así la web de las familias y el panel de Administración no cambian.
-import { doc, getDoc, setDoc, writeBatch, runTransaction, Bytes } from 'firebase/firestore/lite';
-import { db as dbFamilias, cuentaActual } from '../app/nube.js';
+import { initializeApp } from 'firebase/app';
+import { initializeAuth, indexedDBLocalPersistence, createUserWithEmailAndPassword, signOut, deleteUser } from 'firebase/auth';
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, writeBatch, runTransaction, Bytes } from 'firebase/firestore/lite';
+import { db as dbFamilias, cuentaActual, configuracion } from '../app/nube.js';
+
+// En el iPhone cada app instalada tiene su propia sesión. La Biblioteca canjea el
+// pase de Familias por una cuenta de lector que solo puede leer la Biblioteca.
+const lectorApp = initializeApp(configuracion, 'biblioteca-lector');
+const lectorAuth = initializeAuth(lectorApp, { persistence: indexedDBLocalPersistence });
+const dbLector = getFirestore(lectorApp);
+async function lectorValido() {
+  await lectorAuth.authStateReady();
+  const u = lectorAuth.currentUser;
+  if (!u) return false;
+  const s = await getDoc(doc(dbLector, 'lectores', u.uid)).catch(() => null);
+  return !!s?.exists();
+}
+async function hacerseLector(pase, prueba) {
+  if (!/^[a-f0-9]{64}$/.test(pase || '') || !/^[a-f0-9]{64}$/.test(prueba || '')) throw problema(401, 'Pase no válido.');
+  const reto = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(prueba))),
+    (n) => n.toString(16).padStart(2, '0')).join('');
+  const s = await getDoc(doc(dbLector, 'pases', pase));
+  const p = s.exists() ? s.data() : null;
+  if (!p || p.reto !== reto || !String(p.id).startsWith('F/') || !(p.fin > ahora())) throw problema(401, 'Pase no válido.');
+  if (lectorAuth.currentUser) await salirLector();
+  await createUserWithEmailAndPassword(lectorAuth, 'l' + azar().slice(0, 40) + '@lectores.familias-el-berrueco.app', azar());
+  await setDoc(doc(dbLector, 'lectores', lectorAuth.currentUser.uid), { pase, de: p.uid, id: p.id });
+}
+async function salirLector() {
+  const u = lectorAuth.currentUser;
+  if (!u) return;
+  await deleteDoc(doc(dbLector, 'lectores', u.uid)).catch(() => {});
+  await deleteUser(u).catch(() => signOut(lectorAuth).catch(() => {}));
+}
 
 const formatos = ['PDF', 'EPUB'];
 const mime = (t) => (t === 'PDF' ? 'application/pdf' : 'application/epub+zip');
@@ -83,23 +115,27 @@ export async function servir(db, c, id, parte, autor = false, signal) {
 let cache = null;
 export async function solicitudNube(token, operacion = { accion: 'catalogo' }, signal) {
   try {
-    if (operacion.accion === 'salir') return json({ ok: true });
+    if (operacion.accion === 'salir') { cache = null; await salirLector(); return json({ ok: true }); }
     const c = await cuentaActual();
-    const dentro = c && (c.id === 'A' || c.id.startsWith('F/'));
-    if (!dentro) return json({ error: 'Vuelve a entrar con Familias.' }, 401);
-    if (operacion.accion === 'canjear') return json({ token: azar() });
-    if (!token) return json({ error: 'Vuelve a entrar con Familias.' }, 401);
+    const socio = !!c && (c.id === 'A' || c.id.startsWith('F/'));
+    if (operacion.accion === 'canjear') {
+      if (!socio) await hacerseLector(operacion.pase, operacion.prueba);
+      return json({ token: azar() });
+    }
+    const db = socio ? dbFamilias : (await lectorValido()) ? dbLector : null;
+    if (!db || !token) return json({ error: 'Vuelve a entrar con Familias.' }, 401);
     if (operacion.accion === 'catalogo') {
-      cache = await leerFondo(dbFamilias);
-      return json({ ...paraFamilias(cache), fin: ahora() + 4 * 3600 });
+      cache = await leerFondo(db);
+      return json({ ...paraFamilias(cache), fin: ahora() + 7 * 86400 });
     }
     if (operacion.accion === 'archivo') {
-      if (!cache) cache = await leerFondo(dbFamilias);
-      return await servir(dbFamilias, cache, operacion.id, operacion.parte, false, signal);
+      if (!cache) cache = await leerFondo(db);
+      return await servir(db, cache, operacion.id, operacion.parte, false, signal);
     }
     return json({ error: 'No disponible' }, 400);
   } catch (e) {
     if (e?.name === 'AbortError') throw e;
+    if (/permission/i.test(String(e?.code || e?.message))) return json({ error: 'Vuelve a entrar con Familias.' }, 401);
     return json({ error: e?.status ? e.message : 'No se pudo abrir la biblioteca.' }, e?.status || 503);
   }
 }
@@ -225,4 +261,13 @@ export async function obrasNube(db, query = '', body, signal) {
     if (permiso) return json({ error: 'Vuelve a entrar con tu contraseña de Administración.' }, 401);
     return json({ error: e?.status ? e.message : 'No se pudo acceder a la biblioteca.' }, e?.status || 503);
   }
+}
+
+// Al volver a abrir la app instalada, la cuenta de lector o la de Familias sigue valiendo.
+export async function sesionGuardada() {
+  try {
+    const c = await cuentaActual();
+    if (c && (c.id === 'A' || c.id.startsWith('F/'))) return true;
+    return await lectorValido();
+  } catch { return false; }
 }

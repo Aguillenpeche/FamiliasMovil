@@ -12,7 +12,7 @@ import {GuiaInstalacion,iconoApp} from "./GuiaInstalacion";
 type Edicion={formato:string;bytes:number};
 type Recurso={formatos?:Edicion[];id:string;titulo:string;descripcion:string;tipo:"app"|"libro";icono:string;enlace:string;formato:string;bytes:number;portada:boolean;tema?:string;revision?:number};
 type Fondo={obras:Recurso[];bizum:string;fin:number};
-import {aplicarVia,solicitud} from "./red.js";
+import {aplicarVia,solicitud,sesionGuardada} from "./red.js";
 aplicarVia();
 const llave="biblioteca.eb.1", temporal=llave+".inicio";
 const hex=(bytes:Uint8Array)=>Array.from(bytes,n=>n.toString(16).padStart(2,"0")).join("");
@@ -214,6 +214,10 @@ function Biblioteca(){
           sessionStorage.setItem(llave,datos.token);
         }
         token.current=sessionStorage.getItem(llave)||"";
+        if(!token.current&&await sesionGuardada()){
+          token.current=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,"0")).join("");
+          sessionStorage.setItem(llave,token.current);
+        }
         if(token.current)await actualizar();else esperar(false);
       }catch{cerrar("No se pudo completar el acceso. Vuelve a entrar con tu cuenta de Familias.")}
     }

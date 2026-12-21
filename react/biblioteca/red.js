@@ -1,4 +1,5 @@
 import { solicitudNube } from './nube-biblioteca.js';
+export { sesionGuardada } from './nube-biblioteca.js';
 // La elección solo dura en esta pestaña. No cambia la conexión de Familias.
 const clave = 'biblioteca.eb.1.via';
 const directa = 'https://familias-el-berrueco.pages.dev/api/biblioteca';

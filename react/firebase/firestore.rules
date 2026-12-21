@@ -9,6 +9,9 @@ service cloud.firestore {
     function admin() { return dentro() && papel() == 'A'; }
     function familia(f) { return dentro() && papel() == 'F/' + f; }
     function iniciado() { return exists(inicio()); }
+    function lec(u) { return /databases/$(database)/documents/lectores/$(u); }
+    function lector() { return request.auth != null && exists(lec(request.auth.uid))
+      && exists(cta(get(lec(request.auth.uid)).data.de)); }
     function primerAdmin() { return request.auth != null && !iniciado()
       && getAfter(cta(request.auth.uid)).data.id == 'A'; }
 
@@ -41,12 +44,22 @@ service cloud.firestore {
         && getAfter(cta(request.auth.uid)).data.inv == t;
     }
     match /biblioteca/{d} {
-      allow read: if dentro();
+      allow read: if dentro() || lector();
       allow write: if admin();
     }
     match /biblioteca/archivos/{obra}/{trozo} {
-      allow read: if dentro();
+      allow read: if dentro() || lector();
       allow write: if admin();
+    }
+    match /lectores/{u} {
+      allow get: if request.auth != null && request.auth.uid == u;
+      allow delete: if (request.auth != null && request.auth.uid == u) || admin();
+      allow create: if request.auth != null && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['pase', 'de', 'id'])
+        && get(/databases/$(database)/documents/pases/$(request.resource.data.pase)).data.uid == request.resource.data.de
+        && get(/databases/$(database)/documents/pases/$(request.resource.data.pase)).data.id == request.resource.data.id
+        && get(/databases/$(database)/documents/pases/$(request.resource.data.pase)).data.fin > request.time.toMillis() / 1000
+        && request.resource.data.id.matches('F/.*');
     }
     match /pases/{p} {
       allow get: if true;
