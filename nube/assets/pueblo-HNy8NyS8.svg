@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="334" viewBox="0 0 720 334" fill="none">
+ <title>El pueblo al anochecer</title>
+ <defs>
+  <linearGradient id="cielo" x2="0" y2="1">
+   <stop stop-color="#203a5c"/><stop offset=".45" stop-color="#537ba0"/><stop offset=".76" stop-color="#eea87e"/><stop offset="1" stop-color="#f8cc85"/>
+  </linearGradient>
+  <linearGradient id="via" x2=".7" y2="1"><stop stop-color="#f5b87a"/><stop offset="1" stop-color="#9c7d69"/></linearGradient>
+  <radialGradient id="luz"><stop stop-color="#ffe2a6" stop-opacity=".24"/><stop offset="1" stop-color="#ffe2a6" stop-opacity="0"/></radialGradient>
+  <g id="casa">
+    <path fill="#d79c7c" d="M0 0h46v48H0z"/>
+    <path fill="#f3c48e" d="M0 0l17-17L34 0v48H0z"/>
+    <path fill="#9e5e55" d="M17-17h39L73 0H34z"/>
+    <path fill="#8f6c67" d="M34 0h38v48H34z"/>
+    <path d="M-3 1l20-20L35 1h40" stroke="#382f47" stroke-width="4" stroke-linejoin="round"/>
+    <path fill="#382f47" d="M12 48V29a5 5 0 0 1 10 0v19zM13 6h7v10h-7z"/>
+    <path fill="#ffdf91" d="M43 8h7v10h-7zM57 8h7v10h-7z"/>
+  </g>
+  <g id="cipres"><path d="M0 0V-78" stroke="#1a3347" stroke-width="4"/><path d="M0-110C-10-89-17-12 0-13 18-14 8-94 0-110" fill="#163544"/><path d="M0-110C-7-91-12-47-6-34Q-3-91 0-110" fill="#376061"/></g>
+  <path id="estrella" d="M0-6Q.7-.7 5 0 .7.7 0 6-.7.7-5 0-.7-.7 0-6" fill="#fce4b5"/>
+  <g id="pinos"><use href="#cipres"/><use href="#cipres" transform="translate(22 3) scale(.8)"/></g>
+ </defs>
+ <path fill="url(#cielo)" d="M0 0h720v334H0z"/>
+ <circle cx="522" cy="87" r="95" fill="url(#luz)"/>
+ <path fill="#ffebb4" d="M523 57a29 29 0 1 0 30 39 27 27 0 0 1-30-39"/>
+ <g fill="#fce4b5"><circle cx="118" cy="78" r="2"/><circle cx="247" cy="53" r="1.5"/><circle cx="363" cy="101" r="1.8"/><circle cx="435" cy="60" r="1.3"/><circle cx="660" cy="103" r="2"/><circle cx="188" cy="124" r="1.7"/><circle cx="586" cy="42" r="1.7"/><circle cx="629" cy="140" r="1.6"/><circle cx="62" cy="141" r="1.5"/><circle cx="279" cy="87" r="1.2"/><circle cx="360" cy="39" r="1.8"/></g>
+ <use href="#estrella" x="155" y="46"/><use href="#estrella" x="394" y="70"/><use href="#estrella" x="600" y="91"/><use href="#estrella" x="93" y="112"/><use href="#estrella" x="452" y="139"/>
+ <path d="M0 176Q50 171 84 193L228 195Q144 193 111 183T0 176M433 185Q504 171 533 178L614 180Q579 169 518 172M271 148Q345 144 365 149L423 150Q383 139 271 148" fill="#ffd7a3" opacity=".47"/>
+ <path d="M0 219Q73 174 145 208T288 217Q383 166 457 196T589 184Q663 150 720 158V334H0Z" fill="#667492"/>
+ <path d="M0 167Q77 177 193 220T424 219Q493 192 541 208T720 173V334H0Z" fill="#385672"/>
+ <path d="M0 203Q104 191 241 247T524 228Q587 206 720 218V334H0Z" fill="#294a60"/>
+ <use href="#pinos" transform="translate(178 259) scale(.77)"/><use href="#pinos" transform="translate(506 255) scale(.66)"/>
+ <use href="#casa" transform="translate(203 213) scale(.82)"/><use href="#casa" transform="translate(402 213) scale(.86)"/>
+ <path d="M272 240V152h39v88z" fill="#f9ce95"/>
+ <path d="M311 152h13v88h-13z" fill="#a96c5a"/>
+ <path d="M266 154l31-37 33 37Z" fill="#34435a"/>
+ <path d="M266 155h64m-59 35h53m-27-67V96m-8 9h16" stroke="#273448" stroke-width="4"/>
+ <path fill="#534555" d="M283 183v-13a8 8 0 1 1 16 0v13z"/>
+ <path fill="#fcca79" d="M286 182v-10a5 5 0 1 1 10 0v10Z"/>
+ <path fill="#be7961" d="M345 169h45l37 33h-45z"/>
+ <path fill="#8b6865" d="M381 201h45v60h-45z"/>
+ <path fill="#f0be8a" d="M310 201l35-33 37 33v62h-72z"/>
+ <path d="M303 204l42-37 40 36h45" stroke="#553e4b" stroke-width="5"/>
+ <circle cx="345" cy="203" r="8" fill="#7b514c"/>
+ <circle cx="345" cy="203" r="5" fill="#ffe59e"/>
+ <path d="M333 256v-21a12 12 0 0 1 24 0v21" fill="#534453"/>
+ <path d="M337 256v-20a8 8 0 0 1 16 0v20" fill="#ffdc8d"/>
+ <use href="#casa" transform="translate(115 243) scale(.92)"/><use href="#casa" transform="translate(225 230) scale(1.13)"/>
+ <use href="#casa" transform="translate(470 236) scale(1.18)"/><use href="#casa" transform="translate(391 252) scale(.97)"/>
+ <use href="#pinos" transform="translate(74 292) scale(1.24)"/><use href="#pinos" transform="translate(608 260) scale(.9)"/>
+ <path d="M0 242Q97 231 170 260T361 251Q427 250 507 267T720 236V334H0Z" fill="#436662"/>
+ <path d="M349 248C268 281 521 280 326 334h-90c279-63 7-44 105-86Z" fill="url(#via)"/>
+ <path d="M720 233Q641 223 567 262T395 296Q349 300 328 334h392M0 219Q31 228 86 262T266 297Q337 297 342 302L181 334H0Z" fill="#234457"/>
+ <use href="#pinos" transform="translate(652 327) scale(1.5)"/><use href="#cipres" transform="translate(37 344) scale(1.6)"/>
+ <path d="M0 268Q71 277 150 300T263 315L179 334H0zm720 1q-67 4-124 28t-176 21l-55 16h355" fill="#193449"/>
+ <path d="M0 295Q122 330 219 324l-48 10H0zm720-5q-127 46-289 41l-16 3h305" fill="#15293e"/>
+</svg>
