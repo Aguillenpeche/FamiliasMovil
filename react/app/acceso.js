@@ -1,10 +1,13 @@
 import { ADMIN, DEMO, descifra, unb64, get, set, del } from '../../almacen.js';
 import { comprobarDirecta, conPlazo, guardarVia, viaGuardada } from '../biblioteca/red.js';
+import { pedirNube } from './nube.js';
 const directa = 'https://familias-el-berrueco.pages.dev/api/grupo';
 const alternativa = 'https://familias-acceso-agp.netlify.app/api/grupo';
 // La selección solo elige entre dos destinos fijos. No se admiten direcciones externas.
 const biblioteca = !DEMO && !ADMIN && location.pathname.endsWith('/biblioteca.html');
-export const admiteVia = !DEMO && !location.pathname.endsWith('/tienda.html');
+// Familias y Administración guardan ahora en Firebase. La biblioteca sigue con su servidor.
+const NUBE = !DEMO && !biblioteca;
+export const admiteVia = !DEMO && !NUBE && !location.pathname.endsWith('/tienda.html');
 const solicitada = new URLSearchParams(location.search).get('via');
 let usarEnlace = admiteVia && (biblioteca ? viaGuardada() : get('via') === 'alternativa');
 let elegida = false;
@@ -63,6 +66,11 @@ export async function pedir(accion, datos = {}, token = permiso, signal) {
   const alta = !ADMIN && !token && !!datos.invitacion &&
     ['ver-invitacion', 'disponible', 'aceptar'].includes(accion);
   if (DEMO || (!token && accion !== 'entrar' && !alta)) throw Error();
+  if (NUBE) {
+    const j = await pedirNube(accion, { ...datos, admin: ADMIN, dev });
+    if (token && accion !== 'salir' && token !== permiso) throw Error('Sesión cerrada');
+    return j;
+  }
   if (biblioteca) await viaPreparada;
   const enlace = usarEnlace;
   const opciones = {
