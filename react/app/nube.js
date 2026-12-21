@@ -465,7 +465,14 @@ export async function pedirNube(accion, datos = {}) {
       }
       return await cambiarPropia(u, datos);
     }
-    if (accion === 'tienda') exige(false, 404, 'La tienda no está disponible.');
+    if (accion === 'tienda') {
+      // Pase de un solo uso para la Biblioteca: caduca en 90 segundos y solo
+      // sirve con el secreto de la pestaña que lo pidió («reto»).
+      exige(!u.admin && /^[a-f0-9]{64}$/.test(datos.reto || ''), 403);
+      const pase = azar();
+      await setDoc(ref('pases', pase), { id: u.id, uid: u.uid, reto: datos.reto, fin: ahora() + 90 });
+      return { pase };
+    }
     exige(u.admin, 403);
     return await admin(accion, datos);
   } catch (e) {

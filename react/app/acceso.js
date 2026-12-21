@@ -5,8 +5,8 @@ const directa = 'https://familias-el-berrueco.pages.dev/api/grupo';
 const alternativa = 'https://familias-acceso-agp.netlify.app/api/grupo';
 // La selección solo elige entre dos destinos fijos. No se admiten direcciones externas.
 const biblioteca = !DEMO && !ADMIN && location.pathname.endsWith('/biblioteca.html');
-// Familias y Administración guardan ahora en Firebase. La biblioteca sigue con su servidor.
-const NUBE = !DEMO && !biblioteca;
+// Familias, Administración y el acceso a la Biblioteca usan Firebase.
+const NUBE = !DEMO;
 export const admiteVia = !DEMO && !NUBE && !location.pathname.endsWith('/tienda.html');
 const solicitada = new URLSearchParams(location.search).get('via');
 let usarEnlace = admiteVia && (biblioteca ? viaGuardada() : get('via') === 'alternativa');

@@ -40,6 +40,16 @@ service cloud.firestore {
       allow delete: if request.auth != null
         && getAfter(cta(request.auth.uid)).data.inv == t;
     }
+    match /pases/{p} {
+      allow get: if true;
+      allow create: if dentro() && papel().matches('F/.*')
+        && request.resource.data.keys().hasOnly(['id', 'uid', 'reto', 'fin'])
+        && request.resource.data.id == papel()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.reto is string
+        && request.resource.data.fin is int
+        && request.resource.data.fin < request.time.toMillis() / 1000 + 120;
+    }
     match /avisos/{k} {
       allow create, update: if dentro() && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'sobre', 't'])
