@@ -1,3 +1,4 @@
+import { solicitudNube } from './nube-biblioteca.js';
 // La elección solo dura en esta pestaña. No cambia la conexión de Familias.
 const clave = 'biblioteca.eb.1.via';
 const directa = 'https://familias-el-berrueco.pages.dev/api/biblioteca';
@@ -65,6 +66,9 @@ export async function comprobarDirecta(grupo) {
  * @param {AbortSignal} [signal]
  */
 export async function solicitud(token, operacion = {accion:'catalogo'}, signal) {
+  return solicitudNube(token, operacion, signal);
+}
+export async function solicitudAnterior(token, operacion = {accion:'catalogo'}, signal) {
   const archivo = operacion.accion === 'archivo';
   const lectura = archivo || operacion.accion === 'catalogo';
   const preferida = viaGuardada();

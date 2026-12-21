@@ -18,8 +18,15 @@ await build({configFile:resolve("vite.config.ts"),build:{outDir:acceso}});
 await build({
   configFile:false,root:resolve("biblioteca"),base:"./",
   define:{"import.meta.env.ICONOS_APPS":JSON.stringify(rutasIconos)},
-  build:{outDir:resolve("../biblioteca"),emptyOutDir:false,target:["es2022","safari16"]}
+  build:{outDir:resolve("../biblioteca"),emptyOutDir:false,target:["es2022","safari16"],
+    rollupOptions:{input:{index:resolve("biblioteca/index.html"),gestion:resolve("biblioteca/gestion.html")}}}
 });
+// La gestión sustituye al panel anterior en /biblioteca/admin/.
+{
+  const g=resolve("../biblioteca/gestion.html");
+  const html=readFileSync(g,"utf8").replaceAll('"./assets/','"../assets/');
+  writeFileSync(resolve("../biblioteca/admin/index.html"),html);
+}
 incluirEstilos(resolve("../biblioteca/index.html"));
 
 accesoBiblioteca(acceso);

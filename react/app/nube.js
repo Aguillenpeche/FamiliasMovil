@@ -442,6 +442,19 @@ async function aviso(u, p) {
   return { ok: true };
 }
 
+// Para la Biblioteca: misma sesión de Firebase que Familias.
+export { auth, db };
+export async function cuentaActual() {
+  try { return await cuenta(); } catch { return null; }
+}
+export async function entrarAdministracion(codigo) {
+  return pedirNube('entrar', { codigo, admin: true });
+}
+export async function salirNube() {
+  cuentaCache = null;
+  await signOut(auth).catch(() => {});
+}
+
 export async function pedirNube(accion, datos = {}) {
   try {
     if (accion === 'entrar') return await entrar(datos);

@@ -40,6 +40,14 @@ service cloud.firestore {
       allow delete: if request.auth != null
         && getAfter(cta(request.auth.uid)).data.inv == t;
     }
+    match /biblioteca/{d} {
+      allow read: if dentro();
+      allow write: if admin();
+    }
+    match /biblioteca/archivos/{obra}/{trozo} {
+      allow read: if dentro();
+      allow write: if admin();
+    }
     match /pases/{p} {
       allow get: if true;
       allow create: if dentro() && papel().matches('F/.*')
