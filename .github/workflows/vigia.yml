@@ -1,0 +1,62 @@
+name: Vigía de avisos
+
+# Lo lanza cada pocos minutos un reloj externo (cron-job.org). Mira en Firebase
+# si ha cambiado el grupo o algún móvil ha activado avisos y, solo entonces,
+# lanza «Familias en Firebase» en familias-datos, que manda los avisos.
+# No guarda ni muestra datos del grupo.
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: vigia
+  cancel-in-progress: false
+
+jobs:
+  mirar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Mirar Firebase
+        env:
+          FIREBASE_CUENTA: ${{ secrets.FIREBASE_CUENTA }}
+          AVISOS_TOKEN: ${{ secrets.AVISOS_TOKEN }}
+        run: |
+          cat > vigia.cjs <<'JS'
+          const crypto = require('crypto');
+          if (!process.env.FIREBASE_CUENTA || !process.env.AVISOS_TOKEN) { console.log('Faltan secretos.'); process.exit(0); }
+          const SA = JSON.parse(process.env.FIREBASE_CUENTA);
+          const b64u = (s) => Buffer.from(s).toString('base64url');
+          const BASE = 'https://firestore.googleapis.com/v1/projects/' + SA.project_id + '/databases/(default)/documents/';
+          (async () => {
+            const t = Math.floor(Date.now() / 1000);
+            const h = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+            const c = b64u(JSON.stringify({ iss: SA.client_email, scope: 'https://www.googleapis.com/auth/datastore', aud: 'https://oauth2.googleapis.com/token', iat: t, exp: t + 600 }));
+            const firma = crypto.sign('RSA-SHA256', Buffer.from(h + '.' + c), SA.private_key).toString('base64url');
+            const tk = (await (await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: h + '.' + c + '.' + firma }) })).json()).access_token;
+            if (!tk) throw Error('Sin acceso a Firebase');
+            const H = { Authorization: 'Bearer ' + tk };
+            const g = await (await fetch(BASE + 'grupo/datos?mask.fieldPaths=rev', { headers: H })).json();
+            const rev = g.fields?.rev?.integerValue || '0';
+            let marcas = [], pagina = '';
+            do {
+              const j = await (await fetch(BASE + 'avisos?pageSize=300&mask.fieldPaths=t' + (pagina ? '&pageToken=' + pagina : ''), { headers: H })).json();
+              for (const d of j.documents || []) marcas.push(d.name.split('/').pop() + ':' + (d.fields?.t?.integerValue || ''));
+              pagina = j.nextPageToken || '';
+            } while (pagina);
+            const huella = crypto.createHash('sha256').update(rev + '|' + marcas.sort().join(',')).digest('hex');
+            const v = await (await fetch(BASE + 'config/vigia', { headers: H })).json();
+            if (v.fields?.huella?.stringValue === huella) { console.log('Sin cambios.'); return; }
+            const d = await fetch('https://api.github.com/repos/Aguillenpeche/familias-datos/actions/workflows/nube.yml/dispatches', {
+              method: 'POST', headers: { Authorization: 'Bearer ' + process.env.AVISOS_TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'familias-vigia' },
+              body: JSON.stringify({ ref: 'main' }) });
+            if (!d.ok) throw Error('GitHub no lanzó los avisos: ' + d.status);
+            const p = await fetch(BASE + 'config/vigia?updateMask.fieldPaths=huella', { method: 'PATCH', headers: { ...H, 'content-type': 'application/json' },
+              body: JSON.stringify({ fields: { huella: { stringValue: huella } } }) });
+            if (!p.ok) throw Error('No se guardó la marca: ' + p.status);
+            console.log('Cambios: avisos lanzados.');
+          })().catch((e) => { console.log('Error:', e.message); process.exit(1); });
+          JS
+          node vigia.cjs
