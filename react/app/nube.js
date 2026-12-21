@@ -211,6 +211,14 @@ async function leer(u, p) {
   return { sha: String(rev), etag: String(rev), txt, familia: u.familia, fin: finDe(u.admin) };
 }
 
+// Pide al proceso de avisos que copie los cambios ya, sin esperar a su turno.
+function avisarCambios() {
+  fetch('https://familias-el-berrueco.pages.dev/api/grupo', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Familias': '2' },
+    body: JSON.stringify({ accion: 'avisar' }), keepalive: true,
+  }).catch(() => {});
+}
+
 async function guardar(u, p) {
   const datos = JSON.parse(p.txt);
   validar(datos);
@@ -278,6 +286,7 @@ async function guardar(u, p) {
     }
   }
   await b.commit().catch((e) => { throw fallo(e); });
+  avisarCambios();
   return r;
 }
 
@@ -439,6 +448,7 @@ async function aviso(u, p) {
     t: Date.now(),
   });
   await setDoc(ref('avisos', clave), { uid: u.uid, sobre: JSON.stringify(sobre), t: ahora() });
+  avisarCambios();
   return { ok: true };
 }
 
