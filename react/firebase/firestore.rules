@@ -1,68 +1,60 @@
 rules_version = '2';
-// Familias · reglas de acceso. Cada cuenta de Firebase tiene un documento en
-// /cuentas/{uid} con su papel: 'A' (Administración) o 'F/<familia>'.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function ruta(p) { return /databases/$(database)/documents/$(p); }
-    function dentro() { return request.auth != null && exists(ruta('cuentas/' + request.auth.uid)); }
-    function papel() { return get(ruta('cuentas/' + request.auth.uid)).data.id; }
+    function cta(u) { return /databases/$(database)/documents/cuentas/$(u); }
+    function inv(t) { return /databases/$(database)/documents/invitaciones/$(t); }
+    function inicio() { return /databases/$(database)/documents/config/inicio; }
+    function dentro() { return request.auth != null && exists(cta(request.auth.uid)); }
+    function papel() { return get(cta(request.auth.uid)).data.id; }
     function admin() { return dentro() && papel() == 'A'; }
     function familia(f) { return dentro() && papel() == 'F/' + f; }
-    function iniciado() { return exists(ruta('config/inicio')); }
+    function iniciado() { return exists(inicio()); }
+    function primerAdmin() { return request.auth != null && !iniciado()
+      && getAfter(cta(request.auth.uid)).data.id == 'A'; }
 
     match /grupo/datos {
       allow read: if dentro();
-      allow create: if request.auth != null && !iniciado()
-        && getAfter(ruta('cuentas/' + request.auth.uid)).data.id == 'A';
+      allow create: if primerAdmin();
       allow update: if dentro()
         && request.resource.data.keys().hasOnly(['txt', 'rev'])
         && request.resource.data.rev == resource.data.rev + 1
         && request.resource.data.txt is string
         && request.resource.data.txt.size() < 900000;
     }
-    match /fichas/{f} {
-      allow read, write: if admin() || familia(f);
-    }
+    match /fichas/{f} { allow read, write: if admin() || familia(f); }
     match /publico/{f} {
       allow read: if dentro();
       allow write: if admin() || familia(f);
     }
     match /config/inicio {
       allow get: if true;
-      allow create: if request.auth != null && !iniciado()
-        && request.resource.data.uid == request.auth.uid
-        && getAfter(ruta('cuentas/' + request.auth.uid)).data.id == 'A';
+      allow create: if primerAdmin() && request.resource.data.uid == request.auth.uid;
     }
     match /config/claves {
       allow read, update: if admin();
-      allow create: if admin() || (request.auth != null && !iniciado()
-        && getAfter(ruta('cuentas/' + request.auth.uid)).data.id == 'A');
+      allow create: if primerAdmin();
     }
     match /invitaciones/{t} {
       allow get: if true;
       allow list, create, update, delete: if admin();
-      // La familia invitada la consume al crear su cuenta.
       allow delete: if request.auth != null
-        && getAfter(ruta('cuentas/' + request.auth.uid)).data.inv == t;
+        && getAfter(cta(request.auth.uid)).data.inv == t;
     }
     match /cuentas/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
       allow read, write: if admin();
-      // Primera cuenta de Administración.
       allow create: if request.auth != null && request.auth.uid == uid && !iniciado()
         && request.resource.data.id == 'A'
-        && getAfter(ruta('config/inicio')).data.uid == uid;
-      // Una familia acepta su invitación.
+        && getAfter(inicio()).data.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['id', 'rev', 'fecha', 'inv'])
-        && get(ruta('invitaciones/' + request.resource.data.inv)).data.id == request.resource.data.id
-        && get(ruta('invitaciones/' + request.resource.data.inv)).data.fin > request.time.toMillis() / 1000
-        && !existsAfter(ruta('invitaciones/' + request.resource.data.inv));
-      // Cambio de la propia contraseña: la cuenta actual cede su papel a la nueva.
+        && get(inv(request.resource.data.inv)).data.id == request.resource.data.id
+        && get(inv(request.resource.data.inv)).data.fin > request.time.toMillis() / 1000
+        && !existsAfter(inv(request.resource.data.inv));
       allow create: if dentro() && uid != request.auth.uid
         && request.resource.data.id == papel()
         && request.resource.data.de == request.auth.uid
-        && !existsAfter(ruta('cuentas/' + request.auth.uid));
+        && !existsAfter(cta(request.auth.uid));
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
   }

@@ -141,17 +141,22 @@ async function secretoDe(me, ctx) {
 // Primer acceso de Administración: la primera contraseña crea el grupo.
 async function iniciarGrupo(clave) {
   validarClave(clave);
-  const r = await createUserWithEmailAndPassword(auth, await correo(clave), clave).catch((e) => { throw fallo(e); });
+  let usuario = auth.currentUser, creado = false;
+  if (!usuario) {
+    usuario = (await createUserWithEmailAndPassword(auth, await correo(clave), clave).catch((e) => { throw fallo(e); })).user;
+    creado = true;
+  }
   try {
     const b = writeBatch(db);
-    b.set(ref('config', 'inicio'), { uid: r.user.uid, fecha: ahora() });
-    b.set(ref('cuentas', r.user.uid), { id: 'A', rev: 1, fecha: ahora() });
+    b.set(ref('config', 'inicio'), { uid: usuario.uid, fecha: ahora() });
+    b.set(ref('cuentas', usuario.uid), { id: 'A', rev: 1, fecha: ahora() });
     b.set(ref('config', 'claves'), { fichas: b64(crypto.getRandomValues(new Uint8Array(32))), copias: azar() });
     b.set(ref('grupo', 'datos'), { txt: JSON.stringify({ v: 1, grupo: 'Grupo de familias', familias: [] }), rev: 1 });
     await b.commit();
   } catch (e) {
-    await deleteUser(r.user).catch(() => {});
-    throw Object.assign(Error(), { status: 401 });
+    if (creado) await deleteUser(usuario).catch(() => {});
+    else await signOut(auth).catch(() => {});
+    throw Object.assign(Error('No se ha podido crear el grupo.'), { status: 409, aviso: 'No se ha podido crear el grupo. Comprueba que las reglas están publicadas.' });
   }
 }
 
@@ -161,21 +166,27 @@ async function entrar({ codigo, admin }) {
   await preparado();
   if (auth.currentUser) await signOut(auth);
   const clave = forma(codigo);
+  const mensaje = admin ? 'Revisa la contraseña de Administración.' : 'Revisa la contraseña de tu familia.';
+  let dentro = false;
   try {
     await signInWithEmailAndPassword(auth, await correo(clave), clave);
+    dentro = true;
   } catch (e) {
-    const err = fallo(e, admin ? 'Revisa la contraseña de Administración.' : 'Revisa la contraseña de tu familia.');
+    const err = fallo(e, mensaje);
     if (!(admin && err.status === 401)) throw err;
-    const inicio = await getDoc(ref('config', 'inicio')).catch(() => null);
-    if (inicio && !inicio.exists()) await iniciarGrupo(clave);
-    else throw err;
+  }
+  // Si el grupo aún no existe, la primera contraseña de Administración lo crea.
+  if (admin) {
+    const s = await getDoc(ref('config', 'inicio')).catch(() => null);
+    if (s && !s.exists()) await iniciarGrupo(clave);
+    else if (!dentro) throw Object.assign(Error(mensaje), { status: 401 });
   }
   try {
     const u = await sesion(admin);
     return { sesion: azar(), fin: finDe(u.admin), familia: u.familia };
   } catch (e) {
     await signOut(auth).catch(() => {});
-    throw Object.assign(Error(), { status: 401 });
+    throw Object.assign(Error(mensaje), { status: 401 });
   }
 }
 
