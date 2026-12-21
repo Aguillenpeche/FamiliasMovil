@@ -443,7 +443,7 @@ async function aviso(u, p) {
 }
 
 // Para la Biblioteca: misma sesión de Firebase que Familias.
-export { auth, db };
+export { auth, db, correo, forma };
 export async function cuentaActual() {
   try { return await cuenta(); } catch { return null; }
 }
