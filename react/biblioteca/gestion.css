@@ -1,0 +1,18 @@
+:root{--cuero:#855b40;--oscuro:#442a1a;--tinta:#16202b;--papel:#faf6f1;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--papel);color:var(--tinta);font:16px/1.45 Manrope,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 16px) 16px 40px}
+main,.tarjeta{max-width:720px;margin:0 auto}
+.tarjeta{background:#fff;border-radius:18px;padding:18px;margin:12px auto;box-shadow:0 2px 10px rgba(68,42,26,.08)}
+h1{font-size:1.6rem;margin:.2em 0}h1 span{color:var(--cuero)}h2{font-size:1.15rem;margin:0 0 .6em}
+.cabecera{display:flex;justify-content:space-between;align-items:center}
+label{display:grid;gap:6px;margin:12px 0;font-weight:600;font-size:.95rem}
+input,textarea,select{font:inherit;padding:11px 12px;border:1px solid #d9cbbf;border-radius:12px;background:#fff;width:100%}
+button{font:inherit;font-weight:600;padding:10px 14px;border-radius:12px;border:1px solid #d9cbbf;background:#fff;color:var(--tinta)}
+.primario{background:var(--cuero);border-color:var(--cuero);color:#fff}
+.botones,.acciones{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.acciones{justify-content:flex-start;margin:12px auto;max-width:720px}
+.lista{list-style:none;padding:0;margin:0}
+.lista li{display:grid;gap:10px}.lista li div:first-child{display:grid;gap:2px}
+.lista small{color:var(--cuero);font-weight:700;text-transform:uppercase;font-size:.72rem;letter-spacing:.06em}
+.lista span{color:#6b5a4c;font-size:.9rem;word-break:break-all}
+.estado{max-width:720px;margin:10px auto;color:var(--oscuro);font-weight:600}.error{color:#a33}
+.acceso{text-align:center;margin-top:12vh}.acceso button{width:100%;margin-top:8px}

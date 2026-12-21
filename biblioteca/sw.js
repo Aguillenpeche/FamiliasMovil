@@ -2,8 +2,8 @@
 // El único HTML guardado es la entrada pública. La lista se genera durante la compilación.
 const raiz=self.registration.scope;
 const prefijo="biblioteca-familias:"+raiz+":";
-const almacen=prefijo+"bf327fbecffd892b";
-const ficheros=new Set(["./","./assets/index-CizGuQ17.js","./manifest.webmanifest","./sala-v1.js?inicio=2","./sala-v1.css?inicio=2","./lectura-v3.webp","./bizum.svg","./libro-180.png","./libro-192.png","./libro-512.png","./libro-adaptable-512.png","../pueblo.svg","../manrope.woff2"].map(ruta=>new URL(ruta,raiz).href));
+const almacen=prefijo+"e1ee1fac39768aa9";
+const ficheros=new Set(["./","./assets/index-DiezBqKM.js","./manifest.webmanifest","./sala-v1.js?inicio=2","./sala-v1.css?inicio=2","./lectura-v3.webp","./bizum.svg","./libro-180.png","./libro-192.png","./libro-512.png","./libro-adaptable-512.png","../pueblo.svg","../manrope.woff2"].map(ruta=>new URL(ruta,raiz).href));
 
 self.addEventListener("install",e=>e.waitUntil((async()=>{
   const cache=await caches.open(almacen);
