@@ -13,7 +13,7 @@ type Pagina={
 type Libro={numPages:number;getPage:(n:number)=>Promise<Pagina>};
 type Carga={promise:Promise<Libro>;destroy:()=>Promise<void>};
 async function motor(){
-  const ruta=new URL("./admin/parte-BMZGWDIJ.js",document.baseURI).href;
+  const ruta=new URL("./admin/pdf-motor.js",document.baseURI).href;
   const pdf=await import(/* @vite-ignore */ ruta);
   pdf.GlobalWorkerOptions.workerSrc=new URL("./admin/pdf-5.7.284.js",document.baseURI).href;
   return pdf;
