@@ -1,0 +1,15 @@
+name: Vigía de avisos programado
+
+on:
+  schedule:
+    - cron: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  comprobar:
+    uses: ./.github/workflows/vigia.yml
+    secrets:
+      FIREBASE_CUENTA: ${{ secrets.FIREBASE_CUENTA }}
+      AVISOS_TOKEN: ${{ secrets.AVISOS_TOKEN }}
