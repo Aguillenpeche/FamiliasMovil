@@ -49,7 +49,7 @@ jobs:
             const huella = crypto.createHash('sha256').update(rev + '|' + marcas.sort().join(',')).digest('hex');
             const v = await (await fetch(BASE + 'config/vigia', { headers: H })).json();
             if (v.fields?.huella?.stringValue === huella) { console.log('Sin cambios.'); return; }
-            const d = await fetch('https://api.github.com/repos/Aguillenpeche/familias-datos/actions/workflows/nube.yml/dispatches', {
+            const d = await fetch('https://api.github.com/repos/Antonio-Guillen-Peche/familias-datos/actions/workflows/nube.yml/dispatches', {
               method: 'POST', headers: { Authorization: 'Bearer ' + process.env.AVISOS_TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'familias-vigia' },
               body: JSON.stringify({ ref: 'main' }) });
             if (!d.ok) throw Error('GitHub no lanzó los avisos: ' + d.status);
