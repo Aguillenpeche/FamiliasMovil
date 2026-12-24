@@ -1,13 +1,17 @@
 name: Vigía de avisos
 
-# GitHub ejecuta Vigía cada cinco minutos y permite iniciarlo manualmente.
+# Vigía se puede ejecutar manualmente o desde el flujo programado.
 # Solo lanza «Familias en Firebase» cuando hay cambios.
 # No guarda ni muestra datos del grupo.
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '3/5 * * * *'
+  workflow_call:
+    secrets:
+      FIREBASE_CUENTA:
+        required: true
+      AVISOS_TOKEN:
+        required: true
 
 permissions: {}
 
@@ -27,7 +31,7 @@ jobs:
         run: |
           cat > vigia.cjs <<'JS'
           const crypto = require('crypto');
-          if (!process.env.FIREBASE_CUENTA || !process.env.AVISOS_TOKEN) { console.log('Faltan secretos.'); process.exit(0); }
+          if (!process.env.FIREBASE_CUENTA || !process.env.AVISOS_TOKEN) { console.error('Faltan los secretos FIREBASE_CUENTA o AVISOS_TOKEN.'); process.exit(1); }
           const SA = JSON.parse(process.env.FIREBASE_CUENTA);
           const b64u = (s) => Buffer.from(s).toString('base64url');
           const BASE = 'https://firestore.googleapis.com/v1/projects/' + SA.project_id + '/databases/(default)/documents/';
