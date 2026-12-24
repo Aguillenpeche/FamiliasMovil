@@ -1,12 +1,13 @@
 name: Vigía de avisos
 
-# Lo lanza cada pocos minutos un reloj externo (cron-job.org). Mira en Firebase
-# si ha cambiado el grupo o algún móvil ha activado avisos y, solo entonces,
-# lanza «Familias en Firebase» en familias-datos, que manda los avisos.
+# GitHub ejecuta Vigía cada cinco minutos y permite iniciarlo manualmente.
+# Solo lanza «Familias en Firebase» cuando hay cambios.
 # No guarda ni muestra datos del grupo.
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '3-58/5 * * * *'
 
 permissions: {}
 
